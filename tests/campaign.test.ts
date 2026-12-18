@@ -219,3 +219,88 @@ it("corrupt shop and slot data cannot poison a checkpoint", () => {
   s.journey!.offers[0].id = "weapon_bow";
   expect(() => validateRun(s)).toThrow();
 });
+
+it("each track forks after rank one and accepts either learning order", () => {
+  expect(Object.values(branches).flat().sort()).toEqual(
+    Object.keys(talents).sort(),
+  );
+  for (const [root, junction, a, b] of Object.values(branches)) {
+    for (const [first, second] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const p = blank();
+      p.dust = 420;
+      expect(train(p, junction)).toBe(false);
+      expect(train(p, root)).toBe(true);
+      expect(train(p, first)).toBe(false);
+      expect(train(p, second)).toBe(false);
+      expect(train(p, junction)).toBe(true);
+      expect(train(p, first)).toBe(true);
+      expect(train(p, first)).toBe(false);
+      expect(train(p, second)).toBe(true);
+      expect(p.dust).toBe(0);
+      refund(p);
+      expect(p.dust).toBe(420);
+    }
+  }
+});
+
+it("new opening talents survive reload without applying twice or modifying old runs", () => {
+  const progress = blank();
+  progress.ranks = { capital: 1, bounty: 1, interest: 1 };
+  const old = begin(createRun("standard"), { ...DEFAULT_PROFILE, progress });
+  Object.assign(progress.ranks, { magnet: 1, haste: 1, aegis: 1 });
+  const s = validateRun(
+    begin(createRun("standard"), { ...DEFAULT_PROFILE, progress }),
+  );
+  expect(s.player.magnet).toBe(old.player.magnet + 60);
+  expect(s.player.cooldown).toBeCloseTo(old.player.cooldown - 0.06);
+  expect(s.player.shield).toBe(24);
+  expect(validateRun(old).journey!.ranks).toEqual({
+    capital: 1,
+    bounty: 1,
+    interest: 1,
+  });
+});
+
+it("boss bounty, tier-three rebate and contract draws grant only on matching events", () => {
+  const s = fresh(),
+    j = s.journey!;
+  j.ranks = { trophy: 1, salvage: 1, oracle: 1 };
+  earn(s, false, false);
+  expect(j.gold).toBe(154);
+  earn(s, true, false);
+  expect(j.gold).toBe(329);
+  j.gold = 1000;
+  expect(buy(s, "drone")).toBe(true);
+  expect(buy(s, "drone")).toBe(true);
+  expect(j.gold).toBe(670);
+  expect(buy(s, "drone")).toBe(true);
+  expect(buy(s, "drone")).toBe(false);
+  expect(j.gold).toBe(435);
+  for (const card of recipes[0].pair) expect(grant(s, card)).toBe(true);
+  expect(fuse(s, 0)).toBe(true);
+  expect(fuse(s, 0)).toBe(false);
+  expect(validateRun(s).deck!.pending.positive).toBe(1);
+});
+
+it("the fifth forge heals once, including across a save and batch purchase", () => {
+  const s = fresh();
+  s.journey!.gold = 10000;
+  s.journey!.ranks.breath = 1;
+  s.player.hp = 1;
+  for (let i = 0; i < 4; i++) {
+    const choice = s.journey!.offers.findIndex(
+      (o) => !["vitality", "ascend"].includes(o.id),
+    );
+    expect(forge(s, choice)).toBe(true);
+    expect(s.player.hp).toBe(1);
+  }
+  const t = validateRun(structuredClone(s));
+  const control = structuredClone(t);
+  delete control.journey!.ranks.breath;
+  expect(bulkForge(t)).toBe(5);
+  expect(bulkForge(control)).toBe(5);
+  expect(t.player.hp).toBeGreaterThan(control.player.hp);
+});

@@ -1,15 +1,4 @@
-import {
-  route,
-  level,
-  rating,
-  payout,
-  blank,
-  cost,
-  branches,
-  talents,
-  prerequisite,
-  available,
-} from "../core/campaign";
+import { route, rating, payout, blank, available } from "../core/campaign";
 import { batchSize, price, ready } from "../core/market";
 import { catalogue, recipes } from "../data/contracts";
 import { WEAPONS } from "../data/content";
@@ -23,33 +12,6 @@ export const stars = (n: number) => "★".repeat(n) + "☆".repeat(3 - n);
 export function mapLabel(p: Profile, id: MapId, mode: Run["mode"]) {
   const i = route.indexOf(id);
   return `<b class="chapter">0${i + 1} · ${stars(p.progress?.stars[id] || 0)} · ${available(p, id, mode) ? ["启程", "进阶", "险境", "极限"][i] : mode === "endless" ? "本关三星开启" : "通关" + MAPS[route[i - 1]].name + "开启"}</b>`;
-}
-export function skillTree(p: Profile, confirm = false) {
-  const q = p.progress || blank();
-  const ranks = Object.values(q.ranks).reduce((a, b) => a + b, 0);
-  return `<main class="page talent"><div class="page-heading"><div><div class="eyebrow">星尘 ${q.dust}　·　已投入 ${q.spent}　·　${ranks} / ${Object.values(talents).reduce((a, b) => a + b[1], 0)} 级</div><h2>星轨天赋</h2></div>${btn("home", "返回营地")}</div>
- <p>每条星轨从左到右点亮，前置 1 级即可。效果按每级显示，全部可点满，全角色共享。下次新开局生效。</p>
- <p>击败敌人、挑战首领和获得新星级都能在结算时获得星尘。重置保留地图与战绩。</p>
- ${confirm ? btn("refund", "确认返还 " + q.spent + " 星尘") + btn("tree", "取消") : btn("reset-tree", "免费重置 · 返还 " + q.spent, !q.spent)}
- ${Object.entries(branches)
-   .map(
-     ([name, ids]) =>
-       `<section class="branch"><h3>${name}</h3><div class="star-grid">${ids
-         .map((k) => {
-           const [title, max, desc] = talents[k],
-             n = level(q.ranks, k),
-             prev = prerequisite(k),
-             fee = cost(k, q.ranks),
-             locked = prev && !level(q.ranks, prev);
-           return btn(
-             "learn-" + k,
-             `<b>${title} · ${n}/${max}</b><span>${desc}</span><small>${n === max ? "✦ 已圆满" : locked ? "需 " + talents[prev!][0] + " 1 级" : fee + " 星尘"}</small>`,
-             n === max || locked || q.dust < fee,
-           );
-         })
-         .join("")}</div></section>`,
-   )
-   .join("")}</main>`;
 }
 export type Tab = "forge" | "weapon" | "pact";
 export function shop(s: Run, tab: Tab) {

@@ -83,15 +83,10 @@ import {
   rerollBody,
   ready,
 } from "./core/market";
-import {
-  skillTree,
-  shop,
-  summary,
-  stars,
-  mapLabel,
-  type Tab,
-} from "./ui/expedition";
+import { shop, summary, stars, mapLabel, type Tab } from "./ui/expedition";
 import "./ui/expedition.css";
+import { skillTree } from "./ui/talentTree";
+let selectedTalent: Talent = "capital";
 let shopTab: Tab = "forge";
 let settings: Settings,
   profile: Profile,
@@ -715,8 +710,10 @@ async function action(id: string) {
   unlockAudio();
   if (busy) return;
   audio.effect("ui");
+  const previewTalent = /^(inspect|track|jump)-/.test(id);
   if (
     id === "tree" ||
+    previewTalent ||
     id === "reset-tree" ||
     id === "refund" ||
     id.startsWith("learn-")
@@ -729,9 +726,25 @@ async function action(id: string) {
         profile = await spendDust(
           id === "refund" ? "reset" : (id.slice(6) as Talent),
         );
+      if (previewTalent) selectedTalent = id.split("-")[1] as Talent;
       screen = "tree";
-      shell(skillTree(profile, id === "reset-tree"));
+      shell(
+        skillTree(profile, selectedTalent, id === "reset-tree"),
+        "tree-shell",
+      );
       window.scrollTo(0, y);
+      const focus =
+        id === "reset-tree"
+          ? "tree"
+          : id.startsWith("track-")
+            ? id
+            : "inspect-" + selectedTalent;
+      const target = app.querySelector<HTMLButtonElement>(
+        `[data-action="${focus}"]`,
+      );
+      target?.focus({ preventScroll: true });
+      if (id.startsWith("jump-") || id === "reset-tree")
+        target?.scrollIntoView({ block: "nearest" });
     } finally {
       busy = false;
     }

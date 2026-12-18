@@ -78,6 +78,9 @@ export function begin(s: Run, p: Profile) {
   base.speed += 5 * level(ranks, "speed");
   base.crit += 0.01 * level(ranks, "crit");
   base.regen += 0.08 * level(ranks, "renew");
+  if (ranks.magnet) base.magnet += 60;
+  if (ranks.haste) base.cooldown -= 0.06;
+  if (ranks.aegis) s.player.shield = 24;
   d.refreshes += level(ranks, "draw");
   d.pending.positive += level(ranks, "omen");
   if (ranks.rescue) s.revival!.earned = s.revival!.remaining = 1;
@@ -102,6 +105,7 @@ export function earn(s: Run, boss: boolean, elite: boolean) {
     j.remainder;
   addGold(s, Math.floor(exact));
   j.remainder = exact % 1;
+  if (boss && j.ranks.trophy) addGold(s, 50);
   if (j.fused.includes(0) && s.player.hp > 0)
     s.player.hp = Math.min(s.player.maxHp, s.player.hp + 1);
 }
@@ -132,7 +136,16 @@ export function buy(s: Run, id: WeaponId) {
   s.journey.gold -= price(s, id);
   ensureDeck(s).baseWeapons[id] = lv + 1;
   recalculate(s);
-  report(s, WEAPONS[id].name + " · " + (lv + 1) + "阶");
+  const rebate = s.journey.ranks.salvage && lv + 1 === GROWTH_RULES.weaponMax;
+  if (rebate) addGold(s, 45);
+  report(
+    s,
+    WEAPONS[id].name +
+      " · " +
+      (lv + 1) +
+      "阶" +
+      (rebate ? " · 回炉 +45 金" : ""),
+  );
   return true;
 }
 function sample(s: Run, exclude: string[]): Offer | undefined {
@@ -196,6 +209,8 @@ export function forge(s: Run, i: number) {
       p.maxHp,
       p.hp + layers * (id === "vitality" ? 35 : p.maxHp * 0.15),
     );
+  if (j.ranks.breath && j.rolls % 5 === 0)
+    p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.1);
   report(s, "锻体 · " + u.name + " ×" + layers);
   rollBody(s);
   return true;
@@ -218,6 +233,7 @@ export function fuse(s: Run, i: number) {
   j.fused.push(i);
   addGold(s, 40 * level(j.ranks, "ritual"));
   recalculate(s);
+  if (j.ranks.oracle) ensureDeck(s).pending.positive++;
   if (j.ranks.sacrifice) {
     p.hp = Math.min(p.maxHp, p.hp + 0.3 * p.maxHp);
     ensureDeck(s).refreshes++;
