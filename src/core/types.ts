@@ -170,6 +170,7 @@ export interface Stats {
   peakBullets: number;
 }
 export interface Run {
+  journey?: import("./market").Journey;
   build?: import("./buildState").BuildState;
   fate?: import("./fate").Fate;
   deck?: import("./deckState").DeckState;
@@ -221,6 +222,7 @@ export interface Settings {
   showStats: boolean;
 }
 export interface RecordEntry {
+  map?: import("../data/maps").MapId; stars?: number; dust?: number;
   id?: string;
   mode: Mode;
   time: number;
@@ -231,6 +233,7 @@ export interface RecordEntry {
   character: string;
 }
 export interface Profile {
+  progress?: import("./campaign").Progress;
   version: 1;
   records: RecordEntry[];
   unlocks: string[];

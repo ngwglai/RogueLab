@@ -1,0 +1,92 @@
+import type { Profile, Run } from './types'
+import { MAPS, type MapId } from '../data/maps'
+
+export const route = Object.keys(MAPS) as MapId[]
+export const branches = {
+  财富: ['capital','bounty','interest'],
+  锻体: ['body','discount','fortune'],
+  智慧: ['study','draw','rewrite'],
+  武装: ['power','smith','arsenal'],
+  命运: ['speed','crit','omen'],
+  禁忌: ['affinity','ritual','sacrifice'],
+  生存: ['renew','shield','rescue']
+} as const
+export const talents = {
+  capital:['初始资本',5,'开局金币 +35'],
+  bounty:['狩猎赏金',5,'击杀收入 +4%'],
+  interest:['星银利息',1,'换波时获得余额的 5%，最多 40 金'],
+  body:['强健',5,'初始生命上限 +6'],
+  discount:['苦练',5,'锻体费用 −3%'],
+  fortune:['百炼',1,'每组锻体至少一张双层以上'],
+  study:['博学',5,'经验 +4%'],
+  draw:['深思',3,'额外整组刷新 +1'],
+  rewrite:['命运改写',1,'每组正面选卡及锻体的每个位置可单独换一次'],
+  power:['强攻',5,'基础攻击系数 +0.03'],
+  smith:['匠心',5,'武器购买与强化费用 −3%'],
+  arsenal:['开锋',1,'初始武器升至二阶'],
+  speed:['轻盈',5,'基础移速 +5'],
+  crit:['星瞳',5,'基础暴击率 +1 个百分点'],
+  omen:['星兆',1,'开局额外获得一次效果抽选'],
+  affinity:['共鸣',5,'已持有契约的配对权重 +30%'],
+  ritual:['引星',3,'每次合成获得 40 金'],
+  sacrifice:['化险',1,'合成时恢复 30% 生命并获得一次整组刷新'],
+  renew:['复苏',5,'每秒回复 +0.08'],
+  shield:['月幕',3,'换波时补充 4 点护盾，最多补到 40'],
+  rescue:['余烬',1,'开局多一枚星火，复活仍计死亡']
+} as const
+export type Talent = keyof typeof talents
+export type Ranks = Partial<Record<Talent, number>>
+export type Progress = {dust:number; spent:number; ranks:Ranks; stars:Partial<Record<MapId,number>>; claimed:string[]}
+export const blank = ():Progress => ({dust:0,spent:0,ranks:{},stars:{},claimed:[]})
+export const level=(r:Ranks,k:Talent)=>r[k]||0
+export const cost=(k:Talent,r:Ranks)=>talents[k][1]===1?180:30+15*level(r,k)
+export function prerequisite(k:Talent){
+  for(const ids of Object.values(branches)){
+    const i=ids.findIndex(x=>x===k)
+    if(i>0) return ids[i-1]
+  }
+}
+export function train(p:Progress,k:Talent){
+  if(!Object.hasOwn(talents,k)) return false
+  const prev=prerequisite(k), n=level(p.ranks,k), fee=cost(k,p.ranks)
+  if(n>=talents[k][1]||fee>p.dust||(prev&&!level(p.ranks,prev)))return false
+  p.ranks[k]=n+1
+  p.dust-=fee
+  p.spent+=fee
+  return true
+}
+export function refund(p:Progress){
+  p.dust+=p.spent
+  p.spent=0
+  p.ranks={}
+}
+const natural=(v:number)=>Number.isSafeInteger(v)&&v>=0&&v<=1e12
+export const validRanks=(r:Ranks)=>!!r&&typeof r==='object'&&!Array.isArray(r)&&Object.entries(r).every(([k,v])=>Object.hasOwn(talents,k)&&natural(v)&&v<=talents[k as Talent][1])
+export function validProgress(p:Progress){
+  return !!p&&natural(p.dust)&&natural(p.spent)&&validRanks(p.ranks)&&!!p.stars&&typeof p.stars==='object'&&!Array.isArray(p.stars)&&Object.entries(p.stars).every(([k,v])=>Object.hasOwn(MAPS,k)&&natural(v)&&v<=3)&&Array.isArray(p.claimed)&&p.claimed.every(id=>typeof id==='string'&&id.length<100)
+}
+export function available(p:Profile,map:MapId,mode:Run['mode']){
+  const stars=p.progress?.stars||{},i=route.indexOf(map)
+  return mode==='endless'?stars[map]===3:i===0||!!stars[route[i-1]]
+}
+export function rating(s:Run){
+  return s.mode==='standard'&&s.phase==='victory'?1+Number(s.stats.bosses>=4)+Number(!s.revival?.deaths):0
+}
+export function payout(s:Run,p:Progress){
+  const map=s.environment!.mapId,tier=route.indexOf(map),rank=rating(s)
+  const bonus=90*Math.max(0,rank-(p.stars[map]||0))
+  const a=s.journey!
+  const score=Math.max(0,s.stats.kills-a.paidKills)/16+Math.max(0,s.stats.bosses-a.paidBosses)*12
+  return Math.floor(score*(1+tier*.35)) + bonus + (rank?45:0)
+}
+export function settle(s:Run,p:Progress,id:string){
+  if(!s.journey||p.claimed.includes(id)||!['dead','victory'].includes(s.phase))return 0
+  const map=s.environment!.mapId, reward=payout(s,p)
+  p.dust=Math.min(1e12,p.dust+reward)
+  p.stars[map]=Math.max(p.stars[map]||0,rating(s))
+  p.claimed.push(id)
+  return reward
+}
+export function stage(s:Run){
+  return s.journey?route.indexOf(s.environment!.mapId):0
+}

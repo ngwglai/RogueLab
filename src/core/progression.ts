@@ -1,7 +1,8 @@
 import { buildState } from "./buildState";
 import { ensureDeck } from "./deckState";
 import { detail } from "../data/cards/descriptions";
-import { UPGRADES, xpNeeded } from "../data/content";
+import { catalogue as UPGRADES } from "../data/contracts";
+import { xpNeeded } from "../data/content";
 import type { Run } from "./types";
 import { eligible, offer } from "./cardPool";
 import { grant } from "./rewards";

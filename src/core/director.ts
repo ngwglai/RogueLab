@@ -1,3 +1,4 @@
+import {stage} from "./campaign";
 import { tickWaves } from "./waves";
 import { bossPatterns } from "./bossPatterns";
 import { advancedAI, tickDefense } from "./creatureAI";
@@ -36,7 +37,7 @@ export function spawn(c: Combat, kind: EnemyId, position?: Vec, elite = false) {
   const d = difficulty(s.time);
   const hp =
     def.hp *
-    MAPS[environment(s).mapId].difficulty *
+    MAPS[environment(s).mapId].difficulty * (1+.24*stage(s)) *
     (def.boss ? bossHpMultiplier(s.time) : d.hp) *
     (elite ? ENEMY_RULES.elite.hp : 1);
   const e = {
@@ -46,9 +47,9 @@ export function spawn(c: Combat, kind: EnemyId, position?: Vec, elite = false) {
     hp,
     maxHp: hp,
     r: def.r * (elite ? ENEMY_RULES.elite.r : 1),
-    speed: def.speed * d.speed * (elite ? ENEMY_RULES.elite.speed : 1),
+    speed: def.speed * (1+.04*stage(s)) * d.speed * (elite ? ENEMY_RULES.elite.speed : 1),
     damage:
-      def.damage *
+      def.damage * (1+.14*stage(s)) *
       (def.boss ? bossDamageMultiplier(s.time) : d.damage) *
       (elite ? ENEMY_RULES.elite.damage : 1),
     elite,

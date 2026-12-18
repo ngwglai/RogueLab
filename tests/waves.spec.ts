@@ -1,3 +1,4 @@
+import {clearedMaps} from "./clearedMaps"
 import { expectPreparedTrack } from "./preparedMusic";
 import { readFileSync } from "node:fs";
 const { version } = JSON.parse(
@@ -74,6 +75,7 @@ for (const map of Object.keys(MAPS) as MapId[]) {
   }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
+    await clearedMaps(page);
     await page.goto("/");
     await expect(page.locator(".version")).toContainText(`v${version}`);
     await page.getByRole("button", { name: "开启远征" }).click();

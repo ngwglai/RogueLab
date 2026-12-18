@@ -641,7 +641,7 @@ fateTest("v1.2 三类图鉴、当前构筑合并层数及独立刷新", async ({
   await page.goto("/");
   await expect(page.locator(".version")).toContainText(`v${version}`);
   await page.getByRole("button", { name: "远征图鉴", exact: true }).click();
-  await expect(page.locator(".codex-card")).toHaveCount(83);
+  await expect(page.locator(".codex-card")).toHaveCount(89);
   await page.getByRole("button", { name: "技能图鉴", exact: true }).click();
   await expect(page.locator(".codex-card")).toHaveCount(11);
   await page.getByRole("button", { name: "怪物图鉴", exact: true }).click();

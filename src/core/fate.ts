@@ -119,6 +119,18 @@ export function recalculate(s: Run) {
   p.cooldown =
     clamp(values.cooldown, 0.35, 2) *
     negativeFactor("hex_silence", n("silence"));
+  if(s.journey){
+    const f=s.journey.fused,u=p.upgrades
+    if(u.oath_blood)p.maxHp*=.75
+    if(u.oath_blood||f.includes(0))p.attack=Math.min(1e6,p.attack*1.35)
+    if(u.oath_hunt||f.includes(0))p.crit=Math.min(.95,p.crit+.15)
+    if(u.oath_study)p.attack*=.8
+    if(u.oath_clock)p.cooldown*=1.3
+    if(u.oath_wind||f.includes(1))p.cooldown*=.75
+    if(u.oath_wind)p.speed*=.8
+    if(f.includes(1))p.speed*=1.12
+    p.hp=Math.min(p.hp,p.maxHp)
+  }
   p.weapons = {};
   for (const key of ["bow", "blade", "ember", "orbit", "drone"] as const) {
     const lv = (d.baseWeapons[key] || 0) + (p.upgrades["weapon_" + key] || 0);
@@ -182,6 +194,12 @@ export function modifier(
         : 1 + soft(n, 2);
   if (key === "xp")
     value *= negativeFactor("hex_xp", s.player.upgrades.hex_xp || 0);
+  if(s.journey){
+    const f=s.journey.fused,u=s.player.upgrades
+    if(key==="interval"&&(u.oath_clock||f.includes(1)))value*=1.35
+    if(key==="taken"&&u.oath_hunt)value*=1.25
+    if(key==="xp")value*=(1+.04*(s.journey.ranks.study||0))*(u.oath_gold?.7:1)*(u.oath_study||f.includes(2)?1.4:1)
+  }
   cache.set(token, value);
   return value;
 }

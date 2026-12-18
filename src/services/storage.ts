@@ -17,9 +17,12 @@ import {
   ENEMIES,
   LIMITS,
   SKILLS,
-  UPGRADES,
+
   WEAPONS,
 } from "../data/content";
+import {catalogue as UPGRADES} from "../data/contracts"
+import {validJourney} from "../core/market"
+import {blank,train,refund,settle,validProgress,rating,type Talent} from "../core/campaign"
 export const DEFAULT_SETTINGS: Settings = {
   touchControls: "auto",
   music: 0.22,
@@ -122,6 +125,7 @@ export function validateRun(input: unknown): Run {
       );
   };
   visit(s);
+  if(s.journey!==undefined)assert(validJourney(s.journey));
   if (s.fate) {
     assert(
       s.fate.noticeUntil === undefined ||
@@ -893,7 +897,10 @@ export function finishRun(run: Run, entry: RecordEntry) {
             !modes.has(snapshot.mode) &&
             !profile.records.some((r) => r.id === id)
           )
-            profile.records.unshift({ ...entry, id });
+          {
+            const dust=snapshot.journey?settle(snapshot,profile.progress??=blank(),id):0
+            profile.records.unshift(snapshot.journey?{...entry,id,dust,map:snapshot.environment!.mapId,stars:rating(snapshot)}:{ ...entry, id });
+          }
           modes.add(snapshot.mode);
           snapshot.recorded = [...modes];
           profile.records = profile.records.slice(0, 30);
@@ -961,6 +968,7 @@ export async function loadSettings() {
 function validProfile(p: unknown): p is Profile {
   if (
     !obj(p) ||
+    (p.progress!==undefined&&!validProgress(p.progress as import("../core/campaign").Progress)) ||
     p.version !== 1 ||
     !Array.isArray(p.records) ||
     p.records.length > 30 ||
@@ -991,4 +999,24 @@ export async function loadProfile() {
     /* Defaults. */
   }
   return structuredClone(DEFAULT_PROFILE);
+}
+
+// Serialize training with settlement, using the latest profile even in a second tab.
+export async function spendDust(k:Talent|'reset'):Promise<Profile>{
+  await saveQueue.catch(()=>{})
+  const database=await db()
+  return new Promise((resolve,reject)=>{
+    const tx=database.transaction("kv","readwrite"), store=tx.objectStore("kv"), req=store.get("profile")
+    let result:Profile
+    req.onsuccess=()=>{
+      if(req.result!==undefined&&!validProfile(req.result)){tx.abort();return}
+      result=req.result??structuredClone(DEFAULT_PROFILE)
+      const p=result.progress??=blank()
+      if(k==='reset')refund(p)
+      else if(!train(p,k)){tx.abort();return}
+      store.put(result,"profile")
+    }
+    tx.oncomplete=()=>resolve(result)
+    tx.onabort=()=>reject(Error("天赋未保存，请检查星尘余额或重新载入存档。"))
+  })
 }

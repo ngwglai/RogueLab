@@ -25,6 +25,8 @@ import { ai, director } from "./director";
 import { ENEMIES, LIMITS } from "../data/content";
 import { checkLevel, applyUpgrade } from "./progression";
 import { distance, move, unit, clamp } from "./math";
+import {earn} from "./market";
+import {rating} from "./campaign";
 export class World extends Combat {
   constructor(s: Run) {
     super(s);
@@ -63,6 +65,11 @@ export class World extends Combat {
   }
   continueEndless() {
     if (this.s.phase !== "victory") return;
+    if(this.s.journey){
+      if(rating(this.s)<3)return
+      this.s.journey.paidKills=this.s.stats.kills
+      this.s.journey.paidBosses=this.s.stats.bosses
+    }
     this.s.mode = "endless";
     this.s.phase = "playing";
     this.s.victoryClaimed = true;
@@ -125,6 +132,7 @@ export class World extends Combat {
       s.rocks,
     );
     director(this, dt);
+    if(s.phase!=="playing")return;
     ai(this, dt);
     if ((s.phase as string) !== "playing") {
       this.settleDeaths();
@@ -183,7 +191,11 @@ export class World extends Combat {
       if (p.upgrades.harvest) this.heal(0.3);
       const value = def.xp * (e.elite ? ENEMY_RULES.elite.xp : 1);
       if (!e.behavior?.rewardless) {
-        const overflow = addExperienceGem(s, e, value);
+        if(s.journey){
+          earn(s,!!def.boss,e.elite)
+          p.xp=Math.min(LIMITS.number,p.xp+value*.5*modifier(s,"xp"))
+        }
+        const overflow = addExperienceGem(s, e, s.journey?value*.5:value);
         if (overflow) p.xp += overflow * modifier(s, "xp");
       }
       if (e.burn > 0 && p.upgrades.wildfire) {
@@ -207,7 +219,7 @@ export class World extends Combat {
         s.event = life ? "首领已击破 · 获得星火 × 1" : "首领已击破";
         s.eventUntil = s.time + 5;
         if (
-          s.mode === "standard" &&
+          !s.journey && s.mode === "standard" &&
           (e.bossOrdinal === 4 ||
             (e.bossOrdinal === undefined && s.bossIndex >= 4)) &&
           e.kind === MAPS[environment(s).mapId].bosses[3]

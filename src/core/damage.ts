@@ -68,6 +68,8 @@ export function damageBreakdown(
     conditional = 1 + soft(condition, 2),
     crit = critical ? criticalMultiplier(s, kind, charged) : 1,
     special =
+      (s.journey?.fused.includes(2)?1+Math.min(.6,.03*Math.floor(s.journey.gold/100)):1) *
+      (s.journey&&s.mode==="endless"?1+Math.pow(s.journey.rolls/25,2)*(1+s.journey.fused.length*.5):1) *
       temporary(s, "damage") *
       frontalFactor(e, origin) *
       (e.kind === "guard" ? ENEMY_RULES.guardDamageFactor : 1);

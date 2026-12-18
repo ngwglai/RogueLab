@@ -1,0 +1,137 @@
+import { WEAPONS, UPGRADES } from '../data/content'
+import { GROWTH_RULES } from '../data/growth'
+import { recipes, isBody } from '../data/contracts'
+import { random } from './math'
+import { ensureDeck } from './deckState'
+import { recalculate, fate, report } from './fate'
+import { level, validRanks, available, type Ranks } from './campaign'
+import type { Profile, Run, WeaponId } from './types'
+import { eligible } from './cardPool'
+
+type Offer = {id:string; layers:number}
+export interface Journey {
+  gold:number; remainder:number; ranks:Ranks; rolls:number; fused:number[]
+  offers:Offer[]; rerolled:number[]; changed:number[]
+  paidKills:number; paidBosses:number
+}
+export function validJourney(j:Journey){
+  const slots=(a:number[])=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(i=>[0,1,2].includes(i))
+  return !!j&&validRanks(j.ranks)&&[j.gold,j.rolls,j.paidKills,j.paidBosses].every(n=>Number.isSafeInteger(n)&&n>=0)&&
+    typeof j.remainder==='number'&&j.remainder>=0&&j.remainder<1&&slots(j.fused)&&slots(j.rerolled)&&slots(j.changed)&&
+    Array.isArray(j.offers)&&j.offers.length===3&&j.offers.every(x=>!!x&&[1,2,3].includes(x.layers)&&UPGRADES.some(u=>u.id===x.id&&isBody(u)))&&new Set(j.offers.map(x=>x.id)).size===3
+}
+export const duration=(boss:boolean)=>boss?55:36
+export function begin(s:Run,p:Profile){
+  if(s.journey||s.time||!available(p,s.environment!.mapId,s.mode))throw Error('当前关卡尚未解锁')
+  const ranks={...p.progress?.ranks}
+  s.journey={ranks,gold:150+35*level(ranks,'capital'),remainder:0,rolls:0,fused:[],offers:[],rerolled:[],changed:[],paidKills:0,paidBosses:0}
+  const d=ensureDeck(s),base=fate(s).base
+  base.maxHp+=6*level(ranks,'body')
+  base.attack+=.03*level(ranks,'power')
+  base.speed+=5*level(ranks,'speed')
+  base.crit+=.01*level(ranks,'crit')
+  base.regen+=.08*level(ranks,'renew')
+  d.refreshes+=level(ranks,'draw')
+  d.pending.positive+=level(ranks,'omen')
+  if(ranks.rescue)s.revival!.earned=s.revival!.remaining=1
+  if(ranks.arsenal)d.baseWeapons[Object.keys(d.baseWeapons)[0] as WeaponId]=2
+  if(s.mode==='standard')s.wave!.duration=duration(false)
+  recalculate(s)
+  s.player.hp=s.player.maxHp
+  rollBody(s)
+  return s
+}
+function addGold(s:Run,n:number){
+  const a=s.journey!
+  a.gold=Math.min(1e12,a.gold+n)
+}
+export function earn(s:Run,boss:boolean,elite:boolean){
+  const j=s.journey!
+  const exact=(boss?125:elite?16:4)*(1+.04*level(j.ranks,'bounty'))*(s.player.upgrades.oath_gold||j.fused.includes(2)?1.5:1)+j.remainder
+  addGold(s,Math.floor(exact))
+  j.remainder=exact%1
+  if(j.fused.includes(0)&&s.player.hp>0)s.player.hp=Math.min(s.player.maxHp,s.player.hp+1)
+}
+export function waveBonus(s:Run){
+  const j=s.journey!
+  if(j.ranks.interest)addGold(s,Math.min(40,Math.floor(j.gold*.05)))
+  const p=s.player
+  if(p.shield<40)p.shield=Math.min(40,p.shield+4*level(j.ranks,'shield'))
+  rollBody(s)
+}
+export function price(s:Run,id?:WeaponId){
+  const j=s.journey!
+  if(id){
+    const lv=s.player.weapons[id]||0
+    return Math.ceil([150,180,280][lv]*(1-.03*level(j.ranks,'smith')))
+  }
+  return Math.ceil(Math.min(220,70+6*j.rolls)*(1-.03*level(j.ranks,'discount')))
+}
+export function buy(s:Run,id:WeaponId){
+  if(!s.journey||s.phase!=='playing'||!Object.hasOwn(WEAPONS,id))return false
+  const lv=s.player.weapons[id]||0
+  if(lv>=GROWTH_RULES.weaponMax||price(s,id)>s.journey.gold)return false
+  s.journey.gold-=price(s,id)
+  ensureDeck(s).baseWeapons[id]=lv+1
+  recalculate(s)
+  report(s,WEAPONS[id].name+' · '+(lv+1)+'阶')
+  return true
+}
+function sample(s:Run,exclude:string[]):Offer|undefined{
+  const pool=eligible(s,'positive',true).filter(u=>!exclude.includes(u.id))
+  if(!pool.length)return
+  const id=pool[Math.floor(random(s)*pool.length)].id
+  const q=random(s)
+  return {id,layers:q<.06?3:q<.29?2:1}
+}
+function rollBody(s:Run){
+  const j=s.journey!
+  j.changed=[]
+  j.offers=[]
+  for(let i=0;i<3;i++)j.offers.push(sample(s,j.offers.map(o=>o.id))!)
+  if(j.ranks.fortune&&j.offers.every(x=>x.layers===1))j.offers[0].layers=2
+}
+export function rerollBody(s:Run,i:number){
+  const j=s.journey
+  if(!j?.ranks.rewrite||s.phase!=='playing'||!j.offers[i]||j.changed.includes(i))return false
+  const x=sample(s,j.offers.map(o=>o.id))
+  if(!x)return false
+  j.changed.push(i)
+  j.offers[i]=x
+  if(j.ranks.fortune&&j.offers.every(o=>o.layers===1))x.layers=2
+  return true
+}
+export function forge(s:Run,i:number){
+  const j=s.journey
+  if(!j||s.phase!=='playing'||!j.offers[i]||price(s)>j.gold)return false
+  const {id,layers}=j.offers[i],u=eligible(s,'positive',true).find(x=>x.id===id)
+  if(!u)return false
+  j.gold-=price(s)
+  j.rolls++
+  const p=s.player,f=fate(s)
+  p.upgrades[id]=Math.min(u.max,(p.upgrades[id]||0)+layers)
+  f.history=f.history.filter(x=>x!==id).concat(id)
+  recalculate(s)
+  if(id==='vitality'||id==='ascend')p.hp=Math.min(p.maxHp,p.hp+layers*(id==='vitality'?35:p.maxHp*.15))
+  report(s,'锻体 · '+u.name+' ×'+layers)
+  rollBody(s)
+  return true
+}
+export function ready(s:Run,i:number){
+  return !!s.journey&&!!recipes[i]&&!s.journey.fused.includes(i)&&recipes[i].pair.every(id=>s.player.upgrades[id]>0)
+}
+export function fuse(s:Run,i:number){
+  if(s.phase!=='playing'||!ready(s,i))return false
+  const j=s.journey!,r=recipes[i],p=s.player
+  for(const id of r.pair)delete p.upgrades[id]
+  fate(s).history=fate(s).history.filter(id=>!r.pair.includes(id))
+  j.fused.push(i)
+  addGold(s,40*level(j.ranks,'ritual'))
+  recalculate(s)
+  if(j.ranks.sacrifice){
+    p.hp=Math.min(p.maxHp,p.hp+.3*p.maxHp)
+    ensureDeck(s).refreshes++
+  }
+  report(s,'契约升华 · '+r.name)
+  return true
+}

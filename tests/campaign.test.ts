@@ -1,0 +1,121 @@
+import {it,expect} from 'vitest'
+import {createRun} from '../src/core/create'
+import {World} from '../src/core/world'
+import {available,blank,branches,train,refund,settle,rating,talents,route} from '../src/core/campaign'
+import {begin,buy,forge,earn,fuse,price,rerollBody} from '../src/core/market'
+import {eligible,offer,redraw} from '../src/core/cardPool'
+import {grant} from '../src/core/rewards'
+import {newWave} from '../src/core/waves'
+import {validateRun,DEFAULT_PROFILE} from '../src/services/storage'
+import {recipes} from '../src/data/contracts'
+import {spawn} from '../src/core/director'
+import {modifier} from '../src/core/fate'
+const fresh=()=>begin(createRun('standard','ranger',345),DEFAULT_PROFILE)
+
+it('all permanent branches coexist and refund exactly without revoking stars',()=>{
+ const p=blank()
+ p.dust=100000
+ p.stars.forest=3
+ expect(train(p,'rewrite')).toBe(false)
+ for(const ids of Object.values(branches))for(const k of ids){
+   for(let i=0;i<talents[k][1];i++)expect(train(p,k)).toBe(true)
+   expect(train(p,k)).toBe(false)
+ }
+ const s=begin(createRun('standard'),{...DEFAULT_PROFILE,progress:p})
+ expect(s.journey!.gold).toBe(325)
+ expect(s.revival!.remaining).toBe(1)
+ expect(Object.values(s.player.weapons)).toEqual([2])
+ expect(s.journey!.offers.some(x=>x.layers>=2)).toBe(true)
+ refund(p);refund(p)
+ expect(p.dust).toBe(100000)
+ expect(p.stars.forest).toBe(3)
+ expect(validateRun(s).journey!.ranks.rewrite).toBe(1)
+})
+it('the two pools do not sell weapons or duplicate a slot redraw on reload',()=>{
+ const s=fresh()
+ s.journey!.ranks.rewrite=1
+ expect(eligible(s).every(u=>!u.weapon&&u.type!=='属性'&&u.id!=='ascend')).toBe(true)
+ expect(grant(s,'weapon_bow')).toBe(false)
+ expect(rerollBody(s,1)).toBe(true)
+ expect(rerollBody(validateRun(s),1)).toBe(false)
+ const first=s.journey!.offers[0],fee=price(s)
+ expect(forge(s,0)).toBe(true)
+ expect(s.player.upgrades[first.id]).toBe(first.layers)
+ expect(s.journey!.gold).toBe(150-fee)
+ expect(buy(s,'drone')).toBe(false)
+ offer(s)
+ const old=[...s.choices]
+ expect(redraw(s,0)).toBe(true)
+ expect(s.choices.slice(1)).toEqual(old.slice(1))
+ expect(old).not.toContain(s.choices[0])
+ expect(redraw(validateRun(s),0)).toBe(false)
+ expect(forge(s,0)).toBe(false)
+})
+it('weapon tiers cost gold and persist independently of draws',()=>{
+ const s=fresh()
+ s.journey!.gold=1000
+ for(let i=0;i<3;i++)expect(buy(s,'drone')).toBe(true)
+ expect(validateRun(s).player.weapons.drone).toBe(3)
+ expect(buy(s,'drone')).toBe(false)
+ expect(s.journey!.gold).toBe(390)
+})
+it('contracts are consumed once and shed penalties, even after saving',()=>{
+ const s=fresh()
+ for(const [i,r] of recipes.entries()){
+   expect(fuse(s,i)).toBe(false)
+   for(const id of r.pair)expect(grant(s,id)).toBe(true)
+   expect(fuse(s,i)).toBe(true)
+   expect(fuse(s,i)).toBe(false)
+   expect(grant(s,r.pair[0])).toBe(false)
+ }
+ const t=validateRun(s)
+ expect(t.journey!.fused).toEqual([0,1,2])
+ expect(t.player.maxHp).toBe(fresh().player.maxHp)
+ expect(t.player.attack).toBeCloseTo(1.35)
+ expect(modifier(t,'taken')).toBe(1)
+ expect(modifier(t,'xp')).toBe(1.4)
+ earn(t,false,false)
+ expect(t.journey!.gold).toBe(156)
+})
+it('normal kills pay gold and xp in the same frame',()=>{
+ const s=fresh(),w=new World(s)
+ spawn(w,'crawler',{x:1900,y:1800})!.hp=0
+ w.step(.02,{x:0,y:0,aim:{x:0,y:0}})
+ expect(s.journey!.gold).toBe(154)
+ expect(s.player.xp).toBeGreaterThan(0)
+ expect(s.gems.length).toBeGreaterThan(0)
+})
+it('one star advances and only a single perfect clear opens endless',()=>{
+ const p=blank(),profile={...DEFAULT_PROFILE,progress:p}
+ expect(()=>begin(createRun('endless'),profile)).toThrow()
+ for(const [bosses,deaths,n] of [[1,1,1],[4,1,2],[3,0,2],[4,0,3]]){
+   const s=fresh(),w=new World(s)
+   s.wave=newWave(20,0)
+   s.time=s.wave.duration-.01
+   s.stats.bosses=bosses
+   s.bossIndex=4
+   s.revival!.deaths=deaths
+   expect(rating(s)).toBe(0)
+   w.step(.02,{x:0,y:0,aim:{x:0,y:0}})
+   expect(rating(s)).toBe(n)
+   const id=bosses+'-'+deaths
+   expect(settle(s,p,id)).toBeGreaterThan(0)
+   expect(settle(s,p,id)).toBe(0)
+   expect(available(profile,'cavern','standard')).toBe(true)
+   expect(available(profile,'garden','standard')).toBe(false)
+   expect(available(profile,'forest','endless')).toBe(n===3)
+   w.continueEndless()
+   expect(s.mode).toBe(n===3?'endless':'standard')
+ }
+})
+it('new chapters scale the same spawn on every map',()=>{
+ const p=blank()
+ let last=0
+ for(const id of route){
+   const s=begin(createRun('standard','ranger',5,undefined,undefined,id),{...DEFAULT_PROFILE,progress:p})
+   const e=spawn(new World(s),'crawler')!
+   expect(e.maxHp).toBeGreaterThan(last)
+   last=e.maxHp
+   p.stars[id]=1
+ }
+})

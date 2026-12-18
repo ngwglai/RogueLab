@@ -1,3 +1,4 @@
+import {clearedMaps} from "./clearedMaps"
 import { test as base, expect, type Page } from "@playwright/test";
 import { createRun } from "../src/core/create";
 import { World } from "../src/core/world";
@@ -97,6 +98,7 @@ test("v1.4 four map choices, artwork, map-specific HUD and save restore", async 
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  await clearedMaps(page);
   await page.goto("/");
   await page.getByRole("button", { name: "开启远征" }).click();
   await expect(page.locator(".map-card")).toHaveCount(4);

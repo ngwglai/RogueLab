@@ -1,3 +1,4 @@
+import { catalogue, recipes, inLevelPool, isBody } from "../data/contracts";
 import { buildState } from "./buildState";
 import { GROWTH_RULES } from "../data/growth";
 import { CORE_IDS } from "../data/cards/cores";
@@ -6,11 +7,12 @@ import type { Run, WeaponId } from "./types";
 import { random } from "./math";
 import { removable } from "./fate";
 import { ensureDeck, type DrawKind } from "./deckState";
-export function eligible(s: Run, kind: DrawKind = "positive") {
+export function eligible(s: Run, kind: DrawKind = "positive", body=false) {
   ensureDeck(s);
   const p = s.player;
-  return UPGRADES.filter(
+  return catalogue.filter(
     (u) =>
+      (body ? isBody(u) : inLevelPool(s,u)) &&
       (kind === "negative"
         ? u.polarity === "negative"
         : u.polarity !== "negative") &&
@@ -51,6 +53,7 @@ export function offer(
 ) {
   const d = ensureDeck(s);
   d.active = kind;
+  if(s.journey)s.journey.rerolled=[];
   const all = eligible(s, kind),
     fresh = all.filter((u) => !exclude.includes(u.id));
   const pool =
@@ -115,7 +118,22 @@ export function cardWeight(s: Run, u: (typeof UPGRADES)[number]) {
     )
   )
     weight *= 1.5;
+  if(s.journey){
+    const r=recipes.find(r=>r.pair.includes(u.id))
+    if(r)weight*=r.pair.some(id=>p.upgrades[id])?3+(s.journey.ranks.affinity||0)*.3:1.2
+  }
   if (CORE_IDS.has(u.id)) weight *= 1.4;
   if (u.id.startsWith("chest_")) weight *= 0.55;
   return weight;
+}
+
+export function redraw(s:Run,i:number){
+ const a=s.journey
+ if(!a?.ranks.rewrite||s.phase!=="upgrade"||s.deck?.active!=="positive"||!s.choices[i]||a.rerolled.includes(i))return false
+ const pool=eligible(s).filter(u=>!s.choices.includes(u.id))
+ if(!pool.length)return false
+ let n=random(s)*pool.reduce((v,u)=>v+cardWeight(s,u),0)
+ s.choices[i]=(pool.find(u=>(n-=cardWeight(s,u))<0)||pool[0]).id
+ a.rerolled.push(i)
+ return true
 }

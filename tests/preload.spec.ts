@@ -1,3 +1,4 @@
+import {clearedMaps} from "./clearedMaps"
 import { test, expect } from "@playwright/test";
 import { MAP_PLAYLISTS } from "../src/data/audio";
 import { expectPreparedTrack } from "./preparedMusic";
@@ -105,6 +106,7 @@ test("音乐播放器未获交互也可进菜单，断网后用准备好的曲�
       return (w.battleAudio = new Native(src));
     };
   });
+  await clearedMaps(page);
   await page.goto("/");
   await expect(page.locator("#startup")).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).musicProbes)).toBe(0);
