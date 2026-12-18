@@ -222,7 +222,9 @@ export interface Settings {
   showStats: boolean;
 }
 export interface RecordEntry {
-  map?: import("../data/maps").MapId; stars?: number; dust?: number;
+  map?: import("../data/maps").MapId;
+  stars?: number;
+  dust?: number;
   id?: string;
   mode: Mode;
   time: number;

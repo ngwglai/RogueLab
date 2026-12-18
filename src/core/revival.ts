@@ -58,14 +58,15 @@ export function rewardBossLife(s: Run, e: Enemy) {
     e.behavior?.rewardless ||
     ordinal === undefined ||
     !Number.isSafeInteger(ordinal) ||
-    (s.journey && s.mode==="standard"
-      ? ordinal>4 || !!(s.journey.bossMask & (1 << (ordinal-1)))
+    (s.journey && s.mode === "standard"
+      ? ordinal > 4 || !!(s.journey.bossMask & (1 << (ordinal - 1)))
       : ordinal <= r.rewardedBoss) ||
     ordinal > s.bossIndex
   )
     return false;
-  if(s.journey&&s.mode==="standard")s.journey.bossMask |= 1 << (ordinal-1);
-  r.rewardedBoss = Math.max(ordinal,r.rewardedBoss);
+  if (s.journey && s.mode === "standard")
+    s.journey.bossMask |= 1 << (ordinal - 1);
+  r.rewardedBoss = Math.max(ordinal, r.rewardedBoss);
   r.remaining++;
   r.earned++;
   return true;

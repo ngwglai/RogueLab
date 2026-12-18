@@ -1,4 +1,4 @@
-import {duration,waveBonus} from "./market";
+import { duration, waveBonus } from "./market";
 import type { Combat } from "./combat";
 import type { Enemy, EnemyId, Run, Vec } from "./types";
 import { difficulty, ENEMIES, LIMITS } from "../data/content";
@@ -98,7 +98,7 @@ export function waveRemaining(s: Run) {
 export function prepareRest(c: Combat) {
   const s = c.s,
     w = ensureWaves(s);
-  if(s.journey&&s.mode==="standard")return;
+  if (s.journey && s.mode === "standard") return;
   const clear = s.enemies.length === 0 && s.bossIndex >= bossesDue(s);
   if (w.status === "resting") {
     if (!clear) {
@@ -131,15 +131,15 @@ export function tickWaves(c: Combat, _dt: number, spawn: Spawn) {
   let w = ensureWaves(s);
   if (w.status === "resting" && waveRemaining(s) > 0) return;
   if (waveRemaining(s) <= 0) {
-    if(s.journey&&s.mode==="standard"&&w.number===20){
-      s.phase="victory"
-      s.victoryClaimed=true
-      return
+    if (s.journey && s.mode === "standard" && w.number === 20) {
+      s.phase = "victory";
+      s.victoryClaimed = true;
+      return;
     }
     w = s.wave = newWave(w.number + 1, s.time);
-    if(s.journey){
-      if(s.mode==="standard")w.duration=duration(w.boss)
-      waveBonus(s)
+    if (s.journey) {
+      if (s.mode === "standard") w.duration = duration(w.boss);
+      waveBonus(s);
     }
   }
   if (s.mode === "standard" && w.number > 20) {
@@ -154,7 +154,8 @@ export function tickWaves(c: Combat, _dt: number, spawn: Spawn) {
   // Pending bosses are an ordinal range [bossIndex+1, due], constant space even in endless.
   if (
     s.bossIndex < bossesDue(s) &&
-    ((s.journey && s.mode==="standard") || !s.enemies.some((e) => e.hp > 0 && ENEMIES[e.kind].boss))
+    ((s.journey && s.mode === "standard") ||
+      !s.enemies.some((e) => e.hp > 0 && ENEMIES[e.kind].boss))
   ) {
     const index = s.bossIndex;
     const kind =
@@ -171,12 +172,11 @@ export function tickWaves(c: Combat, _dt: number, spawn: Spawn) {
   }
   const elapsed = Math.max(0, s.time - w.startedAt);
   const swarm = s.event === "兽潮来袭" && s.time < s.eventUntil ? 1 / 0.6 : 1;
-  const windowLength=s.journey&&s.mode==="standard"?w.duration-5:entryWindow(w)
+  const windowLength =
+    s.journey && s.mode === "standard" ? w.duration - 5 : entryWindow(w);
   const target = Math.min(
     w.budget,
-    Math.floor(
-      w.budget * Math.min(1, (elapsed * swarm + 0.8) / windowLength),
-    ),
+    Math.floor(w.budget * Math.min(1, (elapsed * swarm + 0.8) / windowLength)),
   );
   // Unlock composition by expedition progress, strength remains tied to actual survival time.
   const unlock = Math.max(s.time, (w.number - 1) * 60);

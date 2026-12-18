@@ -1,4 +1,4 @@
-import {stage} from "./campaign";
+import { stage } from "./campaign";
 import { tickWaves } from "./waves";
 import { bossPatterns } from "./bossPatterns";
 import { advancedAI, tickDefense } from "./creatureAI";
@@ -37,7 +37,8 @@ export function spawn(c: Combat, kind: EnemyId, position?: Vec, elite = false) {
   const d = difficulty(s.time);
   const hp =
     def.hp *
-    MAPS[environment(s).mapId].difficulty * (1+.24*stage(s)) *
+    MAPS[environment(s).mapId].difficulty *
+    (1 + 0.24 * stage(s)) *
     (def.boss ? bossHpMultiplier(s.time) : d.hp) *
     (elite ? ENEMY_RULES.elite.hp : 1);
   const e = {
@@ -47,9 +48,14 @@ export function spawn(c: Combat, kind: EnemyId, position?: Vec, elite = false) {
     hp,
     maxHp: hp,
     r: def.r * (elite ? ENEMY_RULES.elite.r : 1),
-    speed: def.speed * (1+.04*stage(s)) * d.speed * (elite ? ENEMY_RULES.elite.speed : 1),
+    speed:
+      def.speed *
+      (1 + 0.04 * stage(s)) *
+      d.speed *
+      (elite ? ENEMY_RULES.elite.speed : 1),
     damage:
-      def.damage * (1+.14*stage(s)) *
+      def.damage *
+      (1 + 0.14 * stage(s)) *
       (def.boss ? bossDamageMultiplier(s.time) : d.damage) *
       (elite ? ENEMY_RULES.elite.damage : 1),
     elite,
@@ -71,7 +77,7 @@ export function director(c: Combat, dt: number) {
   const s = c.s,
     d = difficulty(s.time);
   tickWaves(c, dt, spawn);
-  if(s.phase!=="playing")return;
+  if (s.phase !== "playing") return;
   if (s.wave?.status === "resting") {
     // Freeze the event schedule, rather than accumulating a burst after rest.
     s.nextEvent = Math.min(LIMITS.number, s.nextEvent + dt);
