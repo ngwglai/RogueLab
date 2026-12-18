@@ -19,17 +19,22 @@ export function criticalMultiplier(
     (s.player.upgrades.crit_damage || 0) * GROWTH_RULES.critDamageStep,
     2,
   );
-  return kind === "proc"
-    ? 1
-    : kind === "burn"
-      ? Math.min(
-          GROWTH_RULES.burnCritLimit,
-          P.burnCrit + added * GROWTH_RULES.burnCritShare,
-        )
-      : Math.min(
-          GROWTH_RULES.critDamageMax,
-          GROWTH_RULES.critBase + added + (charged ? P.huntBonus : 0),
-        );
+  const multiplier =
+    kind === "proc"
+      ? 1
+      : kind === "burn"
+        ? Math.min(
+            GROWTH_RULES.burnCritLimit,
+            P.burnCrit + added * GROWTH_RULES.burnCritShare,
+          )
+        : Math.min(
+            GROWTH_RULES.critDamageMax,
+            GROWTH_RULES.critBase +
+              added +
+              (s.journey?.ranks.precision || 0) * 0.08 +
+              (charged ? P.huntBonus : 0),
+          );
+  return 1 + (multiplier - 1) * Math.max(1, s.player.crit);
 }
 /** Every attack carries raw damage; global/expertise/condition/crit each apply once at impact. */
 export function damageBreakdown(

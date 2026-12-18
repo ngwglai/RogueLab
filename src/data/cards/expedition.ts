@@ -13,6 +13,7 @@ export interface Modifier {
   xp?: number;
 }
 export const MODIFIERS: Record<string, Modifier> = {
+  tempo: { interval: 0.12 },
   fortress: { stat: "maxHp", amount: 30 },
   march: { stat: "speed", amount: 13 },
   focus: { stat: "crit", amount: 0.06 },
@@ -40,6 +41,7 @@ export const MODIFIERS: Record<string, Modifier> = {
   greed: { xp: 0.45 },
 };
 const names: Record<string, string> = {
+  tempo: "星律加速",
   fortress: "磐石体魄",
   march: "旅人步伐",
   focus: "凝神",
@@ -91,7 +93,7 @@ export function modifierText(m: Modifier) {
     );
   if (m.interval)
     parts.push(
-      `${sourceName}攻击频率 +${Math.round(m.interval * 100)}%（同类加算）`,
+      `${sourceName || "全部武器"}攻击频率 +${Math.round(m.interval * 100)}%（同类加算）`,
     );
   if (m.taken)
     parts.push(`承受伤害 ${Math.round(m.taken * 100)}%（最多减伤60%）`);
@@ -156,7 +158,7 @@ export const NEW_CARDS: Upgrade[] = [
   {
     id: "chest_risk",
     name: "禁忌之书",
-    desc: "立即获得3项随机常规强化，同时附加1层随机诅咒（各最多3层）。",
+    desc: "立即获得3项随机常规强化，同时附加1层随机诅咒。",
     rarity: 2,
     max: 2,
   },

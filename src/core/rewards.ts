@@ -92,7 +92,7 @@ export function grant(s: Run, id: string): boolean {
     }
     if (id === "chest_risk") {
       const pool = (Object.keys(CURSES) as (keyof typeof CURSES)[]).filter(
-        (k) => (f.curses[k] || 0) < 3,
+        (k) => (f.curses[k] || 0) < (s.journey ? 1e12 : 3),
       );
       if (pool.length) {
         const c = pool[Math.floor(random(s) * pool.length)];

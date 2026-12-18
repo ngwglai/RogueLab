@@ -1,4 +1,10 @@
-import { catalogue, recipes, inLevelPool, isBody } from "../data/contracts";
+import {
+  catalogue,
+  recipes,
+  retiredCard,
+  inLevelPool,
+  isBody,
+} from "../data/contracts";
 import { buildState } from "./buildState";
 import { GROWTH_RULES } from "../data/growth";
 import { CORE_IDS } from "../data/cards/cores";
@@ -12,11 +18,16 @@ export function eligible(s: Run, kind: DrawKind = "positive", body = false) {
   const p = s.player;
   return catalogue.filter(
     (u) =>
+      (!s.journey || !retiredCard(u)) &&
       (body ? isBody(u) : inLevelPool(s, u)) &&
       (kind === "negative"
         ? u.polarity === "negative"
         : u.polarity !== "negative") &&
-      (p.upgrades[u.id] || 0) < u.max &&
+      (p.upgrades[u.id] || 0) <
+        (!s.journey &&
+        ["hex_wither", "hex_lead", "hex_frail", "hex_silence"].includes(u.id)
+          ? 3
+          : u.max) &&
       (!u.conditions.source ||
         p.skills.includes(u.conditions.source as (typeof p.skills)[number]) ||
         (Object.hasOwn(p.weapons, u.conditions.source) &&
@@ -73,7 +84,12 @@ export function offer(
 }
 export function refresh(s: Run) {
   const d = ensureDeck(s);
-  if (s.phase !== "upgrade" || d.active === "negative" || d.refreshes < 1)
+  if (
+    s.journey ||
+    s.phase !== "upgrade" ||
+    d.active === "negative" ||
+    d.refreshes < 1
+  )
     return false;
   d.refreshes--;
   const draws = buildState(s).draws;
@@ -135,12 +151,15 @@ export function redraw(s: Run, i: number) {
   if (
     !a?.ranks.rewrite ||
     s.phase !== "upgrade" ||
-    s.deck?.active !== "positive" ||
+    !s.deck?.active ||
+    !Number.isInteger(i) ||
     !s.choices[i] ||
     a.rerolled.includes(i)
   )
     return false;
-  const pool = eligible(s).filter((u) => !s.choices.includes(u.id));
+  const pool = eligible(s, s.deck.active).filter(
+    (u) => !s.choices.includes(u.id),
+  );
   if (!pool.length) return false;
   let n = random(s) * pool.reduce((v, u) => v + cardWeight(s, u), 0);
   s.choices[i] = (pool.find((u) => (n -= cardWeight(s, u)) < 0) || pool[0]).id;

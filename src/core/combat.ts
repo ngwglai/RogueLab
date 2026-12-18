@@ -460,6 +460,8 @@ export class Combat {
       }
       if (key === "drone")
         p.weaponTimers[key] /= 1 + (p.upgrades.swarm || 0) * 0.2;
+      if (this.s.journey)
+        p.weaponTimers[key] = Math.max(w.interval / 3, p.weaponTimers[key]);
     }
   }
   projectiles(dt: number) {

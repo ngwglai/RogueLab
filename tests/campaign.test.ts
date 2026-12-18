@@ -5,6 +5,9 @@ import {
   available,
   blank,
   branches,
+  paths,
+  migrateTree,
+  prerequisite,
   train,
   refund,
   settle,
@@ -29,7 +32,9 @@ import { newWave } from "../src/core/waves";
 import { validateRun, DEFAULT_PROFILE } from "../src/services/storage";
 import { recipes } from "../src/data/contracts";
 import { spawn } from "../src/core/director";
-import { modifier } from "../src/core/fate";
+import { refresh } from "../src/core/cardPool";
+import { criticalMultiplier } from "../src/core/damage";
+import { modifier, recalculate } from "../src/core/fate";
 const fresh = () =>
   begin(createRun("standard", "ranger", 345), DEFAULT_PROFILE);
 
@@ -224,28 +229,113 @@ it("each track forks after rank one and accepts either learning order", () => {
   expect(Object.values(branches).flat().sort()).toEqual(
     Object.keys(talents).sort(),
   );
-  for (const [root, junction, a, b] of Object.values(branches)) {
-    for (const [first, second] of [
-      [a, b],
-      [b, a],
-    ] as const) {
+  for (const { trunk, left, right } of Object.values(paths)) {
+    for (const lanes of [
+      [left, right],
+      [right, left],
+    ]) {
       const p = blank();
-      p.dust = 420;
-      expect(train(p, junction)).toBe(false);
-      expect(train(p, root)).toBe(true);
-      expect(train(p, first)).toBe(false);
-      expect(train(p, second)).toBe(false);
-      expect(train(p, junction)).toBe(true);
-      expect(train(p, first)).toBe(true);
-      expect(train(p, first)).toBe(false);
-      expect(train(p, second)).toBe(true);
-      expect(p.dust).toBe(0);
+      p.dust = 10000;
+      for (const lane of lanes)
+        for (const key of lane) expect(train(p, key)).toBe(false);
+      for (const key of trunk) expect(train(p, key)).toBe(true);
+      for (const lane of lanes)
+        for (const [i, key] of lane.entries()) {
+          expect(prerequisite(key)).toBe(i ? lane[i - 1] : trunk.at(-1));
+          expect(train(p, key)).toBe(true);
+        }
       refund(p);
-      expect(p.dust).toBe(420);
+      expect(p.dust).toBe(10000);
     }
   }
 });
-
+it("refunds the original tree only once", () => {
+  const p = blank();
+  delete p.treeVersion;
+  p.ranks = { draw: 2 };
+  p.dust = 15;
+  p.spent = 75;
+  p.stars.forest = 3;
+  migrateTree(p);
+  expect(p.dust).toBe(90);
+  expect(p.ranks).toEqual({});
+  train(p, "power");
+  migrateTree(p);
+  expect(p.dust).toBe(60);
+  expect(p.stars.forest).toBe(3);
+});
+it("retains only general forge cards and migrates removed offers", () => {
+  const s = fresh();
+  s.player.level = 5;
+  const pool = eligible(s, "positive", true);
+  expect(pool.map((x) => x.id).sort()).toEqual(
+    "burn shatter haste vitality stride critical renew magnet power armor scholar crit_damage boss_hunter tempo"
+      .split(" ")
+      .sort(),
+  );
+  expect(pool.every((u) => !u.requires && !u.conditions.source)).toBe(true);
+  s.player.upgrades.burn = 1;
+  expect(
+    eligible(s, "positive", true).some((u) => u.id === "burning_judge"),
+  ).toBe(true);
+  s.journey!.offers = [
+    { id: "bow_power", layers: 1 },
+    { id: "ascend", layers: 1 },
+    { id: "wide", layers: 1 },
+  ];
+  offer(s);
+  s.choices = ["chest_common", "reroll", "forget"];
+  const t = validateRun(s);
+  expect(t.journey!.offers.every((x) => pool.some((u) => x.id === u.id))).toBe(
+    true,
+  );
+  expect(t.choices.every((x) => eligible(t).some((u) => x === u.id))).toBe(
+    true,
+  );
+});
+it("locks per-slot rerolls behind rewrite and preserves negative polarity", () => {
+  const s = fresh();
+  offer(s, [], "negative");
+  expect(redraw(s, 0)).toBe(false);
+  s.journey!.ranks.rewrite = 1;
+  for (let i = 0; i < 3; i++) {
+    const before = [...s.choices];
+    expect(redraw(s, i)).toBe(true);
+    expect(before).not.toContain(s.choices[i]);
+    expect(s.choices[i]).toMatch(/^hex_/);
+    expect(redraw(validateRun(s), i)).toBe(false);
+  }
+  offer(s, [], "positive");
+  expect(refresh(s)).toBe(false);
+  expect(redraw(s, 0)).toBe(true);
+});
+it("uncaps stats and all seven curses while limiting total weapon speed", () => {
+  const s = fresh(),
+    p = s.player;
+  Object.assign(p.upgrades, {
+    critical: 20,
+    magnet: 15,
+    stride: 50,
+    haste: 100,
+    tempo: 40,
+  });
+  recalculate(s);
+  expect(p.crit).toBeGreaterThan(2);
+  expect(criticalMultiplier(s)).toBeGreaterThan(3);
+  expect(p.speed).toBeGreaterThan(1000);
+  expect(p.magnet).toBeGreaterThan(900);
+  expect(p.cooldown).toBeCloseTo(1 / 13);
+  const w = new World(s);
+  spawn(w, "crawler", { x: 1850, y: 1800 });
+  w.auto(0.01);
+  expect(p.weaponTimers.bow).toBeCloseTo(0.65 / 3);
+  expect(validateRun(s).player.speed).toBe(p.speed);
+  for (const u of eligible(s, "negative"))
+    for (let i = 0; i < 20; i++) expect(grant(s, u.id)).toBe(true);
+  expect(p.speed).toBeGreaterThan(0);
+  expect(p.maxHp).toBeGreaterThan(0);
+  expect(validateRun(s).fate!.curses.wither).toBe(20);
+});
 it("new opening talents survive reload without applying twice or modifying old runs", () => {
   const progress = blank();
   progress.ranks = { capital: 1, bounty: 1, interest: 1 };

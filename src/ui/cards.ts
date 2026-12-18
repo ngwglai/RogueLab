@@ -1,3 +1,4 @@
+import { negativeFactor } from "../data/cards/registry";
 import { criticalMultiplier } from "../core/damage";
 import { GROWTH_RULES, evolved } from "../data/growth";
 import { BOSS_MOVES } from "../core/bossPatterns";
@@ -5,7 +6,12 @@ import { MAPS } from "../data/maps";
 import { artUrl, cardArt } from "../data/visuals";
 import { ENEMY_RULES, ENEMY_BEHAVIORS } from "../data/enemies";
 import { skillLevelText } from "../data/skills";
-import { catalogue as UPGRADES, recipes, isBody } from "../data/contracts";
+import {
+  retiredCard,
+  catalogue as UPGRADES,
+  recipes,
+  isBody,
+} from "../data/contracts";
 import { RARITIES, WEAPONS, SKILLS, ENEMIES } from "../data/content";
 import type { Modifier } from "../data/cards/expedition";
 import { MODIFIERS } from "../data/cards/expedition";
@@ -28,6 +34,10 @@ export function effectSummary(s: Run, id: string) {
   const p = s.player,
     n = p.upgrades[id] || 0;
   const m: Modifier | undefined = LEGACY_MODIFIERS[id] || MODIFIERS[id];
+  if (id === "haste" && s.journey)
+    return `技能急速贡献 +${12 * n}%，当前冷却系数 ${fmt(p.cooldown)}。`;
+  if (id === "tempo")
+    return `全武器攻频加成 +${12 * n}%，最终上限为一阶基础的 3 倍。`;
   if (m?.stat)
     return `本卡累计基础贡献 ${fmt(n * m.amount!)}；角色当前${labels[m.stat]} ${fmt(p[m.stat])}（含全部卡牌、递减与负面）；基础攻击区 ${fmt(p.attack)}（含溢出转换）。`;
   if (m?.source)
@@ -46,9 +56,9 @@ export function effectSummary(s: Run, id: string) {
         : id === "hex_xp"
           ? `经验除以${fmt(1 + 0.08 * n)}。`
           : id === "hex_wither"
-            ? `最大生命乘以${fmt(1 - 0.12 * n)}。`
+            ? `最大生命乘以${fmt(negativeFactor("hex_wither", n, !!s.journey))}。`
             : id === "hex_lead"
-              ? `移速乘以${fmt(1 - 0.08 * n)}。`
+              ? `移速乘以${fmt(negativeFactor("hex_lead", n, !!s.journey))}。`
               : id === "hex_silence"
                 ? `冷却乘以${fmt(1 + 0.1 * n)}。`
                 : `承伤乘以${fmt(1 + 0.15 * n)}。`;
@@ -113,8 +123,8 @@ export function cardBrowser(
   image?: (id: string, cls?: string) => string,
 ) {
   ensureDeck(s);
-  const cards = UPGRADES.filter(
-    (u) => !owned || (s.player.upgrades[u.id] || 0) > 0,
+  const cards = UPGRADES.filter((u) =>
+    !owned ? !retiredCard(u) : (s.player.upgrades[u.id] || 0) > 0,
   );
   const fused = s.journey?.fused
     .map((i) => recipes[i].name + " · " + recipes[i].effect)
@@ -138,7 +148,7 @@ export function cardBrowser(
                 .map((id) => UPGRADES.find((x) => x.id === id)?.name || id)
                 .join("、")
             : "无前置"
-        }；${u.excludes ? "互斥 " + UPGRADES.find((x) => x.id === u.excludes)?.name : "无互斥"}；${u.cleanseable ? "可净化" : u.forgettable ? "可遗忘" : "不适用净化/遗忘"}${u.effects.source ? "；需装备对应武器/技能" : ""}；洗牌替换池：${u.shuffleReward ? "是" : "否"}</small></article>`,
+        }；${u.excludes ? "互斥 " + UPGRADES.find((x) => x.id === u.excludes)?.name : "无互斥"}；${u.cleanseable ? "可净化" : "不可净化"}${u.effects.source ? "；需装备对应武器/技能" : ""}</small></article>`,
     )
     .join("")}</div>`;
 }

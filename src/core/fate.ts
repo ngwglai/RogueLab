@@ -1,3 +1,5 @@
+import { SKILLS } from "../data/skills";
+import { level } from "./campaign";
 import { GROWTH_RULES } from "../data/growth";
 import { negativeFactor } from "../data/cards/registry";
 import { ensureDeck } from "./deckState";
@@ -72,12 +74,13 @@ export function recalculate(s: Run) {
   f.curses = {};
   for (const id of Object.keys(CURSES) as Curse[])
     if (n(id)) f.curses[id] = n(id);
-  let overflow =
-    Math.max(0, values.speed - 500) / LEGACY_MODIFIERS.stride.amount +
-    Math.max(0, values.crit - 0.75) / LEGACY_MODIFIERS.critical.amount +
-    Math.max(0, 0.35 - values.cooldown) /
-      Math.abs(LEGACY_MODIFIERS.haste.amount) +
-    Math.max(0, values.magnet - 900) / LEGACY_MODIFIERS.magnet.amount;
+  let overflow = s.journey
+    ? 0
+    : Math.max(0, values.speed - 500) / LEGACY_MODIFIERS.stride.amount +
+      Math.max(0, values.crit - 0.75) / LEGACY_MODIFIERS.critical.amount +
+      Math.max(0, 0.35 - values.cooldown) /
+        Math.abs(LEGACY_MODIFIERS.haste.amount) +
+      Math.max(0, values.magnet - 900) / LEGACY_MODIFIERS.magnet.amount;
   overflow +=
     Math.max(
       0,
@@ -90,13 +93,15 @@ export function recalculate(s: Run) {
       overflow +=
         Math.max(0, (p.upgrades[id] || 0) * m.interval - 2) / m.interval;
   p.maxHp = clamp(
-    soft(values.maxHp, 2000) * negativeFactor("hex_wither", n("wither")),
-    20,
+    soft(values.maxHp, 2000) *
+      negativeFactor("hex_wither", n("wither"), !!s.journey),
+    s.journey ? Number.EPSILON : 20,
     1e6,
   );
   p.hp = Math.min(p.hp, p.maxHp);
   p.speed =
-    clamp(values.speed, 80, 500) * negativeFactor("hex_lead", n("lead"));
+    (s.journey ? values.speed : clamp(values.speed, 80, 500)) *
+    negativeFactor("hex_lead", n("lead"), !!s.journey);
   overflow += Math.max(
     0,
     soft((p.upgrades.crit_damage || 0) * GROWTH_RULES.critDamageStep, 2) -
@@ -111,13 +116,15 @@ export function recalculate(s: Run) {
         negativeFactor("hex_damage", n("damage")),
     ),
   );
-  p.crit = clamp(values.crit, 0, 0.75);
+  p.crit = s.journey ? values.crit : clamp(values.crit, 0, 0.75);
   p.regen =
     soft(Math.max(0, values.regen), 10) *
     negativeFactor("hex_regen", n("regen"));
-  p.magnet = clamp(values.magnet, 30, 900);
+  p.magnet = s.journey ? values.magnet : clamp(values.magnet, 30, 900);
   p.cooldown =
-    clamp(values.cooldown, 0.35, 2) *
+    (s.journey
+      ? 1 / (1 + Math.max(0, 1 - values.cooldown))
+      : clamp(values.cooldown, 0.35, 2)) *
     negativeFactor("hex_silence", n("silence"));
   if (s.journey) {
     const f = s.journey.fused,
@@ -125,7 +132,7 @@ export function recalculate(s: Run) {
     if (u.oath_blood) p.maxHp *= 0.75;
     if (u.oath_blood || f.includes(0))
       p.attack = Math.min(1e6, p.attack * 1.35);
-    if (u.oath_hunt || f.includes(0)) p.crit = Math.min(0.95, p.crit + 0.15);
+    if (u.oath_hunt || f.includes(0)) p.crit += 0.15;
     if (u.oath_study) p.attack *= 0.8;
     if (u.oath_clock) p.cooldown *= 1.3;
     if (u.oath_wind || f.includes(1)) p.cooldown *= 0.75;
@@ -151,7 +158,7 @@ export function addCurse(s: Run, id: Curse) {
   ensureDeck(s);
   const key = "hex_" + id,
     p = s.player;
-  if ((p.upgrades[key] || 0) >= 3) return false;
+  if ((p.upgrades[key] || 0) >= (s.journey ? 1e12 : 3)) return false;
   p.upgrades[key] = (p.upgrades[key] || 0) + 1;
   fate(s).gained = Math.min(1e12, fate(s).gained + 1);
   recalculate(s);
@@ -199,6 +206,9 @@ export function modifier(
   if (s.journey) {
     const f = s.journey.fused,
       u = s.player.upgrades;
+    if (key === "damage" && Object.hasOwn(SKILLS, source))
+      value += 0.05 * level(s.journey.ranks, "draw");
+    if (key === "interval") value += 0.04 * level(s.journey.ranks, "rapid");
     if (key === "interval" && (u.oath_clock || f.includes(1))) value *= 1.35;
     if (key === "taken" && u.oath_hunt) value *= 1.25;
     if (key === "xp")

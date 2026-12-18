@@ -44,13 +44,37 @@ for (const u of contracts) {
 export const catalogue = [...UPGRADES, ...contracts];
 export const isBody = (u: (typeof UPGRADES)[number]) =>
   u.type === "属性" || u.id === "ascend";
+// Keep retired definitions for saved stats, never roll them in a new expedition.
+const retired = new Set([
+  "march",
+  "focus",
+  "recovery",
+  "reach",
+  "ascend",
+  "fortress",
+  "clock",
+  "vigor",
+  "chest_common",
+  "reroll",
+  "forget",
+  "shuffle",
+  "bloodmoon",
+  "greed",
+  "glass_comet",
+]);
+export function retiredCard(u: (typeof catalogue)[number]) {
+  return (
+    retired.has(u.id) ||
+    (isBody(u) &&
+      !!(
+        u.requires?.startsWith("weapon_") ||
+        u.conditions.source ||
+        u.allOf?.some((id) => id.startsWith("weapon_"))
+      ))
+  );
+}
 export function inLevelPool(s: Run, u: (typeof UPGRADES)[number]) {
-  if (!s.journey) return !u.id.startsWith("oath_");
-  if (
-    u.weapon ||
-    isBody(u) ||
-    ["shuffle", "bloodmoon", "greed", "glass_comet"].includes(u.id)
-  )
-    return false;
+  if (!s.journey) return u.id !== "tempo" && !u.id.startsWith("oath_");
+  if (u.weapon || isBody(u) || retiredCard(u)) return false;
   return !s.journey.fused.some((i) => recipes[i].pair.includes(u.id));
 }

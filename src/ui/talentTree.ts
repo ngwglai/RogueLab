@@ -1,6 +1,6 @@
 import {
   blank,
-  branches,
+  paths,
   cost,
   level,
   prerequisite,
@@ -11,20 +11,14 @@ import {
 import type { Profile } from "../core/types";
 import "./talentTree.css";
 
-const tracks = Object.entries(branches);
+const tracks = Object.entries(paths);
 const total = Object.values(talents).reduce((sum, t) => sum + t[1], 0);
-const colors = [
-  "#ffcf79",
-  "#ff9e96",
-  "#8ed9ff",
-  "#ffabce",
-  "#c7adff",
-  "#ef9dfb",
-  "#83e6cd",
-];
+const colors = ["#ffcf79", "#c7adff", "#83e6cd"];
 
 // One stroke drawing per talent, in a 24 × 24 view box.
 const glyphs: Record<Talent, string> = {
+  rapid: "M3 7l6 5-6 5m7-10 6 5-6 5m7-10 5 5-5 5",
+  precision: "M12 2l8 10-8 10-8-10ZM12 6v12M4 12h16",
   capital: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 6l4 6-4 6-4-6Z",
   bounty:
     "M19 12a7 7 0 1 1-7-7M12 12l9-9m-5 5V4l3-2v3h3l-2 3ZM9 11a3 3 0 1 0 4 4",
@@ -129,12 +123,12 @@ function detail(p: Progress, selected: Talent, confirm: boolean) {
 export function skillTree(profile: Profile, selected: Talent, confirm = false) {
   const p = profile.progress || blank();
   const ranks = Object.values(p.ranks).reduce((a, b) => a + b, 0);
-  const current = tracks.findIndex(([, ids]) =>
-    ids.some((k) => k === selected),
+  const current = tracks.findIndex(([, { trunk, left, right }]) =>
+    [...trunk, ...left, ...right].some((k) => k === selected),
   );
   const center = tracks.length * 50;
   const lines = tracks
-    .map(([, ids], i) => {
+    .map(([, { trunk: ids }], i) => {
       const x = i * 100 + 50;
       return `<path d="M${center} 12 C${center} 37 ${x} 14 ${x} 60" stroke="${colors[i]}" opacity="${i === current || level(p.ranks, ids[0]) ? 1 : 0.45}"/>`;
     })
@@ -147,12 +141,32 @@ export function skillTree(profile: Profile, selected: Talent, confirm = false) {
         <svg viewBox="0 0 ${center * 2} 60" preserveAspectRatio="none" fill="none">${lines}</svg>
         <span>✦</span>
       </div>
-      <div class="tree-tracks">${tracks.map(([name, [root]], i) => `<button style="--tint:${colors[i]}" data-action="track-${root}" aria-pressed="${current === i}">${name}</button>`).join("")}</div>
+      <div class="tree-tracks">${tracks
+        .map(
+          (
+            [
+              name,
+              {
+                trunk: [root],
+              },
+            ],
+            i,
+          ) =>
+            `<button style="--tint:${colors[i]}" data-action="track-${root}" aria-pressed="${current === i}">${name}</button>`,
+        )
+        .join("")}</div>
       <svg class="track-link" viewBox="0 0 ${center * 2} 24" preserveAspectRatio="none" aria-hidden="true">
         <path d="M${current * 100 + 50} 0 C${current * 100 + 50} 18 ${center} 6 ${center} 24" fill="none" stroke="${colors[current]}" stroke-width="2" vector-effect="non-scaling-stroke"/>
       </svg>
       <div class="tree-canopy">${tracks
-        .map(([name, [root, mid, left, right]], i) => {
+        .map(([name, { trunk, left, right }], i) => {
+          const lane = (items: readonly Talent[]) =>
+            items
+              .map(
+                (k, j) =>
+                  `${j ? `<div class="tree-stem ${edge(k)}"></div>` : ""}${node(p, k, selected)}`,
+              )
+              .join("");
           const edge = (k: Talent) =>
             level(p.ranks, k)
               ? "lit"
@@ -160,18 +174,16 @@ export function skillTree(profile: Profile, selected: Talent, confirm = false) {
                 ? "open"
                 : "";
           return `<section aria-label="${name}" class="tree-limb ${current === i ? "current" : ""}" style="--tint:${colors[i]}">
-          ${node(p, root, selected)}
-          <div class="tree-stem ${edge(mid)}"></div>
-          ${node(p, mid, selected)}
+          ${lane(trunk)}
           <svg class="tree-fork" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
-            <path class="${edge(left)}" d="M50 0 C50 16 25 12 25 30"/>
-            <path class="${edge(right)}" d="M50 0 C50 16 75 12 75 30"/>
+            <path class="${edge(left[0])}" d="M50 0 C50 16 25 12 25 30"/>
+            <path class="${edge(right[0])}" d="M50 0 C50 16 75 12 75 30"/>
           </svg>
-          <div class="tree-leaves">${node(p, left, selected)}${node(p, right, selected)}</div>
+          <div class="tree-leaves"><div class="tree-lane">${lane(left)}</div><div class="tree-lane">${lane(right)}</div></div>
         </section>`;
         })
         .join("")}</div>
-      <div class="tree-key"><span>＋ 可升级</span><span>✓ 已满级</span><span>前置 1 级解锁，分叉两端都能学</span></div>
+      <div class="tree-key"><span>＋ 可升级</span><span>✓ 已满级</span><span>前置 1 级解锁，两路均可点满</span></div>
     </div>
     <div class="tree-detail" aria-live="polite">${detail(p, selected, confirm)}</div>
     <p class="tree-help">全角色共享，下次新开局生效。击败敌人、首领或获得新星级，可在结算时领取星尘。</p>

@@ -14,8 +14,11 @@ import type { Run, Settings, Profile, RecordEntry } from "../core/types";
 import { createRun } from "../core/create";
 import { CHARACTERS, ENEMIES, LIMITS, SKILLS, WEAPONS } from "../data/content";
 import { catalogue as UPGRADES } from "../data/contracts";
-import { validJourney } from "../core/market";
+import { offer } from "../core/cardPool";
+import {retiredCard} from "../data/contracts";
+import { validJourney,rollBody } from "../core/market";
 import {
+  migrateTree,
   blank,
   train,
   refund,
@@ -149,7 +152,7 @@ export function validateRun(input: unknown): Run {
     assert(
       Object.entries(s.fate.curses).every(
         ([k, v]) =>
-          Object.hasOwn(CURSES, k) && Number.isInteger(v) && v >= 0 && v <= 3,
+          Object.hasOwn(CURSES, k) && Number.isInteger(v) && v >= 0 && v <= (s.journey?1e12:3),
       ),
     );
     assert(
@@ -195,11 +198,11 @@ export function validateRun(input: unknown): Run {
       p.maxHp > 0 &&
       p.maxHp <= 1e6 &&
       p.speed >= 0 &&
-      p.speed <= 1000 &&
+      p.speed <= (s.journey?LIMITS.number:1000) &&
       p.level >= 1 &&
       Number.isInteger(p.level) &&
-      p.cooldown >= 0.1 &&
-      p.cooldown <= 3 &&
+      p.cooldown > 0 &&
+      p.cooldown <= (s.journey?LIMITS.number:3) &&
       p.attack >= 0 &&
       p.attack <= 1e6,
   );
@@ -303,7 +306,7 @@ export function validateRun(input: unknown): Run {
   assert(
     Array.isArray(p.cooldowns) &&
       p.cooldowns.length === 3 &&
-      p.cooldowns.every((v) => v >= 0 && v <= 100),
+      p.cooldowns.every((v) => v >= 0 && v <= (s.journey?LIMITS.number:100)),
   );
   assert(
     obj(p.weapons) &&
@@ -846,6 +849,12 @@ export function validateRun(input: unknown): Run {
   const d = ensureDeck(result),
     revision = d.revision;
   recalculate(result);
+  if(result.journey){
+    d.refreshes=0;
+    const retired=(id:string)=>UPGRADES.some(u=>u.id===id&&retiredCard(u));
+    if(result.journey.offers.some(o=>retired(o.id))) rollBody(result);
+    if(result.phase==="upgrade" && result.choices.some(retired)) offer(result);
+  }
   d.revision = revision;
   return result;
 }
@@ -888,6 +897,7 @@ export function finishRun(run: Run, entry: RecordEntry) {
           const profile: Profile = validProfile(raw)
             ? structuredClone(raw)
             : structuredClone(DEFAULT_PROFILE);
+          if(profile.progress)migrateTree(profile.progress);
           const sameRun = previous.result?.recordId === snapshot.recordId;
           const modes = new Set(snapshot.recorded || []);
           if (sameRun && Array.isArray(previous.result.recorded))
@@ -1009,7 +1019,7 @@ function validProfile(p: unknown): p is Profile {
 export async function loadProfile() {
   try {
     const p = await read<unknown>("profile");
-    if (validProfile(p)) return p;
+    if (validProfile(p)){if(p.progress)migrateTree(p.progress);return p;}
   } catch {
     /* Defaults. */
   }
@@ -1032,6 +1042,7 @@ export async function spendDust(k: Talent | "reset"): Promise<Profile> {
       }
       result = req.result ?? structuredClone(DEFAULT_PROFILE);
       const p = (result.progress ??= blank());
+      migrateTree(p);
       if (k === "reset") refund(p);
       else if (!train(p, k)) {
         tx.abort();

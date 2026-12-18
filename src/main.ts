@@ -457,14 +457,14 @@ function upgrade() {
   screen = "upgrade";
   audio.effect("level");
   modal(
-    `<div class="eyebrow">星光回应了你 / 等级 ${world.s.player.level}</div><h2>${ensureDeck(world.s).active === "negative" ? "选择一项负面命运" : "选择一份馈赠"}</h2><p>${ensureDeck(world.s).active === "negative" ? "纯负面奖励：必须选择一项，普通刷新不可用。" : "三选一。让这次远征，走向不同的可能。"}</p><div class="upgrade-grid">${world.s.choices
+    `<div class="eyebrow">星光回应了你 / 等级 ${world.s.player.level}</div><h2>${ensureDeck(world.s).active === "negative" ? "选择一项负面命运" : "选择一份馈赠"}</h2><p>${ensureDeck(world.s).active === "negative" ? "必须选择一项负面效果。已学命运改写时可逐张重抽。" : "三选一。让这次远征，走向不同的可能。"}</p><div class="upgrade-grid">${world.s.choices
       .map((id, i) => {
         const u = UPGRADES.find((x) => x.id === id)!;
         return `<button class="upgrade-card rarity-${u.rarity} polarity-${u.polarity} ${id === "shuffle" ? "destiny-card" : ""}" data-action="upgrade-${id}"><div class="rarity">${RARITIES[u.rarity]} <kbd>${i + 1}</kbd></div>${img(cardArt(u), "reward-icon")}<h3>${u.name}</h3><p>${cardDescription(world!.s, id)} ${nextEffect(world!.s, id)}</p><small>当前 ${world!.s.player.upgrades[id] || 0} / ${u.maxStacks === null ? "∞" : u.max}</small></button>`;
       })
       .join(
         "",
-      )}</div>${world.s.journey?.ranks.rewrite && ensureDeck(world.s).active === "positive" ? '<div class="redraws">' + world.s.choices.map((_, i) => button("single-" + i, "换第 " + (i + 1) + " 张", "", "" + (world!.s.journey!.rerolled.includes(i) ? "disabled" : ""))).join("") + "</div>" : ""}<div class="draw-toolbar">${button("refresh", `刷新 · 剩余 ${ensureDeck(world.s).refreshes} 次`, "", ensureDeck(world.s).active === "negative" || ensureDeck(world.s).refreshes < 1 ? "disabled" : "")}${button("build", "当前构筑")}</div>`,
+      )}</div>${world.s.journey?.ranks.rewrite ? '<div class="redraws">' + world.s.choices.map((_, i) => button("single-" + i, "换第 " + (i + 1) + " 张", "", "" + (world!.s.journey!.rerolled.includes(i) ? "disabled" : ""))).join("") + "</div>" : ""}<div class="draw-toolbar">${world.s.journey ? "" : button("refresh", `刷新 · 剩余 ${ensureDeck(world.s).refreshes} 次`, "", ensureDeck(world.s).active === "negative" || ensureDeck(world.s).refreshes < 1 ? "disabled" : "")}${button("build", "当前构筑")}</div>`,
     "wide",
   );
   void saveCurrent(false);

@@ -81,7 +81,8 @@ export function begin(s: Run, p: Profile) {
   if (ranks.magnet) base.magnet += 60;
   if (ranks.haste) base.cooldown -= 0.06;
   if (ranks.aegis) s.player.shield = 24;
-  d.refreshes += level(ranks, "draw");
+
+  d.refreshes = 0;
   d.pending.positive += level(ranks, "omen");
   if (ranks.rescue) s.revival!.earned = s.revival!.remaining = 1;
   if (ranks.arsenal)
@@ -157,7 +158,7 @@ function sample(s: Run, exclude: string[]): Offer | undefined {
   const q = random(s);
   return { id, layers: q < 0.06 ? 3 : q < 0.29 ? 2 : 1 };
 }
-function rollBody(s: Run) {
+export function rollBody(s: Run) {
   const j = s.journey!;
   j.changed = [];
   j.offers = [];
@@ -236,7 +237,7 @@ export function fuse(s: Run, i: number) {
   if (j.ranks.oracle) ensureDeck(s).pending.positive++;
   if (j.ranks.sacrifice) {
     p.hp = Math.min(p.maxHp, p.hp + 0.3 * p.maxHp);
-    ensureDeck(s).refreshes++;
+    p.shield = Math.min(200, p.shield + 20);
   }
   report(s, "契约升华 · " + r.name);
   return true;

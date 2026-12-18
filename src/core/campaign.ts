@@ -2,16 +2,36 @@ import type { Profile, Run } from "./types";
 import { MAPS, type MapId } from "../data/maps";
 
 export const route = Object.keys(MAPS) as MapId[];
-// Each track has one root, one junction and two independent capstones.
-export const branches = {
-  财富: ["capital", "bounty", "interest", "trophy"],
-  锻体: ["body", "discount", "fortune", "breath"],
-  智慧: ["study", "draw", "rewrite", "magnet"],
-  武装: ["power", "smith", "arsenal", "salvage"],
-  命运: ["speed", "crit", "omen", "haste"],
-  禁忌: ["affinity", "ritual", "sacrifice", "oracle"],
-  生存: ["renew", "shield", "rescue", "aegis"],
-} as const satisfies Record<string, readonly [Talent, Talent, Talent, Talent]>;
+// Lanes can grow independently. Learning and rendering use the same paths.
+export const paths = {
+  远征: {
+    trunk: ["capital", "bounty"],
+    left: ["interest", "trophy", "discount", "fortune"],
+    right: ["study", "draw", "magnet", "rewrite"],
+  },
+  武装: {
+    trunk: ["power", "rapid"],
+    left: ["smith", "arsenal", "salvage", "omen"],
+    right: ["crit", "speed", "haste", "precision"],
+  },
+  守护: {
+    trunk: ["renew", "body"],
+    left: ["shield", "aegis", "breath", "rescue"],
+    right: ["affinity", "ritual", "oracle", "sacrifice"],
+  },
+} as const satisfies Record<
+  string,
+  {
+    trunk: readonly Talent[];
+    left: readonly Talent[];
+    right: readonly Talent[];
+  }
+>;
+export const branches = Object.values(paths).map(({ trunk, left, right }) => [
+  ...trunk,
+  ...left,
+  ...right,
+]);
 export const talents = {
   capital: ["初始资本", 5, "开局金币 +35"],
   bounty: ["狩猎赏金", 5, "击杀收入 +4%"],
@@ -22,9 +42,11 @@ export const talents = {
   fortune: ["百炼", 1, "每组锻体至少一张双层以上"],
   breath: ["调息", 1, "每锻体 5 次，恢复 10% 最大生命"],
   study: ["博学", 5, "经验 +4%"],
-  draw: ["深思", 3, "额外整组刷新 +1"],
-  rewrite: ["命运改写", 1, "每组正面选卡及锻体的每个位置可单独换一次"],
+  draw: ["深思", 3, "主动技能来源伤害 +5%"],
+  rewrite: ["命运改写", 1, "正面、负面选卡和锻体每个位置各可重抽一次"],
   magnet: ["引力", 1, "星晶吸取半径 +60"],
+  rapid: ["疾奏", 5, "全武器攻击频率 +4%"],
+  precision: ["锐意", 5, "直接暴击倍率 +0.08"],
   power: ["强攻", 5, "基础攻击系数 +0.03"],
   smith: ["匠心", 5, "武器购买与强化费用 −3%"],
   arsenal: ["开锋", 1, "初始武器升至二阶"],
@@ -32,10 +54,10 @@ export const talents = {
   speed: ["轻盈", 5, "基础移速 +5"],
   crit: ["星瞳", 5, "基础暴击率 +1 个百分点"],
   omen: ["星兆", 1, "开局额外获得一次效果抽选"],
-  haste: ["流光", 1, "基础技能冷却系数 −0.06"],
-  affinity: ["共鸣", 5, "已持有契约的配对权重 +30%"],
+  haste: ["流光", 1, "技能急速 +6%"],
+  affinity: ["共鸣", 5, "契约配对权重倍率 +0.3"],
   ritual: ["引星", 3, "每次合成获得 40 金"],
-  sacrifice: ["化险", 1, "合成时恢复 30% 生命并获得一次整组刷新"],
+  sacrifice: ["化险", 1, "合成时恢复 30% 生命并获得 20 护盾"],
   oracle: ["启示", 1, "每次合成契约，额外获得一次正面选卡"],
   renew: ["复苏", 5, "每秒回复 +0.08"],
   shield: ["月幕", 3, "换波时补充 4 点护盾，最多补到 40"],
@@ -45,6 +67,7 @@ export const talents = {
 export type Talent = keyof typeof talents;
 export type Ranks = Partial<Record<Talent, number>>;
 export type Progress = {
+  treeVersion?: 2;
   dust: number;
   spent: number;
   ranks: Ranks;
@@ -52,6 +75,7 @@ export type Progress = {
   claimed: string[];
 };
 export const blank = (): Progress => ({
+  treeVersion: 2,
   dust: 0,
   spent: 0,
   ranks: {},
@@ -62,9 +86,19 @@ export const level = (r: Ranks, k: Talent) => r[k] || 0;
 export const cost = (k: Talent, r: Ranks) =>
   talents[k][1] === 1 ? 180 : 30 + 15 * level(r, k);
 export function prerequisite(k: Talent) {
-  for (const [root, junction, left, right] of Object.values(branches)) {
-    if (k === junction) return root;
-    if (k === left || k === right) return junction;
+  for (const { trunk, left, right } of Object.values(paths)) {
+    for (const lane of [left, right]) {
+      const route = [...trunk, ...lane];
+      const i = route.findIndex((x) => x === k);
+      if (i > 0) return route[i - 1];
+    }
+  }
+}
+// Refund incompatible paths without touching a run's frozen ranks.
+export function migrateTree(p: Progress) {
+  if (p.treeVersion !== 2) {
+    refund(p);
+    p.treeVersion = 2;
   }
 }
 export function train(p: Progress, k: Talent) {

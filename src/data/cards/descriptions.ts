@@ -38,12 +38,13 @@ export function detail(s: Run, id: string) {
 
   const n = s.player.upgrades[id] || 0,
     m = MODIFIERS[id] || LEGACY_MODIFIERS[id];
+  if (id === "haste" && s.journey) return "每层增加12%技能急速。";
   if (m?.stat) {
     const value = m.amount!;
     const percent = ["attack", "crit", "cooldown"].includes(m.stat);
     const fmt = (x: number) =>
       percent ? `${(x * 100).toFixed(0)}个百分点` : x.toFixed(2);
-    return `本卡累计：${fmt(n * value)} → ${fmt((n + 1) * value)}；本次${fmt(value)}。属性上限：暴击75%、移速500、冷却系数最低0.35。`;
+    return `本卡累计：${fmt(n * value)} → ${fmt((n + 1) * value)}；本次${fmt(value)}。`;
   }
   if (id.startsWith("skill_")) {
     const slot = { skill_q: 0, skill_e: 1, skill_r: 2 }[id]!;

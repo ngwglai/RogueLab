@@ -15,7 +15,12 @@ export const NEGATIVE_PARAMS: Record<
   hex_regen: { amount: 0.12, mode: "divide" },
   hex_xp: { amount: 0.08, mode: "divide" },
 };
-export function negativeFactor(id: string, n: number) {
+export function negativeFactor(id: string, n: number, endless = false) {
+  if (endless && n > 3 && (id === "hex_wither" || id === "hex_lead")) {
+    const step = -NEGATIVE_PARAMS[id].amount,
+      base = 1 - 3 * step;
+    return base / (1 + ((n - 3) * step) / base);
+  }
   const p = NEGATIVE_PARAMS[id];
   return p.mode === "divide" ? 1 / (1 + p.amount * n) : 1 + p.amount * n;
 }
@@ -44,7 +49,7 @@ export const NEGATIVES: Upgrade[] = Object.entries(NEGATIVE_PARAMS).map(
     desc:
       p.mode === "divide"
         ? `${negativeTargets[id]}除以1+${p.amount}×层数；可净化，无限叠加。`
-        : `${negativeTargets[id]}每层乘区${p.amount > 0 ? "+" : ""}${Math.round(p.amount * 100)}个百分点；最多3层，可净化。`,
+        : `${negativeTargets[id]}每层乘区${p.amount > 0 ? "+" : ""}${Math.round(p.amount * 100)}个百分点；可净化。`,
     rarity: 0,
     max: p.mode === "divide" ? STACK_LIMIT : 3,
   }),
@@ -59,17 +64,11 @@ function numericNote(id: string) {
   if (m?.stat === "attack") return "基础伤害系数超过3后对数递减。";
   if (m?.stat === "regen") return "基础每秒回复超过10后对数递减。";
   if (m?.stat)
-    return (
-      (
-        {
-          crit: "暴击率上限75%。",
-          speed: "移速上限500。",
-          magnet: "拾取半径上限900。",
-          cooldown: "主动冷却基础系数最低0.35。",
-        } as Record<string, string>
-      )[m.stat] + "超出边界的贡献转化全伤害。"
-    );
-  if (m?.interval) return "额外攻击频率系数上限3倍；超出贡献转化全伤害。";
+    return m.stat === "crit"
+      ? "超过100%后，每多100%增加一份暴击额外伤害。"
+      : "可持续叠加。";
+  if (m?.interval)
+    return "含进化、灵体和临时增益，最终攻频最高为一阶基础的3倍。";
   if (m?.taken) return "减伤上限60%，超出贡献转化全伤害。";
   return "同类加成超过+200%后对数递减。";
 }
@@ -106,6 +105,7 @@ export function defineCards(raw: Upgrade[]): CardDefinition[] {
       (!!MODIFIERS[u.id] && !mixed) ||
       ["burn", "shatter", "wide"].includes(u.id);
     const infinite =
+      negative ||
       numeric ||
       u.id.startsWith("chest_") ||
       [
@@ -131,17 +131,26 @@ export function defineCards(raw: Upgrade[]): CardDefinition[] {
       maxStacks: infinite ? null : max,
       name: u.id === "reroll" ? "命运馈赠" : u.name,
       desc:
-        u.id === "reroll"
-          ? "获得3次独立刷新机会。消耗本次抽卡，不立即刷新；刷新机会可累积。"
-          : numeric && m
-            ? `每层基础贡献：${modifierText(m)}。${numericNote(u.id)}`
-            : u.id === "wide"
-              ? "每层斩击半径+18（最多+240），挥砍补盾+2（最多40，仅补至80）；超出半径贡献转化伤害。"
-              : u.id === "burn"
-                ? "前4层每层燃烧时间+1秒、燃烧系数+40个百分点；其后按4+4×ln(层数/4)计算有效层数。"
-                : u.id === "shatter"
-                  ? "前2层每层对冻结/减速敌人条件增伤区+40个百分点；其后按2+2×ln(层数/2)计算有效层数。"
-                  : u.desc,
+        u.id === "stride"
+          ? "移动速度 +22，缩短闪避冷却，超过七层后冷却收益递减。"
+          : u.id === "haste"
+            ? "技能急速 +12%，冷却时间除以（1 + 总急速）。"
+            : u.id === "hex_wither" || u.id === "hex_lead"
+              ? negativeTargets[u.id] +
+                "前三层每层降低" +
+                Math.round(-NEGATIVE_PARAMS[u.id].amount * 100) +
+                "个百分点，之后递减，无限叠加，可净化。"
+              : u.id === "reroll"
+                ? "获得3次独立刷新机会。消耗本次抽卡，不立即刷新；刷新机会可累积。"
+                : numeric && m
+                  ? `每层基础贡献：${modifierText(m)}。${numericNote(u.id)}`
+                  : u.id === "wide"
+                    ? "每层斩击半径+18（最多+240），挥砍补盾+2（最多40，仅补至80）；超出半径贡献转化伤害。"
+                    : u.id === "burn"
+                      ? "前4层每层燃烧时间+1秒、燃烧系数+40个百分点；其后按4+4×ln(层数/4)计算有效层数。"
+                      : u.id === "shatter"
+                        ? "前2层每层对冻结/减速敌人条件增伤区+40个百分点；其后按2+2×ln(层数/2)计算有效层数。"
+                        : u.desc,
       type: negative
         ? "负面"
         : mixed

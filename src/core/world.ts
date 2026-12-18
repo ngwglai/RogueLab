@@ -115,7 +115,11 @@ export class World extends Combat {
       }
       p.dash = 0.18;
       p.invincible = Math.max(p.invincible, 0.3);
-      p.dashCd = Math.max(1.3, 2.7 - (p.upgrades.stride || 0) * 0.2);
+      const steps = p.upgrades.stride || 0;
+      p.dashCd =
+        s.journey && steps > 7
+          ? 1.3 / (1 + ((steps - 7) * 0.2) / 1.3)
+          : Math.max(1.3, 2.7 - steps * 0.2);
       this.effect(p, "dash", 45);
       this.sound("dash");
       this.poseEvents.dash++;
