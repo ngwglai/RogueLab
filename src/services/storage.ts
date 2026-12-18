@@ -994,6 +994,8 @@ function validProfile(p: unknown): p is Profile {
   return p.records.every(
     (r) =>
       obj(r) &&
+      (r.stars === undefined || [0,1,2,3].includes(r.stars as number)) &&
+      (r.map === undefined || (typeof r.map === "string" && Object.hasOwn(MAPS, r.map))) &&
       [r.time, r.kills, r.level].every(
         (n) => typeof n === "number" && Number.isFinite(n),
       ) &&

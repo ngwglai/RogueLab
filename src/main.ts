@@ -200,7 +200,7 @@ function characterPreview(id: string) {
   return `<div class="character-preview" style="--frames:${frames};--duration:${frames / fps}s">${img(sheet, "idle-sheet")}</div>`;
 }
 function header() {
-  return `<header><a href="#" data-action="home" class="brand"><span class="brand-star">✦</span><span>星夜少女弹幕录<small>动作肉鸽</small></span></a><nav><a class="ai-entry" href="./ai.html">AI 实验室 ↗</a>${button("codex", "远征图鉴")}${button("records", "远征记录")}${button("assets", "资源工坊")}${button("settings", "设置", "nav-setting")}</nav><span class="version">离线单人 · v1.10.0</span></header>`;
+  return `<header><a href="#" data-action="home" class="brand"><span class="brand-star">✦</span><span>星夜少女弹幕录<small>动作肉鸽</small></span></a><nav><a class="ai-entry" href="./ai.html">AI 实验室 ↗</a>${button("codex", "远征图鉴")}${button("records", "远征记录")}${button("assets", "资源工坊")}${button("settings", "设置", "nav-setting")}</nav><span class="version">离线单人 · v1.11.0</span></header>`;
 }
 function shell(content: string, cls = "") {
   touch.setActive(false);
@@ -240,7 +240,7 @@ function selection() {
   if (!available(profile, mapId, mode))
     mapId = route.find((id) => available(profile, id, mode)) || "forest";
   shell(
-    `<main class="page"><div class="page-heading"><div><div class="eyebrow">准备出发 / ${mode === "standard" ? "星林远征" : "无尽星夜"}</div><h2>选择你的星光伙伴</h2><p>生存 20 波得一星并开启下一关。全击破、无死亡各加一星，三星开启本关无尽。</p></div>${button("home", "← 返回", "subtle")}</div><div class="character-grid">${CHARACTERS.map((c) => `<button data-action="character-${c.id}" class="character-card ${character === c.id ? "selected" : ""}"><div class="portrait">${img("portrait." + c.id, "portrait-img")}${characterPreview(c.id)}<span>${character === c.id ? "已选择" : "选择角色"}</span></div><small>${c.role}</small><h3>${c.name}</h3><p>${c.desc}</p><div class="character-meta">生命 ${c.hp}<span>初始 · ${WEAPONS[c.weapon].name}</span></div></button>`).join("")}</div><div class="loadout"><div><label for="primary-skill">Q · 主动攻击</label><select id="primary-skill">${(["fire", "ice", "lance"] as SkillId[]).map((k) => `<option value="${k}" ${primary === k ? "selected" : ""}>${SKILLS[k].name} — ${SKILLS[k].desc}</option>`).join("")}</select></div><div><label for="secondary-skill">E · 生存技能</label><select id="secondary-skill">${(["ward", "bloom"] as SkillId[]).map((k) => `<option value="${k}" ${secondary === k ? "selected" : ""}>${SKILLS[k].name} — ${SKILLS[k].desc}</option>`).join("")}</select></div><div class="ultimate">${img("skill.storm")}<span><b>R · 星落终章</b><small>大范围连环星爆 · 清除弹幕</small></span></div></div><section class="map-selection"><h3>选择冒险地图</h3><div class="map-grid">${Object.values(
+    `<main class="page"><div class="page-heading"><div><div class="eyebrow">准备出发 / ${mode === "standard" ? "星林远征" : "无尽星夜"}</div><h2>选择你的星光伙伴</h2><p>${mode === "endless" ? "仅开放三星地图。锻体与合成可持续放大输出，挑战生存纪录。" : "生存 20 波得一星并开启下一关。击破全部首领、无死亡各加一星，三星开启本关无尽。"}</p></div>${button("home", "← 返回", "subtle")}</div><div class="character-grid">${CHARACTERS.map((c) => `<button data-action="character-${c.id}" class="character-card ${character === c.id ? "selected" : ""}"><div class="portrait">${img("portrait." + c.id, "portrait-img")}${characterPreview(c.id)}<span>${character === c.id ? "已选择" : "选择角色"}</span></div><small>${c.role}</small><h3>${c.name}</h3><p>${c.desc}</p><div class="character-meta">生命 ${c.hp}<span>初始 · ${WEAPONS[c.weapon].name}</span></div></button>`).join("")}</div><div class="loadout"><div><label for="primary-skill">Q · 主动攻击</label><select id="primary-skill">${(["fire", "ice", "lance"] as SkillId[]).map((k) => `<option value="${k}" ${primary === k ? "selected" : ""}>${SKILLS[k].name} — ${SKILLS[k].desc}</option>`).join("")}</select></div><div><label for="secondary-skill">E · 生存技能</label><select id="secondary-skill">${(["ward", "bloom"] as SkillId[]).map((k) => `<option value="${k}" ${secondary === k ? "selected" : ""}>${SKILLS[k].name} — ${SKILLS[k].desc}</option>`).join("")}</select></div><div class="ultimate">${img("skill.storm")}<span><b>R · 星落终章</b><small>大范围连环星爆 · 清除弹幕</small></span></div></div><section class="map-selection"><h3>选择冒险地图</h3><div class="map-grid">${Object.values(
       MAPS,
     )
       .map(
@@ -450,7 +450,7 @@ function pause() {
             `${CURSES[k as keyof typeof CURSES].name}×${n}：${CURSES[k as keyof typeof CURSES].desc}`,
         )
         .join("；") || "当前没有诅咒"
-    }</p><p>${world.s.fate?.log.join("<br>") || "尚无奇遇记录"}</p><div class="pause-actions">${button("resume", "继续远征", "primary")}${world.s.journey && world.s.phase === "playing" ? button("shop", "星铺 · " + world.s.journey.gold + "金") : ""}${button("save", "保存当前进度")}${button("build", "当前构筑")}${button("codex", "远征图鉴")}${button("settings", "游戏设置")}${button("assets", "资源工坊")}${button("save-home", "保存并返回营地", "subtle")}</div>${combatHelp()}<div class="help"><b>行路指南</b><p>WASD 移动 · Q / E / R 技能 · 空格闪避<br>鼠标指定落点或方向 · 1 / 2 / 3 选择升级<br>躲开红色预警；拾取绿色星晶升级。<br>金色+牌：额外正面抽卡；紫色−牌：强制负面三选一。<br>第 5、10、15、20 波迎战首领。清场提前推进；倒计时结束，旧怪保留并进入下一波。</p></div>`,
+    }</p><p>${world.s.fate?.log.map(esc).join("<br>") || "尚无奇遇记录"}</p><div class="pause-actions">${button("resume", "继续远征", "primary")}${world.s.journey && world.s.phase === "playing" ? button("shop", "星铺 · " + world.s.journey.gold + "金") : ""}${button("save", "保存当前进度")}${button("build", "当前构筑")}${button("codex", "远征图鉴")}${button("settings", "游戏设置")}${button("assets", "资源工坊")}${button("save-home", "保存并返回营地", "subtle")}</div>${combatHelp()}<div class="help"><b>行路指南</b><p>WASD 移动 · Q / E / R 技能 · 空格闪避<br>鼠标指定落点或方向 · 1 / 2 / 3 选择升级<br>躲开红色预警；拾取绿色星晶升级。<br>金色+牌：额外正面抽卡；紫色−牌：强制负面三选一。<br>第 5、10、15、20 波迎战首领。${world.s.journey && world.s.mode === "standard" ? "坚持到第 20 波计时结束。首领会跨波追击。B 键打开星铺，购买武器、锻体或合成契约。" : "清场提前推进；倒计时结束，旧怪保留并进入下一波。"}</p></div>`,
     "small",
   );
   void saveCurrent(false);
@@ -722,7 +722,7 @@ async function action(id: string) {
     id.startsWith("learn-")
   ) {
     if (screen !== "home" && screen !== "tree") return;
-    const y = document.querySelector(".shell")?.scrollTop || 0;
+    const y = screen === "tree" ? window.scrollY : 0;
     busy = true;
     try {
       if (id === "refund" || id.startsWith("learn-"))
@@ -731,7 +731,7 @@ async function action(id: string) {
         );
       screen = "tree";
       shell(skillTree(profile, id === "reset-tree"));
-      document.querySelector(".shell")?.scrollTo(0, y);
+      window.scrollTo(0, y);
     } finally {
       busy = false;
     }
@@ -740,6 +740,7 @@ async function action(id: string) {
   if (id.startsWith("single-")) {
     if (world && screen === "upgrade" && redraw(world.s, Number(id.slice(7))))
       upgrade();
+    else notify("没有其他可替换的候选。");
     return;
   }
   if (id === "shop" || /^(batch|tab|forge|swap|buy|fuse)-/.test(id)) {
@@ -881,6 +882,7 @@ async function action(id: string) {
       selection();
       break;
     case "launch": {
+      if (!available(profile, mapId, mode)) return;
       primary = (document.querySelector("#primary-skill") as HTMLSelectElement)
         .value as SkillId;
       secondary = (
