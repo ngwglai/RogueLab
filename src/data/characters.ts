@@ -1,0 +1,36 @@
+import type { EnemyId, SkillId, WeaponId } from "../core/types";
+export const CHARACTERS = [
+  {
+    id: "ranger",
+    name: "逐星游侠 · 莉芙",
+    role: "灵巧 · 弹道构筑",
+    weapon: "bow" as WeaponId,
+    hp: 110,
+    speed: 230,
+    skill: "fire" as SkillId,
+    desc: "活泼轻盈的逐星少女。金色月弓自动锁敌，以灵巧走位守护伙伴。",
+    color: "#a9eccb",
+  },
+  {
+    id: "knight",
+    name: "余烬守卫 · 莓露",
+    role: "坚韧 · 近战反击",
+    weapon: "blade" as WeaponId,
+    hp: 155,
+    speed: 205,
+    skill: "ice" as SkillId,
+    desc: "温柔可靠的星盾骑士。挥动银色短剑，以宽幅斩击和额外生命迎战怪潮。",
+    color: "#ffc383",
+  },
+  {
+    id: "mage",
+    name: "月棘术士 · 露娜",
+    role: "奥术 · 持续伤害",
+    weapon: "ember" as WeaponId,
+    hp: 95,
+    speed: 220,
+    skill: "lance" as SkillId,
+    desc: "安静的星月魔法师。让水晶星火照亮森林，以灼烧和控制创造施法空间。",
+    color: "#c9b2ff",
+  },
+];
