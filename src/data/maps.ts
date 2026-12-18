@@ -38,7 +38,7 @@ export const MAPS: Record<MapId, MapDefinition> = {
     },
     name: "星光森林",
     description: "温柔的魔法花林，熟悉的远征起点。",
-    mechanic: "稀疏星岩与原有世界事件；作为其他地图的平衡参照。",
+    mechanic: "绕过星岩避开弹幕，每五波迎战一名首领。",
     ground: "map.ground",
     preview: "ui.world",
     decor: ["map.tree", "map.obelisk", "map.flower"],

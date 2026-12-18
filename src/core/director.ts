@@ -71,6 +71,7 @@ export function director(c: Combat, dt: number) {
   const s = c.s,
     d = difficulty(s.time);
   tickWaves(c, dt, spawn);
+  if(s.phase!=="playing")return;
   if (s.wave?.status === "resting") {
     // Freeze the event schedule, rather than accumulating a burst after rest.
     s.nextEvent = Math.min(LIMITS.number, s.nextEvent + dt);

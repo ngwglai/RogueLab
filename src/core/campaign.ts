@@ -56,7 +56,7 @@ export function train(p:Progress,k:Talent){
   return true
 }
 export function refund(p:Progress){
-  p.dust+=p.spent
+  p.dust=Math.min(1e12,p.dust+p.spent)
   p.spent=0
   p.ranks={}
 }

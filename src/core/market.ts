@@ -12,11 +12,11 @@ type Offer = {id:string; layers:number}
 export interface Journey {
   gold:number; remainder:number; ranks:Ranks; rolls:number; fused:number[]
   offers:Offer[]; rerolled:number[]; changed:number[]
-  paidKills:number; paidBosses:number
+  bossMask:number; paidKills:number; paidBosses:number
 }
 export function validJourney(j:Journey){
   const slots=(a:number[])=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(i=>[0,1,2].includes(i))
-  return !!j&&validRanks(j.ranks)&&[j.gold,j.rolls,j.paidKills,j.paidBosses].every(n=>Number.isSafeInteger(n)&&n>=0)&&
+  return !!j&&Number.isInteger(j.bossMask)&&j.bossMask>=0&&j.bossMask<16&&validRanks(j.ranks)&&[j.gold,j.rolls,j.paidKills,j.paidBosses].every(n=>Number.isSafeInteger(n)&&n>=0)&&
     typeof j.remainder==='number'&&j.remainder>=0&&j.remainder<1&&slots(j.fused)&&slots(j.rerolled)&&slots(j.changed)&&
     Array.isArray(j.offers)&&j.offers.length===3&&j.offers.every(x=>!!x&&[1,2,3].includes(x.layers)&&UPGRADES.some(u=>u.id===x.id&&isBody(u)))&&new Set(j.offers.map(x=>x.id)).size===3
 }
@@ -24,7 +24,7 @@ export const duration=(boss:boolean)=>boss?55:36
 export function begin(s:Run,p:Profile){
   if(s.journey||s.time||!available(p,s.environment!.mapId,s.mode))throw Error('当前关卡尚未解锁')
   const ranks={...p.progress?.ranks}
-  s.journey={ranks,gold:150+35*level(ranks,'capital'),remainder:0,rolls:0,fused:[],offers:[],rerolled:[],changed:[],paidKills:0,paidBosses:0}
+  s.journey={ranks,gold:150+35*level(ranks,'capital'),remainder:0,rolls:0,fused:[],offers:[],rerolled:[],changed:[],bossMask:0,paidKills:0,paidBosses:0}
   const d=ensureDeck(s),base=fate(s).base
   base.maxHp+=6*level(ranks,'body')
   base.attack+=.03*level(ranks,'power')
@@ -65,7 +65,7 @@ export function price(s:Run,id?:WeaponId){
     const lv=s.player.weapons[id]||0
     return Math.ceil([150,180,280][lv]*(1-.03*level(j.ranks,'smith')))
   }
-  return Math.ceil(Math.min(220,70+6*j.rolls)*(1-.03*level(j.ranks,'discount')))
+  return forgePrice(s,j.rolls)
 }
 export function buy(s:Run,id:WeaponId){
   if(!s.journey||s.phase!=='playing'||!Object.hasOwn(WEAPONS,id))return false
@@ -134,4 +134,34 @@ export function fuse(s:Run,i:number){
   }
   report(s,'契约升华 · '+r.name)
   return true
+}
+
+// Use the same cap and discount as an individual purchase, with no RNG used by the quote.
+export function batchSize(s:Run){
+  const a=s.journey!
+  let total=0,count=0
+  while(count<5){
+    const fee=forgePrice(s,a.rolls+count)
+    if(total+fee>a.gold)break
+    total+=fee
+    count++
+  }
+  return {total,count}
+}
+function forgePrice(s:Run,rolls:number){
+  const cap=s.mode==='standard'?420:220
+  return Math.ceil(Math.min(cap,70+13*rolls)*(1-.03*level(s.journey!.ranks,'discount')))
+}
+export function bulkForge(s:Run){
+  if(!s.journey||s.phase!=='playing')return 0
+  const {count}=batchSize(s)
+  const results:string[]=[]
+  for(let i=0;i<count;i++){
+    const choices=s.journey.offers
+    const best=choices.reduce((a,b)=>a.layers>=b.layers?a:b)
+    if(!forge(s,choices.indexOf(best)))break
+    results.push(UPGRADES.find(u=>u.id===best.id)!.name+'×'+best.layers)
+  }
+  if(results.length)report(s,results.join(' · '))
+  return results.length
 }

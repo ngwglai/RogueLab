@@ -75,7 +75,7 @@ import {catalogue as UPGRADES,recipes} from './data/contracts'
 import {available,rating,route,type Talent} from './core/campaign'
 import {spendDust} from './services/storage'
 import {redraw} from './core/cardPool'
-import {begin,buy,forge,fuse,rerollBody,ready} from './core/market'
+import {bulkForge,begin,buy,forge,fuse,rerollBody,ready} from './core/market'
 import {skillTree,shop,summary,stars,mapLabel,type Tab} from './ui/expedition'
 import './ui/expedition.css'
 let shopTab:Tab='forge'
@@ -335,7 +335,7 @@ function updateHud() {
       ? "怪潮已满：本波未入场名额取消，存活怪物保留"
       : s.enemies.length > 110 || s.bullets.length > 220
         ? "高密度战斗：自动精简特效"
-        : "每 30 秒自动保存",
+        : s.journey ? `B 星铺 · 首领 ${s.stats.bosses} · 死亡 ${s.revival!.deaths} · 每 30 秒自动保存` : "每 30 秒自动保存",
   );
   const weaponHost = document.getElementById("weapons")!,
     weaponKey = JSON.stringify(p.weapons),
@@ -355,9 +355,10 @@ function updateHud() {
       assets: assetPack.assets,
     });
   }
-  const boss = s.enemies.find((e) => ENEMIES[e.kind].boss);
+  const bosses = s.enemies.filter((e) => ENEMIES[e.kind].boss);
+  const boss = bosses[0];
   document.getElementById("boss-hud")!.innerHTML = boss
-    ? `<div class="boss-name">${ENEMIES[boss.kind].name} <small>${boss.hp / boss.maxHp < ENEMY_RULES.bossPhaseHp ? "狂暴阶段" : "第一阶段"}</small></div><div class="boss-bar"><i style="width:${Math.max(0, (boss.hp / boss.maxHp) * 100)}%"></i></div>`
+    ? `<div class="boss-name">${bosses.length>1?"场上 "+bosses.length+" 位 · ":""}${ENEMIES[boss.kind].name} <small>${boss.hp / boss.maxHp < ENEMY_RULES.bossPhaseHp ? "狂暴阶段" : "第一阶段"}</small></div><div class="boss-bar"><i style="width:${Math.max(0, (boss.hp / boss.maxHp) * 100)}%"></i></div>`
     : "";
   set(
     "performance",
@@ -709,12 +710,12 @@ async function action(id: string) {
     if(world&&screen==="upgrade"&&redraw(world.s,Number(id.slice(7))))upgrade()
     return
   }
-  if(id==="shop"||/^(tab|forge|swap|buy|fuse)-/.test(id)){
+  if(id==="shop"||/^(batch|tab|forge|swap|buy|fuse)-/.test(id)){
     if(!world?.s.journey||world.s.phase!=="playing"||!["game","pause"].includes(screen))return
     const s=world.s,[op,key]=id.split("-")
     const y=document.querySelector(".market")?.scrollTop||0
     if(op==="tab")shopTab=key as Tab
-    const changed=op==="buy"?buy(s,key as WeaponId):op==="forge"?forge(s,+key):op==="swap"?rerollBody(s,+key):op==="fuse"?fuse(s,+key):false
+    const changed=op==="batch"?bulkForge(s)>0:op==="buy"?buy(s,key as WeaponId):op==="forge"?forge(s,+key):op==="swap"?rerollBody(s,+key):op==="fuse"?fuse(s,+key):false
     if(changed){audio.effect(op==="fuse"?"rare":"card");void saveCurrent(false)}
     screen="pause"
     manualPaused=true
@@ -722,6 +723,10 @@ async function action(id: string) {
     document.querySelector(".overlay")?.remove()
     modal(shop(s,shopTab),"wide market")
     if(op!=="tab")document.querySelector(".market")?.scrollTo(0,y)
+    if(changed){
+      const next=document.querySelector<HTMLButtonElement>('.market [data-action="'+id+'"]:not(:disabled)')
+      next?.focus({preventScroll:true})
+    }
     return
   }
   if (id === "revive-confirm" || id === "revive-decline") {

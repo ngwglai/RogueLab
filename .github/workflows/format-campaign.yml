@@ -1,0 +1,21 @@
+name: Format campaign
+on:
+  push:
+    branches: [feature/star-trails]
+    paths: [.github/workflows/format-campaign.yml]
+permissions:
+  contents: write
+jobs:
+  style:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - run: |
+          npm ci --ignore-scripts
+          ./node_modules/.bin/prettier --write src/core/{campaign,market,types,cardPool,progression,fate,damage,director,waves,world,revival}.ts src/data/contracts.ts src/main.ts src/services/storage.ts src/ui/cards.ts src/ui/expedition.{ts,css} tests/campaign.{spec,test}.ts tests/clearedMaps.ts
+          git add -u src tests
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Format campaign modules with project Prettier"
+          git push origin HEAD:refs/heads/feature/star-trails

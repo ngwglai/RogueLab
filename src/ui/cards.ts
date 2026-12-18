@@ -5,7 +5,7 @@ import { MAPS } from "../data/maps";
 import { artUrl, cardArt } from "../data/visuals";
 import { ENEMY_RULES, ENEMY_BEHAVIORS } from "../data/enemies";
 import { skillLevelText } from "../data/skills";
-import { catalogue as UPGRADES } from "../data/contracts";
+import { catalogue as UPGRADES, recipes, isBody } from "../data/contracts";
 import { RARITIES, WEAPONS, SKILLS, ENEMIES } from "../data/content";
 import type { Modifier } from "../data/cards/expedition";
 import { MODIFIERS } from "../data/cards/expedition";
@@ -116,7 +116,8 @@ export function cardBrowser(
   const cards = UPGRADES.filter(
     (u) => !owned || (s.player.upgrades[u.id] || 0) > 0,
   );
-  return `<p class="damage-rules">基础伤害 × 基础攻击 × 来源专精 × 条件区 × 暴击 × 特殊修正。当前基础攻击 ${fmt(s.player.attack)}，直接暴击 ${fmt(criticalMultiplier(s))}倍；各来源专精分别计算，条件区同类加算、超过+200%后递减。</p><p>${owned ? `当前持有${heldLayers(s)}层、${cards.length}种卡牌。初始装备为基础状态，单独保留。` : `全部${UPGRADES.length}种卡牌；数值卡无限，机制卡有限。`}</p>${
+  const fused=s.journey?.fused.map(i=>recipes[i].name+' · '+recipes[i].effect).join('<br>')
+  return `${fused?'<p class="scorecard">'+fused+'</p>':''}<p class="damage-rules">基础伤害 × 基础攻击 × 来源专精 × 条件区 × 暴击 × 特殊修正。当前基础攻击 ${fmt(s.player.attack)}，直接暴击 ${fmt(criticalMultiplier(s))}倍；各来源专精分别计算，条件区同类加算、超过+200%后递减。</p><p>${owned ? `当前持有${heldLayers(s)}层、${cards.length}种卡牌。初始装备为基础状态，单独保留。` : `全部${UPGRADES.length}种卡牌；数值卡无限，机制卡有限。`}</p>${
     owned
       ? `<p>基础装备：${Object.entries(ensureDeck(s).baseWeapons)
           .map(([id, lv]) => `${WEAPONS[id as WeaponId].name} Lv.${lv}`)
@@ -127,7 +128,7 @@ export function cardBrowser(
   }<label>搜索卡牌<input id="card-search" placeholder="输入名称、类型或效果"></label><div class="codex-grid">${cards
     .map(
       (u) =>
-        `<article class="codex-card rarity-${u.rarity} polarity-${u.polarity} ${u.id === "shuffle" ? "destiny-card" : ""}" data-search="${u.name} ${u.type} ${u.desc}"><small>${u.type} · ${RARITIES[u.rarity]} · ${u.polarity === "negative" ? "纯负面" : u.polarity === "mixed" ? "混合风险" : "纯正面"}</small>${image ? image(cardArt(u), "card-illustration") : `<img class="card-illustration" src="${artUrl(cardArt(u))}" alt="" loading="lazy">`}<h3>${u.name} ${owned ? `×${s.player.upgrades[u.id]}` : ""}</h3><p>单层：${u.desc}</p>${owned ? `<p>${effectSummary(s, u.id)}</p>` : ""}<small>上限 ${u.maxStacks === null ? "∞" : u.maxStacks}；角色等级≥${u.conditions.minLevel}；${
+        `<article class="codex-card rarity-${u.rarity} polarity-${u.polarity} ${u.id === "shuffle" ? "destiny-card" : ""}" data-search="${u.name} ${u.type} ${u.desc}"><small>${u.weapon?'星铺':isBody(u)?'锻体':['bloodmoon','greed','glass_comet','shuffle'].includes(u.id)?'旧版专属':u.id.startsWith('oath_')?'可合成':u.type} · ${RARITIES[u.rarity]} · ${u.polarity === "negative" ? "纯负面" : u.polarity === "mixed" ? "混合风险" : "纯正面"}</small>${image ? image(cardArt(u), "card-illustration") : `<img class="card-illustration" src="${artUrl(cardArt(u))}" alt="" loading="lazy">`}<h3>${u.name} ${owned ? `×${s.player.upgrades[u.id]}` : ""}</h3><p>单层：${u.desc}</p>${owned ? `<p>${effectSummary(s, u.id)}</p>` : ""}<small>上限 ${u.maxStacks === null ? "∞" : u.maxStacks}；角色等级≥${u.conditions.minLevel}；${
           [u.requires, ...(u.allOf || [])].filter(Boolean).length
             ? "前置 " +
               [u.requires, ...(u.allOf || [])]

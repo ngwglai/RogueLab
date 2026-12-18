@@ -30,3 +30,4 @@
  .hud-actions:has([data-action="shop"]) #spark-count{display:none}
  .hud-actions [data-action="shop"]{padding:5px;min-width:42px}
 }
+.shop-log{margin:10px auto;color:#754481;font-size:14px;line-height:1.55}

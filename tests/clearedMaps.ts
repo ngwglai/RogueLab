@@ -1,7 +1,8 @@
 import type {Page} from '@playwright/test'
 // These tests exercise chapter audio and artwork after the campaign has been won.
 export async function clearedMaps(page:Page){
-  await page.goto('/index.html?fixture=progress',{waitUntil:'domcontentloaded'})
+  await page.route('**/progress-fixture',r=>r.fulfill({contentType:'text/html',body:'<title>fixture</title>'}),{times:1})
+  await page.goto('/progress-fixture')
   await page.evaluate(()=>new Promise<void>((resolve,reject)=>{
     const q=indexedDB.open('starfall-survivor',1)
     q.onupgradeneeded=()=>q.result.createObjectStore('kv')

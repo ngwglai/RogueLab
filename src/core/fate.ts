@@ -198,7 +198,7 @@ export function modifier(
     const f=s.journey.fused,u=s.player.upgrades
     if(key==="interval"&&(u.oath_clock||f.includes(1)))value*=1.35
     if(key==="taken"&&u.oath_hunt)value*=1.25
-    if(key==="xp")value*=(1+.04*(s.journey.ranks.study||0))*(u.oath_gold?.7:1)*(u.oath_study||f.includes(2)?1.4:1)
+    if(key==="xp")value*=(1+.04*(s.journey.ranks.study||0))*(u.oath_gold ? 0.7 : 1)*(u.oath_study||f.includes(2)?1.4:1)
   }
   cache.set(token, value);
   return value;

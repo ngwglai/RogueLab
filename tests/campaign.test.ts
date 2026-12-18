@@ -2,7 +2,7 @@ import {it,expect} from 'vitest'
 import {createRun} from '../src/core/create'
 import {World} from '../src/core/world'
 import {available,blank,branches,train,refund,settle,rating,talents,route} from '../src/core/campaign'
-import {begin,buy,forge,earn,fuse,price,rerollBody} from '../src/core/market'
+import {bulkForge,batchSize,begin,buy,forge,earn,fuse,price,rerollBody} from '../src/core/market'
 import {eligible,offer,redraw} from '../src/core/cardPool'
 import {grant} from '../src/core/rewards'
 import {newWave} from '../src/core/waves'
@@ -118,4 +118,58 @@ it('new chapters scale the same spawn on every map',()=>{
    last=e.maxHp
    p.stars[id]=1
  }
+})
+it('batch uses displayed price, spends only available gold and yields the same draws as manual choices',()=>{
+ const s=fresh()
+ s.journey!.gold=410
+ const draft=structuredClone(s)
+ const quote=batchSize(s)
+ expect(s.rng).toBe(draft.rng)
+ expect(bulkForge(s)).toBe(quote.count)
+ expect(s.journey!.gold).toBe(410-quote.total)
+ for(let i=0;i<quote.count;i++){
+   const options=draft.journey!.offers
+   const highest=Math.max(...options.map(x=>x.layers))
+   expect(forge(draft,options.findIndex(x=>x.layers===highest))).toBe(true)
+ }
+ expect(s.journey).toEqual(draft.journey)
+ expect(s.player).toEqual(draft.player)
+})
+it('standard bosses may die out of order and each pays a single spark',async()=>{
+ const {rewardBossLife}=await import('../src/core/revival')
+ const s=fresh(),w=new World(s)
+ s.bossIndex=4
+ const {MAPS}=await import('../src/data/maps')
+ for(const ordinal of [4,2,3,1]){
+   const e=spawn(w,MAPS.forest.bosses[ordinal-1])!
+   e.hp=0
+   e.bossOrdinal=ordinal
+   expect(rewardBossLife(s,e)).toBe(true)
+   expect(rewardBossLife(s,e)).toBe(false)
+ }
+ expect(s.revival!.earned).toBe(4)
+})
+it('early defeat is worth no stars, cannot earn twice, and continuation does not repay standard kills',()=>{
+ const p=blank(),s=fresh()
+ s.stats.kills=160
+ s.stats.bosses=4
+ s.phase='dead'
+ expect(rating(s)).toBe(0)
+ expect(settle(s,p,'failed')).toBe(58)
+ expect(settle(s,p,'failed')).toBe(0)
+ expect(p.stars.forest).toBe(0)
+ s.phase='victory'
+ settle(s,p,'clear')
+ new World(s).continueEndless()
+ s.phase='dead'
+ expect(settle(s,p,'continued')).toBe(0)
+ expect(p.stars.forest).toBe(3)
+})
+it('corrupt shop and slot data cannot poison a checkpoint',()=>{
+ const s=fresh()
+ s.journey!.gold=-1
+ expect(()=>validateRun(s)).toThrow()
+ s.journey!.gold=10
+ s.journey!.offers[0].id='weapon_bow'
+ expect(()=>validateRun(s)).toThrow()
 })
