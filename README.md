@@ -15,7 +15,7 @@
 需要 Node.js **22.15+**（推荐最新 Node 22 LTS 或 Node 24）与现代浏览器（电脑、手机和平板）。
 
 ```bash
-cd projects/RogueSurvivor
+cd RogueLab
 npm install
 npm run dev
 ```
@@ -177,7 +177,7 @@ src/
 
 ## GitHub Pages
 
-Vite 使用相对 `base: './'`，可放在 `/GPT/RogueSurvivor/` 或其他子目录。`.github/workflows/rogue-survivor.yml` 在 Linux / Windows 执行审计、单元测试、构建、完整战斗模拟、两小时压力模拟和生产 E2E，并纳入根 CI required。
+Vite 使用相对 `base: './'`，可放在 `/GPT/RogueSurvivor/` 或其他子目录。`.github/workflows/rogue-survivor.yml` 在 Linux / Windows 执行审计、单元测试、构建、生产 E2E，并在 Linux 运行移动 WebKit 测试。手动运行时可选完整模拟与两小时压力测试。
 
 **只扩展既有聚合 Pages 工作流**，同时打包已有 `entropylab`、`roguelab` 和新增 `RogueSurvivor`，不会用游戏覆盖整个站点。游戏目录合并到 main 触发自动发布；也可在 Actions 中手动运行 **GitHub Pages**。仓库 Settings → Pages → Source 应为 **GitHub Actions**。若 environment 需要审批，由管理员在对应部署任务处理。
 
