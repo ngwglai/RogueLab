@@ -1,0 +1,57 @@
+name: RogueLab Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: roguelab-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build with isolated save slot for this Pages site
+        run: |
+          sed -i 's/"starfall-survivor"/"roguelab-starfall"/g' src/services/storage.ts
+          npm run build
+          test -s dist/index.html
+          test -s dist/ai.html
+          echo "$GITHUB_SHA" > dist/revision.txt
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: pages
+      - name: Verify live revision and both entry points
+        env:
+          URL: ${{ steps.pages.outputs.page_url }}
+        run: |
+          for i in {1..20}; do
+            if [ "$(curl -fsSL "${URL%/}/revision.txt?$GITHUB_SHA")" = "$GITHUB_SHA" ]; then
+              curl -fsSL "${URL%/}/" | grep -q '星夜少女弹幕录'
+              curl -fsSL "${URL%/}/ai.html" | grep -q 'script'
+              exit 0
+            fi
+            sleep 6
+          done
+          exit 1
