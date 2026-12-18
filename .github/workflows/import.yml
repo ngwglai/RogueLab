@@ -1,0 +1,25 @@
+name: Import standalone game
+on: push
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy verified game tree
+        run: |
+          set -eu
+          if test -f package.json; then exit 0; fi
+          git fetch --depth=1 https://github.com/ngwglai/GPT.git 047dfddc3375f3c7887e538cdc4abbe23a4324ca
+          source_tree=$(git rev-parse FETCH_HEAD:projects/RogueSurvivor)
+          git archive "$source_tree" | tar -x
+          git read-tree "$source_tree"
+          git add .github/workflows/import.yml
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Import RogueSurvivor 1.10.0 from GPT@047dfdd at repository root"
+          git push origin HEAD:main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm run build && npm run ai:check && npm test
