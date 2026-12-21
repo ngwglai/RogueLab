@@ -1,3 +1,4 @@
+import { paths, talents } from "../src/core/campaign";
 import { test, expect } from "@playwright/test";
 import { clearedMaps } from "./clearedMaps";
 test("fresh profile gates maps, buys a weapon and resumes with spent gold", async ({
@@ -32,7 +33,13 @@ test("permanent training and full refund survive reload", async ({ page }) => {
   await page.goto("/");
   const act = (s: string) => page.locator('[data-action="' + s + '"]');
   await act("tree").click();
-  await expect(page.locator(".star-node:visible")).toHaveCount(30);
+  const visibleNodes = page.locator(".star-node:visible");
+  const checkNodes = async (keys: string[]) => {
+    await expect(visibleNodes).toHaveCount(keys.length);
+    const actions = await visibleNodes.evaluateAll(nodes => nodes.map(n => n.getAttribute("data-action")));
+    expect(actions.sort()).toEqual(keys.map(key => "inspect-" + key).sort());
+  };
+  await checkNodes(Object.keys(talents));
   await act("inspect-trophy").click();
   await expect(page.locator(".tree-detail")).toContainText("初始资本 → 狩猎赏金 → 星银利息 → 悬赏");
   await expect(page.locator(".tree-heading")).toContainText("星尘 500");
@@ -55,7 +62,7 @@ test("permanent training and full refund survive reload", async ({ page }) => {
   await expect(act("inspect-trophy")).toHaveClass(/full/);
   await page.setViewportSize({width:390,height:844});
   await act("track-renew").click();
-  await expect(page.locator(".star-node:visible")).toHaveCount(10);
+  await checkNodes(Object.values(paths.守护).flat());
   await act("inspect-aegis").click();
   await expect(page.locator(".tree-detail")).toContainText("开局获得 24 点护盾");
   await expect(page.evaluate(() => document.documentElement.scrollWidth)).resolves.toBeLessThanOrEqual(390);
@@ -86,7 +93,7 @@ test("terminal checkpoint unlocks a chapter and pays exactly once across reloads
   await page.evaluate(
     (snapshot) =>
       new Promise<void>((resolve, reject) => {
-        const req = indexedDB.open("starfall-survivor", 1);
+        const req = indexedDB.open("roguelab-starfall", 1);
         req.onsuccess = () => {
           const tx = req.result.transaction("kv", "readwrite");
           tx.objectStore("kv").put(snapshot, "run");
@@ -121,7 +128,7 @@ test("forge, reroll and fuse in the market without advancing combat", async ({pa
   await page.goto("/");
   await expect(act("tree")).toBeVisible();
   await page.evaluate(snapshot => new Promise<void>((resolve, reject) => {
-    const req = indexedDB.open("starfall-survivor", 1);
+    const req = indexedDB.open("roguelab-starfall", 1);
     req.onsuccess = () => {
       const tx = req.result.transaction("kv","readwrite");
       tx.objectStore("kv").put(snapshot, "run");

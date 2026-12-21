@@ -11,7 +11,7 @@ export async function clearedMaps(page: Page) {
   await page.evaluate(
     () =>
       new Promise<void>((resolve, reject) => {
-        const q = indexedDB.open("starfall-survivor", 1);
+        const q = indexedDB.open("roguelab-starfall", 1);
         q.onupgradeneeded = () => q.result.createObjectStore("kv");
         q.onerror = () => reject(q.error);
         q.onsuccess = () => {

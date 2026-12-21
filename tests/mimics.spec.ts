@@ -11,7 +11,7 @@ async function read(page: Page): Promise<Run> {
   return page.evaluate(
     () =>
       new Promise((resolve) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const db = r.result,
             q = db.transaction("kv").objectStore("kv").get("run");
@@ -39,7 +39,11 @@ async function continueAtControlledClock(page: Page, touch: boolean) {
   await expect(target).toBeVisible();
   // Freeze fixture reception, not simulation steps. runFor still executes the
   // actual Phaser frame loop at the specified simulated duration on slow CI.
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 7500));
+  // Pin Date.now across the driver round trip, including after reload.
+  const anchor = Date.now();
+  await page.clock.setFixedTime(anchor);
+  await page.clock.pauseAt(anchor);
+  await page.clock.setSystemTime(anchor);
   await physicalClick(page, target, touch);
 }
 async function load(page: Page, s: Run, controlledTouch?: boolean) {
@@ -49,7 +53,7 @@ async function load(page: Page, s: Run, controlledTouch?: boolean) {
   await page.evaluate(
     (s) =>
       new Promise<void>((resolve) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const db = r.result,
             tx = db.transaction("kv", "readwrite");

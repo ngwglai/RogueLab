@@ -8,7 +8,7 @@ async function saved(page: Page) {
   return page.evaluate(
     () =>
       new Promise<any>((resolve) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const db = r.result,
             q = db.transaction("kv", "readonly").objectStore("kv").get("run");
@@ -27,7 +27,7 @@ async function resume(page: Page, s: Run) {
   await page.evaluate(
     (s) =>
       new Promise<void>((resolve) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const db = r.result,
             t = db.transaction("kv", "readwrite");
@@ -218,7 +218,7 @@ test("零星火完整战败后结算，刷新或重试不会重复记录", async
     page.evaluate(
       () =>
         new Promise<any[]>((resolve) => {
-          const r = indexedDB.open("starfall-survivor", 1);
+          const r = indexedDB.open("roguelab-starfall", 1);
           r.onsuccess = () => {
             const db = r.result,
               q = db.transaction("kv").objectStore("kv").get("profile");
@@ -394,7 +394,7 @@ test("正式首领奖励一次星火，放弃复活与旧检查点重放不重�
   const records = await page.evaluate(
     () =>
       new Promise<number>((resolve) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const db = r.result,
             q = db.transaction("kv").objectStore("kv").get("profile");
@@ -432,7 +432,7 @@ test("旧静态角色覆盖优先，单动作静态图片也可正常加载", as
     page.evaluate(
       ({ root, data }) =>
         new Promise<void>((resolve) => {
-          const r = indexedDB.open("starfall-survivor", 1);
+          const r = indexedDB.open("roguelab-starfall", 1);
           r.onsuccess = () => {
             const db = r.result,
               t = db.transaction("kv", "readwrite");
@@ -485,7 +485,7 @@ test("结算前刷新留下的终局检查点在启动时补记且只记一次",
   await page.evaluate(
     (s) =>
       new Promise<void>((resolve) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const d = r.result,
             t = d.transaction("kv", "readwrite");

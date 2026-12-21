@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build && node tools/pages-build.mjs",
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test -c playwright.ci.config.ts",
     "simulate": "tsx tests/simulate.ts",
     "docs:cards": "tsx tools/card-docs.ts",
     "simulate:shuffle": "tsx tests/simulate.ts --shuffle",

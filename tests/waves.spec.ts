@@ -17,7 +17,7 @@ async function runValue(page: Page) {
   return page.evaluate(
     () =>
       new Promise<any>((resolve) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const db = r.result,
             tx = db.transaction("kv", "readonly");
@@ -37,7 +37,7 @@ async function resume(page: Page, s: Run) {
   await page.evaluate(
     (s) =>
       new Promise<void>((resolve) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const db = r.result,
             tx = db.transaction("kv", "readwrite");

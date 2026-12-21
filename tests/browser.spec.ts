@@ -1,3 +1,4 @@
+import { expectLegacyEnemies } from "./legacyCodex";
 import { readFileSync } from "node:fs";
 const { version } = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -6,7 +7,7 @@ import { ensureDeck } from "../src/core/deckState";
 import { recalculate } from "../src/core/fate";
 import { heldLayers } from "../src/core/deckState";
 import { catalogue, retiredCard } from "../src/data/contracts";
-import { ENEMIES, SKILLS, WEAPONS } from "../src/data/content";
+import { SKILLS, WEAPONS } from "../src/data/content";
 import { test, expect, Page } from "@playwright/test";
 import { createRun } from "../src/core/create";
 import { World } from "../src/core/world";
@@ -16,7 +17,7 @@ async function put(page: Page, key: string, value: unknown) {
   await page.evaluate(
     async ({ key, value }) => {
       await new Promise<void>((resolve, reject) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const db = r.result,
             tx = db.transaction("kv", "readwrite");
@@ -36,7 +37,7 @@ async function get(page: Page, key: string) {
   return page.evaluate(
     async (key) =>
       await new Promise<any>((resolve) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const db = r.result,
             tx = db.transaction("kv", "readonly"),
@@ -652,7 +653,7 @@ fateTest("v1.2 三类图鉴、当前构筑合并层数及独立刷新", async ({
   await page.getByRole("button", { name: "技能图鉴", exact: true }).click();
   await expect(tiles).toHaveCount(Object.keys(SKILLS).length + Object.keys(WEAPONS).length);
   await page.getByRole("button", { name: "怪物图鉴", exact: true }).click();
-  await expect(tiles).toHaveCount(Object.keys(ENEMIES).length);
+  await expectLegacyEnemies(page);
   const { grant } = await import("../src/core/progression");
   const s = createRun("standard", "ranger", 81280);
   grant(s, "power");

@@ -103,7 +103,7 @@ export const NEW_ENEMIES = {
     color: 12957672,
   },
   crystalQueen: {
-    name: "水晶女王",
+    name: "水晶女王·克莉丝缇娜",
     hp: 5200,
     speed: 37,
     damage: 22,

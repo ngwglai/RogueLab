@@ -33,6 +33,7 @@ test("独立 AI 入口使用真实渲染、自动选牌、暂停且不写手动�
     (await indexedDB.databases()).map((d) => d.name),
   );
   expect(names).not.toContain("starfall-survivor");
+  expect(names).not.toContain("roguelab-starfall");
   await expect(page.locator("#status")).toHaveAttribute(
     "data-policy",
     "combat-build-v4",

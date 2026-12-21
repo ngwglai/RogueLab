@@ -16,7 +16,7 @@ export default defineConfig({
     { name: "webkit", use: { browserName: "webkit", launchOptions: {} } },
   ],
   webServer: {
-    command: "npm run preview -- --port 4175 --strictPort",
+    command: "npm run preview -- --host 127.0.0.1 --port 4175 --strictPort",
     port: 4175,
     reuseExistingServer: !process.env.CI,
   },
