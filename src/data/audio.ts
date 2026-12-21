@@ -63,7 +63,7 @@ export const CASTLE_SFX: Record<string, SfxDefinition> = {
   [CASTLE_BELL_SFX]: sound(CASTLE_BELL_SFX, 0.55, 0.5, 8, "environment"),
 };
 export const SFX: Record<string, SfxDefinition> = {
-  ...(import.meta.env.MODE === "castle-boss-qa" || import.meta.env.MODE === "private-qa" ? CASTLE_SFX : {}),
+  ...(import.meta.env?.MODE === "castle-boss-qa" || import.meta.env?.MODE === "private-qa" ? CASTLE_SFX : {}),
   attack: sound("attack", 0.22, 0.13, 1, "attack"),
   attackStrong: sound("impact", 0.32, 0.13, 2, "attack"),
   "cast-fire": sound("fire", 0.65, 0.15, 5),

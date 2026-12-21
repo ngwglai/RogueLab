@@ -156,7 +156,7 @@ export const CASTLE_QA_VISUALS: Record<string, string> = {
 };
 export const preparedArt = new Map<string, string>();
 export const artUrl = (id:string)=>{
-  const mode = import.meta.env.MODE;
+  const mode = import.meta.env?.MODE;
   const chapterArt=mode==="private-qa"||mode==="chapter-audio-qa"||mode===CHAPTER_C22_BUILD_MODE;
   const path = VISUALS[id] ??
     (chapterArt ? EXPERIMENTAL_VISUALS[id] : undefined) ??
