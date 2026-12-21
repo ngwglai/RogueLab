@@ -1,3 +1,6 @@
+import { cavernQaOnlyEnemy } from "../src/data/cavernSample";
+import { gardenQaOnlyEnemy } from "../src/data/gardenSample";
+import { castleQaOnlyEnemy } from "../src/data/castleBossSample";
 import { readFileSync } from "node:fs";
 const { version } = JSON.parse(
   readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -652,7 +655,12 @@ fateTest("v1.2 三类图鉴、当前构筑合并层数及独立刷新", async ({
   await page.getByRole("button", { name: "技能图鉴", exact: true }).click();
   await expect(tiles).toHaveCount(Object.keys(SKILLS).length + Object.keys(WEAPONS).length);
   await page.getByRole("button", { name: "怪物图鉴", exact: true }).click();
-  await expect(tiles).toHaveCount(Object.keys(ENEMIES).length);
+  // The legacy codex must not leak bosses exclusive to the chapter scenes.
+  const publishedEnemies = Object.entries(ENEMIES)
+    .filter(([id]) => !cavernQaOnlyEnemy(id) && !gardenQaOnlyEnemy(id) && !castleQaOnlyEnemy(id))
+    .map(([, enemy]) => enemy.name);
+  await expect(tiles).toHaveCount(publishedEnemies.length);
+  await expect(tiles.locator("h3")).toHaveText(publishedEnemies);
   const { grant } = await import("../src/core/progression");
   const s = createRun("standard", "ranger", 81280);
   grant(s, "power");
