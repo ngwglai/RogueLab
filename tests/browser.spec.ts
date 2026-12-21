@@ -16,7 +16,7 @@ async function put(page: Page, key: string, value: unknown) {
   await page.evaluate(
     async ({ key, value }) => {
       await new Promise<void>((resolve, reject) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const db = r.result,
             tx = db.transaction("kv", "readwrite");
@@ -36,7 +36,7 @@ async function get(page: Page, key: string) {
   return page.evaluate(
     async (key) =>
       await new Promise<any>((resolve) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const db = r.result,
             tx = db.transaction("kv", "readonly"),

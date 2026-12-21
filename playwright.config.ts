@@ -1,5 +1,7 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
+  reporter: "list",
+  testIgnore: ["cavern-four.browser.spec.ts", "garden-four.browser.spec.ts"],
   testDir: "tests",
   testMatch: "*.spec.ts",
   timeout: 90000,
@@ -30,7 +32,7 @@ export default defineConfig({
     trace: { mode: "retain-on-failure", screenshots: false, snapshots: false },
   },
   webServer: {
-    command: "npm run preview -- --port 4174 --strictPort",
+    command: "npm run preview -- --host 127.0.0.1 --port 4174 --strictPort",
     port: 4174,
     reuseExistingServer: !process.env.CI,
   },

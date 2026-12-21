@@ -8,7 +8,7 @@ async function slot(page: Page, value?: Run) {
   return page.evaluate(
     (value) =>
       new Promise<any>((resolve) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const db = r.result,
             t = db.transaction("kv", value ? "readwrite" : "readonly"),

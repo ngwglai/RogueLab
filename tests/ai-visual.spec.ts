@@ -105,7 +105,7 @@ test("子路径下正常入口、AI资源与独立存档保持一致", async ({
   const manual = new World(createRun("standard", "knight", 52)).s;
   await page.evaluate(async (manual) => {
     await new Promise<void>((resolve, reject) => {
-      const req = indexedDB.open("starfall-survivor", 1);
+      const req = indexedDB.open("roguelab-starfall", 1);
       req.onupgradeneeded = () => req.result.createObjectStore("kv");
       req.onsuccess = () => {
         const tx = req.result.transaction("kv", "readwrite");
@@ -136,7 +136,7 @@ test("子路径下正常入口、AI资源与独立存档保持一致", async ({
   const value = await page.evaluate(
     async () =>
       new Promise((resolve) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const q = r.result.transaction("kv").objectStore("kv").get("run");
           q.onsuccess = () => {

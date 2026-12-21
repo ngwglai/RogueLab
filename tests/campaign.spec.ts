@@ -86,7 +86,7 @@ test("terminal checkpoint unlocks a chapter and pays exactly once across reloads
   await page.evaluate(
     (snapshot) =>
       new Promise<void>((resolve, reject) => {
-        const req = indexedDB.open("starfall-survivor", 1);
+        const req = indexedDB.open("roguelab-starfall", 1);
         req.onsuccess = () => {
           const tx = req.result.transaction("kv", "readwrite");
           tx.objectStore("kv").put(snapshot, "run");
@@ -121,7 +121,7 @@ test("forge, reroll and fuse in the market without advancing combat", async ({pa
   await page.goto("/");
   await expect(act("tree")).toBeVisible();
   await page.evaluate(snapshot => new Promise<void>((resolve, reject) => {
-    const req = indexedDB.open("starfall-survivor", 1);
+    const req = indexedDB.open("roguelab-starfall", 1);
     req.onsuccess = () => {
       const tx = req.result.transaction("kv","readwrite");
       tx.objectStore("kv").put(snapshot, "run");

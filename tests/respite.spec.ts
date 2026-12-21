@@ -13,7 +13,7 @@ async function readRun(page: Page): Promise<Run> {
   return page.evaluate(
     () =>
       new Promise((resolve) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const db = r.result;
           const q = db.transaction("kv").objectStore("kv").get("run");
@@ -32,7 +32,7 @@ async function load(page: Page, s: Run, startsPaused = false, url = "/") {
   await page.evaluate(
     (s) =>
       new Promise<void>((resolve) => {
-        const r = indexedDB.open("starfall-survivor", 1);
+        const r = indexedDB.open("roguelab-starfall", 1);
         r.onsuccess = () => {
           const db = r.result,
             tx = db.transaction("kv", "readwrite");
