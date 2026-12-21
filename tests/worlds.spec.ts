@@ -1,3 +1,4 @@
+import { expectLegacyEnemies } from "./legacyCodex";
 import {clearedMaps} from "./clearedMaps"
 import { test as base, expect, type Page } from "@playwright/test";
 import { createRun } from "../src/core/create";
@@ -128,7 +129,7 @@ test("v1.4 four map choices, artwork, map-specific HUD and save restore", async 
   await page.getByRole("button", { name: "地图图鉴" }).click();
   await expect(page.locator(".codex-card")).toHaveCount(4);
   await page.getByRole("button", { name: "怪物图鉴" }).click();
-  await expect(page.locator(".codex-card")).toHaveCount(24);
+  await expectLegacyEnemies(page);
   expect(errors).toEqual([]);
 });
 for (const map of ["cavern", "garden", "eclipse"] as MapId[])
