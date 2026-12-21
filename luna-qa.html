@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RogueLab · 露娜独立验收</title>
+  <style>
+    :root{color-scheme:dark;font-family:system-ui;background:#171b2b;color:#e7edff}
+    main{max-width:900px;margin:1rem auto}nav,#skills,#choices{display:flex;gap:.55rem;flex-wrap:wrap;margin:.65rem 0}
+    button,select{padding:.5rem;border:1px solid #889aaf;border-radius:8px;background:#303951;color:#f7fbff}
+    #startup{border:1px solid #7087bd;border-radius:12px;padding:.65rem;margin:.6rem 0}
+    #startup progress{width:min(80%,24rem)}#game{width:100%;height:min(60vh,520px);overflow:hidden;border:1px solid #7087bd;border-radius:14px}
+    #status{display:block;min-height:1.6rem}#skills span{display:flex;align-items:center;gap:.35rem}
+    #skills img{width:28px;height:28px}
+  </style>
+</head>
+<body><main>
+  <h1>月棱引光 · 露娜 · 独立验收</h1>
+  <section id="startup" aria-label="启动资源加载"><div><p role="status">正在初始化森林资源…</p><progress aria-label="资源就绪进度"></progress><output></output><button hidden>重新加载</button></div></section>
+  <p>从全新森林第 1 波开始。W/A/S/D 移动，Space 闪避。Q 确认后可用鼠标修正，E 强化，R 确认后锁定落点。这里只读写露娜验收档，不计正式成绩。</p>
+  <nav aria-label="验收控制">
+    <button id="new" disabled>新建露娜 QA</button>
+    <button id="pause" disabled>暂停 / 继续</button>
+    <button id="save" disabled>保存露娜 QA</button>
+    <button id="load" disabled>继续露娜 QA</button>
+    <button id="backup" disabled>读取露娜 QA 备份</button>
+    <label>施法 <select id="cast" aria-label="露娜施法模式"><option value="instant">按下即施法</option><option value="indicator">预瞄松手施法</option></select></label>
+  </nav>
+  <div id="skills" aria-label="技能"></div><output id="status" aria-live="polite">等待读取资源</output>
+  <div id="choices" aria-label="当前卡牌"></div><div id="game"></div>
+</main><script type="module" src="./src/lunaQaMain.ts"></script></body>
+</html>

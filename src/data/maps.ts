@@ -1,5 +1,7 @@
+import { CASTLE_MAP, CASTLE_MAP_ID } from "./castleMap";
 import type { EnemyId } from "../core/types";
-export type MapId = "forest" | "cavern" | "garden" | "eclipse";
+export type ReleasedMapId = "forest" | "cavern" | "garden" | "eclipse";
+export type MapId = ReleasedMapId | typeof CASTLE_MAP_ID;
 export interface MapDefinition {
   id: MapId;
   name: string;
@@ -26,7 +28,7 @@ const entry = (kind: EnemyId, weight: number, after = 0) => ({
   weight,
   after,
 });
-export const MAPS: Record<MapId, MapDefinition> = {
+export const MAPS: Record<ReleasedMapId, MapDefinition> = {
   forest: {
     id: "forest",
     obstacles: {
@@ -150,6 +152,10 @@ export const MAPS: Record<MapId, MapDefinition> = {
     bosses: ["warden", "eclipseSaint", "mirrorMaiden", "eclipseSaint"],
   },
 };
+/** Core-only chapter candidates are not advertised through the released selection table. */
+export function mapDefinition(id: MapId): MapDefinition {
+  return id === CASTLE_MAP_ID ? CASTLE_MAP : MAPS[id];
+}
 export const ENV_RULES = {
   teleportRange: 240,
   crystals: 24,

@@ -1,0 +1,54 @@
+{
+  "provenance": "New deterministic synthetic oscillators and filtered noise only. No media input, samples, melodies, BGM or sound banks imported.",
+  "sourceBundleSha256": "82e7d318cb80fabc1963eefc7dfcb7473ae039a5f84cf704051a03ce7af6741d",
+  "files": {
+    "sample-bow": {
+      "bytes": 1923,
+      "sha256": "5d8b3105f4bd92f1495761d019406b62b3c4ed5756728c45c61df4cd5709f1e2",
+      "decodedSeconds": 0.17498866213151928,
+      "decodedPeakDbfs": -19.15
+    },
+    "sample-blade": {
+      "bytes": 2132,
+      "sha256": "d7cd804497d4f4e0588d48c682399caf31b095189a488a498d0f90b3e815376f",
+      "decodedSeconds": 0.20498866213151928,
+      "decodedPeakDbfs": -17.63
+    },
+    "sample-hurt": {
+      "bytes": 2550,
+      "sha256": "08c8b9ab95f5d9fd2d5099a4bc56f0e3128ac9cbd32492811ce6a3646eac0e5a",
+      "decodedSeconds": 0.25501133786848074,
+      "decodedPeakDbfs": -13.42
+    },
+    "sample-pickup": {
+      "bytes": 1923,
+      "sha256": "9e52468b5dcf868ec2126e403a42050eca651f9d57decd36cc02a81507b16765",
+      "decodedSeconds": 0.16,
+      "decodedPeakDbfs": -22.44
+    },
+    "sample-level": {
+      "bytes": 4222,
+      "sha256": "96d6b59a76077c13e840162c55445c2a27d890f21510e53368c8470bab04178d",
+      "decodedSeconds": 0.4649886621315193,
+      "decodedPeakDbfs": -13.44
+    },
+    "sample-danger-warning": {
+      "bytes": 3804,
+      "sha256": "8f6b654a009facf3c1b49a03f34b64351118df84f1c35e1aeb02214bc81a5128",
+      "decodedSeconds": 0.41,
+      "decodedPeakDbfs": -12.45
+    },
+    "sample-victory": {
+      "bytes": 6312,
+      "sha256": "cc7df54e44603e06cf417fabbf3df9cd5de209353aec1def1616d49faee0b9e5",
+      "decodedSeconds": 0.72,
+      "decodedPeakDbfs": -12.44
+    },
+    "sample-failure": {
+      "bytes": 6103,
+      "sha256": "510e8516a007543a4177c4cc482470fdb35a9ce3e88b219ff5f6f3f63b3ee18a",
+      "decodedSeconds": 0.7,
+      "decodedPeakDbfs": -14.45
+    }
+  }
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星夜少女弹幕录 · 四关远征</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui;background:#15182b;color:#edf3ff}
+main{max-width:1080px;margin:auto;padding:clamp(.55rem,2vw,1.25rem)} h1,h2{margin:.5rem 0}
+p{color:#d0def4} nav,.row,#chapter-skills,#chapter-choice,#chapter-shop{display:flex;flex-wrap:wrap;gap:.45rem;margin:.55rem 0}
+button{border:1px solid #95a9cd;border-radius:.55rem;background:#313755;color:#fff;padding:.5rem .75rem}
+button[aria-pressed=true]{background:#525b35;border-color:#e3e6ad}button:disabled{opacity:.55}[hidden]{display:none!important}
+#startup{border:1px solid #59658e;padding:.7rem;border-radius:.6rem}progress{width:min(20rem,75%)}
+#chapter-field{position:relative}#chapter-game{width:100%;height:min(54vh,600px);min-height:15rem;border:1px solid #798cbe;overflow:hidden;border-radius:.7rem;touch-action:none}
+#chapter-joy{position:absolute;bottom:1rem;left:1rem;display:none;width:76px;height:76px;border-radius:50%;touch-action:none;background:#24264eaa;color:white}
+#chapter-joy i{display:block;width:33px;height:33px;border-radius:50%;background:#9db2df;transform:translate(var(--stick-x,0px),var(--stick-y,0px))}
+.touch-controls:not(.touch-input-inactive) #chapter-joy{display:grid;place-items:center}
+#chapter-skills button{display:flex;align-items:center;gap:.3rem;touch-action:none}#chapter-skills img{width:26px;height:26px}#chapter-skills b{color:#e3e6ad}
+#chapter-notice{display:block;min-height:1.2rem;color:#d8e3b8}#chapter-runtime{min-height:1.2rem;margin:.4rem 0}
+</style>
+</head>
+<body><main>
+<h1>星夜少女弹幕录 · 四关远征</h1>
+<section id="startup" aria-label="启动资源加载"><div><p role="status">正在准备远征资源…</p><progress aria-label="就绪进度"></progress><output></output><button hidden>重试</button></div></section>
+<section id="chapter-camp" aria-label="远征营地">
+  <p>每关有限模式一星解锁下一关，三星解锁本关无尽。从第 1 波新开，所有成绩写入独立存档。 <a style="color:#afd7ff" href="../legacy.html">返回旧版</a></p>
+  <p id="chapter-mode-scope" aria-live="polite"></p>
+  <h2>关卡</h2><nav id="chapter-maps"></nav><h2>角色</h2><nav id="chapter-heroes"></nav>
+  <div class="row"><button id="chapter-standard" type="button" aria-pressed="true">有限</button><button id="chapter-endless" type="button" aria-pressed="false">无尽</button>
+    <button id="chapter-cavern-multi" type="button" aria-pressed="false" aria-describedby="chapter-mode-scope" hidden>洞窟多轮无尽（新局）</button>
+    <button id="chapter-garden-multi" type="button" aria-pressed="false" aria-describedby="chapter-mode-scope" hidden>庭院多轮无尽（新局）</button>
+    <button id="chapter-castle-multi" type="button" aria-pressed="false" aria-describedby="chapter-mode-scope" hidden>城堡多轮无尽（新局）</button></div>
+  <div class="row"><button id="chapter-start" type="button" disabled>从第1波新开</button><button id="chapter-continue" type="button" disabled>继续当前对局</button><button id="chapter-restore" type="button" disabled>恢复备份并继续</button></div>
+  <section><h2>本档远征记录</h2><ul id="chapter-records"></ul></section>
+</section>
+<output id="chapter-notice" role="status" aria-live="polite">正在开营…</output>
+<section id="chapter-play" hidden>
+  <div id="chapter-runtime"></div>
+  <div class="row"><button id="chapter-pause" type="button">暂停 / 继续</button><button id="chapter-save" type="button">保存</button>
+    <button id="chapter-shop-toggle" type="button">星铺</button><button id="chapter-home" type="button">保存并回营</button>
+    <label>施法<select id="chapter-cast"><option value="instant">按下施法</option><option value="indicator">预瞄松手</option></select></label></div>
+  <div id="chapter-choice" aria-label="当前卡牌"></div><div id="chapter-shop" aria-label="星铺商品" hidden></div>
+  <div id="chapter-skills" aria-label="角色技能"></div><small data-clear-aim></small>
+  <section id="chapter-field"><div id="chapter-game"></div><button type="button" id="chapter-joy" data-joystick aria-label="移动摇杆"><i></i></button></section>
+</section>
+</main><script type="module" src="./src/chapterQaMain.ts"></script></body>
+</html>

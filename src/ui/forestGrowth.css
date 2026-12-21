@@ -1,0 +1,19 @@
+.forest-weapon-icon {
+  display: block;
+  flex: none;
+}
+.weapon-mini > .forest-weapon-icon {
+  width: 34px;
+  height: 34px;
+}
+.touch-controls .weapon-mini > .forest-weapon-icon {
+  width: 28px;
+  height: 28px;
+}
+.forest-star-shop .star-grid .forest-weapon-icon {
+  width: 42px;
+  height: 42px;
+}
+.forest-star-shop .draw-toolbar {
+  margin-top: .75rem;
+}

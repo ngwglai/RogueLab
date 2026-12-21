@@ -7,13 +7,17 @@ import { WORLD_ASSET_NAMES } from "../data/worldVisuals";
 import { VISUALS } from "../data/visuals";
 import { CHARACTERS, ENEMIES, SKILLS, WEAPONS } from "../data/content";
 import { read, write } from "./storage";
+import { isExperimentalForestCharacter } from "../core/rulesets";
+import { cavernQaOnlyEnemy } from "../data/cavernSample";
+import { gardenQaOnlyEnemy } from "../data/gardenSample";
+import { castleQaOnlyEnemy } from "../data/castleBossSample";
 const LEGACY_ASSET_IDS = [
-  ...CHARACTERS.map((c) => ({
+  ...CHARACTERS.filter((c)=>!isExperimentalForestCharacter(c.id)).map((c) => ({
     id: `player.${c.id}`,
     name: c.name,
     group: "角色",
   })),
-  ...Object.entries(ENEMIES).map(([id, e]) => ({
+  ...Object.entries(ENEMIES).filter(([id]) => !cavernQaOnlyEnemy(id) && !gardenQaOnlyEnemy(id) && !castleQaOnlyEnemy(id)).map(([id, e]) => ({
     id: `enemy.${id}`,
     name: e.name,
     group: e.boss ? "首领" : "敌人",

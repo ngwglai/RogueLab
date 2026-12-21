@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { createRun } from "../src/core/create";
 import { World } from "../src/core/world";
 import { spawn } from "../src/core/director";
@@ -23,7 +23,26 @@ async function read(page: Page): Promise<Run> {
       }),
   );
 }
-async function load(page: Page, s: Run) {
+async function physicalClick(page: Page, target: Locator, touch: boolean) {
+  // In the 844×390 mobile layout the Continue/Save row can lie below the
+  // viewport; scroll synchronously because the per-test browser clock is paused.
+  await target.evaluate(e => e.scrollIntoView({block:"center",inline:"center",behavior:"instant"}));
+  const box = await target.boundingBox();
+  expect(box).not.toBeNull();
+  const x = box!.x + box!.width / 2, y = box!.y + box!.height / 2;
+  expect(await target.evaluate((e,p)=>e.contains(document.elementFromPoint(p.x,p.y)),{x,y})).toBe(true);
+  if (touch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+}
+async function continueAtControlledClock(page: Page, touch: boolean) {
+  const target = page.getByRole("button", { name: /继续旅程/ });
+  await expect(target).toBeVisible();
+  // Freeze fixture reception, not simulation steps. runFor still executes the
+  // actual Phaser frame loop at the specified simulated duration on slow CI.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 7500));
+  await physicalClick(page, target, touch);
+}
+async function load(page: Page, s: Run, controlledTouch?: boolean) {
   validateRun(s);
   await page.goto("/");
   await page.getByRole("button", { name: "开启远征" }).waitFor();
@@ -44,14 +63,32 @@ async function load(page: Page, s: Run) {
     s,
   );
   await page.reload();
-  await page.getByRole("button", { name: /继续旅程/ }).click();
+  if (controlledTouch === undefined) await page.getByRole("button", { name: /继续旅程/ }).click();
+  else {
+    await continueAtControlledClock(page, controlledTouch);
+    await page.clock.runFor(180);
+  }
   await expect(page.locator("html")).not.toHaveClass(/touch-input-inactive/);
 }
-async function save(page: Page) {
-  await page.getByRole("button", { name: "Ⅱ 暂停" }).click();
-  await page.getByRole("button", { name: "保存当前进度", exact: true }).click();
-  await expect(page.locator("#toast")).toContainText("进度已保存");
+async function checkpoint(page: Page, controlledTouch?: boolean) {
+  // "进度已保存" can still be displayed from the previous save. A distinct
+  // toast text node proves this asynchronous checkpoint finished.
+  const toast = page.locator("#toast");
+  const old = await toast.evaluateHandle(e => e.firstChild);
+  const action = page.getByRole("button", { name: "保存当前进度", exact: true });
+  try {
+    if (controlledTouch === undefined) await action.click();
+    else await physicalClick(page, action, controlledTouch);
+    await expect.poll(() => toast.evaluate((e, prev) =>
+      e.firstChild !== prev && e.textContent?.includes("进度已保存"), old)).toBe(true);
+  } finally { await old.dispose(); }
   return read(page);
+}
+async function save(page: Page, controlledTouch?: boolean) {
+  const action = page.getByRole("button", { name: "Ⅱ 暂停" });
+  if (controlledTouch === undefined) await action.click();
+  else await physicalClick(page, action, controlledTouch);
+  return checkpoint(page, controlledTouch);
 }
 function fixture(portrait = false) {
   const c = new World(
@@ -83,7 +120,7 @@ for (const viewport of [
 ]) {
   test(`庭院宝箱怪逃跑、暂停读档、正面糖果及休整 ${viewport.width}×${viewport.height}`, async ({
     browser,
-  }) => {
+  }, info) => {
     const context = await browser.newContext({
       viewport,
       hasTouch: viewport.width !== 1280,
@@ -93,30 +130,25 @@ for (const viewport of [
     page.on("pageerror", (e) => errors.push(e.message));
     const c = fixture(viewport.height > viewport.width),
       e = c.s.enemies[0];
-    await load(page, c.s);
-    const saved = await save(page);
+    const touch = viewport.width !== 1280;
+    await page.clock.install();
+    await load(page, c.s, touch);
+    const saved = await save(page, touch);
     expect(saved.enemies).toHaveLength(1);
     expect(saved.enemies[0].behavior!.escapeRemaining).toBeGreaterThan(0);
     expect(saved.enemies[0].behavior!.escapeRemaining).toBeLessThan(1.8);
-    await page.waitForTimeout(250);
-    await page
-      .getByRole("button", { name: "保存当前进度", exact: true })
-      .click();
-    await expect(page.locator("#toast")).toContainText("进度已保存");
-    const paused = await read(page);
+    await page.clock.runFor(250);
+    const paused = await checkpoint(page, touch);
     expect(paused.enemies).toEqual(saved.enemies);
     expect(paused.time).toBe(saved.time);
+    await page.clock.resume();
     await page.reload();
-    await page.getByRole("button", { name: /继续旅程/ }).click();
+    await continueAtControlledClock(page, touch);
+    await page.clock.runFor(2100);
     await expect(page.locator("#wave-hud")).toContainText("清场休整", {
       timeout: 15000,
     });
-    await page.screenshot({
-      path: `validation/v1.8.2/mimic-rest-${viewport.width}x${viewport.height}.jpg`,
-      type: "jpeg",
-      quality: 85,
-    });
-    const escaped = await save(page);
+    const escaped = await save(page, touch);
     expect(escaped.enemies).toHaveLength(0);
     expect(escaped.stats.kills).toBe(0);
     expect(escaped.player.xp).toBe(0);
@@ -133,6 +165,13 @@ for (const viewport of [
     expect(escaped.wave!.status).toBe("resting");
     expect(escaped.wave!.restUntil - escaped.time).toBeGreaterThan(0);
     expect(errors).toEqual([]);
+    // Preserve the real rest-state image, but never overwrite a tracked file.
+    await page.clock.resume();
+    await page.screenshot({
+      path: info.outputPath("mimic-rest-" + viewport.width + "x" + viewport.height + ".jpg"),
+      type: "jpeg",
+      quality: 85,
+    });
     await context.close();
   });
 }

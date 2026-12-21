@@ -1,3 +1,5 @@
+import { forestGrowth } from "./forestGrowthState";
+import { checkForestLevel,chooseForest } from "./forestProgression";
 import { buildState } from "./buildState";
 import { ensureDeck } from "./deckState";
 import { detail } from "../data/cards/descriptions";
@@ -9,6 +11,7 @@ import { grant } from "./rewards";
 export { eligible, offer } from "./cardPool";
 export { grant } from "./rewards";
 export function applyUpgrade(s: Run, id: string) {
+  if(forestGrowth(s)) return chooseForest(s,id);
   if (s.phase !== "upgrade" || !s.choices.includes(id)) return false;
   const u = eligible(s, ensureDeck(s).active || "positive").find(
     (u) => u.id === id,
@@ -28,6 +31,7 @@ export function applyUpgrade(s: Run, id: string) {
   return true;
 }
 export function checkLevel(s: Run) {
+  if(forestGrowth(s)) return checkForestLevel(s);
   const p = s.player,
     d = ensureDeck(s);
   if (s.phase === "playing")

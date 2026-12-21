@@ -1,6 +1,9 @@
 import "./services/musicPack";
+import { forestRRecastLocked, forestTabooStage } from "./core/forestCooldownCards";
+import { forestDashReady, forestDashStock } from "./core/forestMobilityCards";
 import { TouchControls } from "./input/touchControls";
-import { ensureRevival, inPresentation } from "./core/revival";
+import { ensureRevival, inPresentation, revivalHealth } from "./core/revival";
+import { hasForestFreeRevivalReceipt, hasForestSoulReturn } from "./core/forestRevivalCards";
 import { CHARACTER_ACTIONS, animationId } from "./data/characterAnimations";
 import { ensureWaves, waveRemaining, bossesDue } from "./core/waves";
 import {
@@ -9,7 +12,7 @@ import {
   bossDamageMultiplier,
   bossAttackInterval,
 } from "./data/content";
-import { MAPS, type MapId } from "./data/maps";
+import { MAPS, mapDefinition, type ReleasedMapId } from "./data/maps";
 import { environment } from "./core/environment";
 import { musicState } from "./services/musicPolicy";
 import { artUrl, cardArt } from "./data/visuals";
@@ -32,6 +35,15 @@ import { GameScene } from "./render/scene";
 import { defaultArt } from "./render/art";
 import { World } from "./core/world";
 import { createRun } from "./core/create";
+import { FOREST_SAMPLE_READY, FOREST_SAMPLE_RULESET, isForestSampleCharacter, legacySelectableCharacter, type ForestSampleCharacter } from "./core/rulesets";
+import { forestSkill } from "./data/forestSkills";
+import { forestSelectionPage } from "./ui/forestSelection";
+import { forestShop, forestOfferPanel } from "./ui/forestGrowth";
+import { forestWeaponIcon } from "./ui/forestWeaponIcons";
+import { forestGrowth, activeUniversalWeapons } from "./core/forestGrowthState";
+import { cancelForestNegative, deferForestDraw, redrawForest } from "./core/forestProgression";
+import { setUniversalActive } from "./core/forestRewards";
+import { FOREST_CARDS, FOREST_WEAPONS, type UniversalWeaponId } from "./data/cards/starlight";
 import {
   CHARACTERS,
   ENEMIES,
@@ -86,6 +98,7 @@ import {
 import { shop, summary, stars, mapLabel, type Tab } from "./ui/expedition";
 import "./ui/expedition.css";
 import { skillTree } from "./ui/talentTree";
+import { bindSaveBackupPage, saveBackupPage } from "./ui/saveBackups";
 let selectedTalent: Talent = "capital";
 let shopTab: Tab = "forge";
 let settings: Settings,
@@ -93,11 +106,14 @@ let settings: Settings,
   audio: AudioEngine,
   world: World | undefined,
   saved: Run | undefined,
+  forestSaved: Run | undefined,
+  forestSaveError = "",
+  forestRole: ForestSampleCharacter = "ranger",
   saveError = "",
   screen = "home",
   mode: Mode = "standard",
   character = "ranger",
-  mapId: MapId = "forest",
+  mapId: ReleasedMapId = "forest",
   manualPaused = false,
   focusBlocked = false,
   primary: SkillId = "fire",
@@ -215,6 +231,26 @@ function panelArt() {
       : "none",
   );
 }
+const canContinue = (s: Run | undefined) => !!s && ["playing", "upgrade", "dying", "revive", "reviving"].includes(s.phase);
+function rememberSaved(s: Run) {
+  if (s.ruleset === FOREST_SAMPLE_RULESET) forestSaved = s;
+  else saved = s;
+}
+function clearSaveError(s: Run) {
+  if (s.ruleset === FOREST_SAMPLE_RULESET) forestSaveError = "";
+  else saveError = "";
+}
+function forestHomeLinks() {
+  if (!FOREST_SAMPLE_READY) return "";
+  return `<section class="start-row" aria-label="星光森林机制样板">${button("forest-select", "新版星光森林样板 ↗", "subtle")}
+    ${canContinue(forestSaved) ? button("forest-continue", `继续样板 <small>${time(forestSaved!.time)} · 等级 ${forestSaved!.player.level}</small>`, "continue") : ""}
+    ${forestSaveError ? `<p class="error">${esc(forestSaveError)}</p>${button("forest-backup", "恢复样板备份", "text-button")}` : ""}</section>`;
+}
+function forestSelection() {
+  if (!FOREST_SAMPLE_READY) return;
+  screen = "forest-select";
+  shell(forestSelectionPage(forestRole, img, canContinue(forestSaved)));
+}
 function home() {
   screen = "home";
   manualPaused = false;
@@ -226,7 +262,7 @@ function home() {
   demo.s.player.y = 1800;
   scene.setWorld(demo);
   shell(
-    `<main class="landing"><section class="hero-copy"><div class="eyebrow"><span></span> 星轨远征 · 契约与锻体</div><h1>星夜少女<br><span>弹幕录</span></h1><p class="intro">跟随星光少女，走进森林、洞窟、糖果庭院与月光遗迹。<br>收集卡牌、闪避危险，让每一次相遇都成为新的冒险。</p><div class="mode-grid"><button data-action="mode-standard" class="mode-card ${mode === "standard" ? "selected" : ""}"><span class="mode-symbol">◈</span><span><b>星林远征</b><small>标准模式 · 生存 20 波通关</small></span><i>${mode === "standard" ? "●" : "○"}</i></button><button data-action="mode-endless" class="mode-card ${mode === "endless" ? "selected" : ""}"><span class="mode-symbol">∞</span><span><b>无尽星夜</b><small>无尽模式 · 对应地图三星开放</small></span><i>${mode === "endless" ? "●" : "○"}</i></button></div><div class="start-row">${button("select", "开启远征 <span>↗</span>", "primary start")}${saved && ["playing", "upgrade", "dying", "revive", "reviving"].includes(saved.phase) ? button("continue", `继续旅程 <small>${time(saved.time)} · 等级 ${saved.player.level}</small>`, "continue") : ""}${button("tree", "✦ 星轨天赋 · " + (profile.progress?.dust || 0))}</div>${saveError ? `<p class="error">${esc(saveError)}</p>${button("backup", "恢复上次备份", "text-button")}` : ""}<offline-music></offline-music><div class="controls-line"><kbd>W A S D</kbd> 移动 <span>·</span> <kbd>Q E R</kbd> 技能 <span>·</span> <kbd>空格</kbd> 闪避</div></section><section class="hero-art" aria-label="原创星光少女探索魔法森林的插画"><div class="orbit o1"></div><div class="orbit o2"></div><div class="moon">✧</div><div class="star s1">✦</div><div class="star s2">✧</div><div class="star s3">✦</div><svg class="landscape" viewBox="0 0 600 500" aria-hidden="true"><ellipse cx="300" cy="350" rx="245" ry="110" fill="#173c37"/><ellipse cx="300" cy="346" rx="211" ry="92" fill="#285244"/><path d="M90 340 172 293 289 360 403 307 527 355 417 415 263 435 123 391Z" fill="#39644d"/><path d="m98 300 20-145 29 134m-18 19 42-201 40 192m273 11-29-161-36 171m60-4 29-208 30 231" fill="#20483e" stroke="#4d7957" stroke-width="3"/><path d="m165 365 87-36 120 72" fill="none" stroke="#739374" stroke-width="8" opacity=".25"/><g fill="#a4d5a6"><circle cx="97" cy="351" r="3"/><circle cx="433" cy="389" r="3"/><circle cx="337" cy="330" r="3"/></g></svg>${img("portrait.ranger", "hero-ranger")}${img("enemy.crawler", "hero-enemy enemy-a")}${img("enemy.archer", "hero-enemy enemy-b")}${img("map.rock", "hero-rock")}${img("map.flower", "hero-flower")}<div class="art-label"><span class="live-dot"></span> 第一章 · 微光之森<small>在黑夜降临之前，找到属于你的星光。</small></div></section></main><section class="home-bottom"><div><span>01 / 自由战斗</span><b>自动出击，专注走位</b></div><div><span>02 / 随机构筑</span><b>每一次升级，新的可能</b></div><div><span>03 / 无尽挑战</span><b>活得更久，走得更远</b></div><div class="best"><small>最长生存纪录</small><strong>${time(profile.best)}</strong></div></section>`,
+    `<main class="landing"><section class="hero-copy"><div class="eyebrow"><span></span> 星轨远征 · 契约与锻体</div><h1>星夜少女<br><span>弹幕录</span></h1><p class="intro">跟随星光少女，走进森林、洞窟、糖果庭院与月光遗迹。<br>收集卡牌、闪避危险，让每一次相遇都成为新的冒险。</p><div class="mode-grid"><button data-action="mode-standard" class="mode-card ${mode === "standard" ? "selected" : ""}"><span class="mode-symbol">◈</span><span><b>星林远征</b><small>标准模式 · 生存 20 波通关</small></span><i>${mode === "standard" ? "●" : "○"}</i></button><button data-action="mode-endless" class="mode-card ${mode === "endless" ? "selected" : ""}"><span class="mode-symbol">∞</span><span><b>无尽星夜</b><small>无尽模式 · 对应地图三星开放</small></span><i>${mode === "endless" ? "●" : "○"}</i></button></div><div class="start-row">${button("select", "开启远征 <span>↗</span>", "primary start")}${saved && ["playing", "upgrade", "dying", "revive", "reviving"].includes(saved.phase) ? button("continue", `继续旅程 <small>${time(saved.time)} · 等级 ${saved.player.level}</small>`, "continue") : ""}${button("tree", "✦ 星轨天赋 · " + (profile.progress?.dust || 0))}</div>${saveError ? `<p class="error">${esc(saveError)}</p>${button("backup", "恢复上次备份", "text-button")}` : ""}${forestHomeLinks()}<p>RogueLab 已有本站档可继续，旧站档没有被删除。 ${button("save-backups", "存档与备份", "text-button")}</p><offline-music></offline-music><div class="controls-line"><kbd>W A S D</kbd> 移动 <span>·</span> <kbd>Q E R</kbd> 技能 <span>·</span> <kbd>空格</kbd> 闪避</div></section><section class="hero-art" aria-label="原创星光少女探索魔法森林的插画"><div class="orbit o1"></div><div class="orbit o2"></div><div class="moon">✧</div><div class="star s1">✦</div><div class="star s2">✧</div><div class="star s3">✦</div><svg class="landscape" viewBox="0 0 600 500" aria-hidden="true"><ellipse cx="300" cy="350" rx="245" ry="110" fill="#173c37"/><ellipse cx="300" cy="346" rx="211" ry="92" fill="#285244"/><path d="M90 340 172 293 289 360 403 307 527 355 417 415 263 435 123 391Z" fill="#39644d"/><path d="m98 300 20-145 29 134m-18 19 42-201 40 192m273 11-29-161-36 171m60-4 29-208 30 231" fill="#20483e" stroke="#4d7957" stroke-width="3"/><path d="m165 365 87-36 120 72" fill="none" stroke="#739374" stroke-width="8" opacity=".25"/><g fill="#a4d5a6"><circle cx="97" cy="351" r="3"/><circle cx="433" cy="389" r="3"/><circle cx="337" cy="330" r="3"/></g></svg>${img("portrait.ranger", "hero-ranger")}${img("enemy.crawler", "hero-enemy enemy-a")}${img("enemy.archer", "hero-enemy enemy-b")}${img("map.rock", "hero-rock")}${img("map.flower", "hero-flower")}<div class="art-label"><span class="live-dot"></span> 第一章 · 微光之森<small>在黑夜降临之前，找到属于你的星光。</small></div></section></main><section class="home-bottom"><div><span>01 / 自由战斗</span><b>自动出击，专注走位</b></div><div><span>02 / 随机构筑</span><b>每一次升级，新的可能</b></div><div><span>03 / 无尽挑战</span><b>活得更久，走得更远</b></div><div class="best"><small>最长生存纪录</small><strong>${time(profile.best)}</strong></div></section>`,
     "home",
   );
 }
@@ -235,7 +271,7 @@ function selection() {
   if (!available(profile, mapId, mode))
     mapId = route.find((id) => available(profile, id, mode)) || "forest";
   shell(
-    `<main class="page"><div class="page-heading"><div><div class="eyebrow">准备出发 / ${mode === "standard" ? "星林远征" : "无尽星夜"}</div><h2>选择你的星光伙伴</h2><p>${mode === "endless" ? "仅开放三星地图。锻体与合成可持续放大输出，挑战生存纪录。" : "生存 20 波得一星并开启下一关。击破全部首领、无死亡各加一星，三星开启本关无尽。"}</p></div>${button("home", "← 返回", "subtle")}</div><div class="character-grid">${CHARACTERS.map((c) => `<button data-action="character-${c.id}" class="character-card ${character === c.id ? "selected" : ""}"><div class="portrait">${img("portrait." + c.id, "portrait-img")}${characterPreview(c.id)}<span>${character === c.id ? "已选择" : "选择角色"}</span></div><small>${c.role}</small><h3>${c.name}</h3><p>${c.desc}</p><div class="character-meta">生命 ${c.hp}<span>初始 · ${WEAPONS[c.weapon].name}</span></div></button>`).join("")}</div><div class="loadout"><div><label for="primary-skill">Q · 主动攻击</label><select id="primary-skill">${(["fire", "ice", "lance"] as SkillId[]).map((k) => `<option value="${k}" ${primary === k ? "selected" : ""}>${SKILLS[k].name} — ${SKILLS[k].desc}</option>`).join("")}</select></div><div><label for="secondary-skill">E · 生存技能</label><select id="secondary-skill">${(["ward", "bloom"] as SkillId[]).map((k) => `<option value="${k}" ${secondary === k ? "selected" : ""}>${SKILLS[k].name} — ${SKILLS[k].desc}</option>`).join("")}</select></div><div class="ultimate">${img("skill.storm")}<span><b>R · 星落终章</b><small>大范围连环星爆 · 清除弹幕</small></span></div></div><section class="map-selection"><h3>选择冒险地图</h3><div class="map-grid">${Object.values(
+    `<main class="page"><div class="page-heading"><div><div class="eyebrow">准备出发 / ${mode === "standard" ? "星林远征" : "无尽星夜"}</div><h2>选择你的星光伙伴</h2><p>${mode === "endless" ? "仅开放三星地图。锻体与合成可持续放大输出，挑战生存纪录。" : "生存 20 波得一星并开启下一关。击破全部首领、无死亡各加一星，三星开启本关无尽。"}</p></div>${button("home", "← 返回", "subtle")}</div><div class="character-grid">${CHARACTERS.filter((c) => legacySelectableCharacter(c.id)).map((c) => `<button data-action="character-${c.id}" class="character-card ${character === c.id ? "selected" : ""}"><div class="portrait">${img("portrait." + c.id, "portrait-img")}${characterPreview(c.id)}<span>${character === c.id ? "已选择" : "选择角色"}</span></div><small>${c.role}</small><h3>${c.name}</h3><p>${c.desc}</p><div class="character-meta">生命 ${c.hp}<span>初始 · ${WEAPONS[c.weapon].name}</span></div></button>`).join("")}</div><div class="loadout"><div><label for="primary-skill">Q · 主动攻击</label><select id="primary-skill">${(["fire", "ice", "lance"] as SkillId[]).map((k) => `<option value="${k}" ${primary === k ? "selected" : ""}>${SKILLS[k].name} — ${SKILLS[k].desc}</option>`).join("")}</select></div><div><label for="secondary-skill">E · 生存技能</label><select id="secondary-skill">${(["ward", "bloom"] as SkillId[]).map((k) => `<option value="${k}" ${secondary === k ? "selected" : ""}>${SKILLS[k].name} — ${SKILLS[k].desc}</option>`).join("")}</select></div><div class="ultimate">${img("skill.storm")}<span><b>R · 星落终章</b><small>大范围连环星爆 · 清除弹幕</small></span></div></div><section class="map-selection"><h3>选择冒险地图</h3><div class="map-grid">${Object.values(
       MAPS,
     )
       .map(
@@ -247,12 +283,22 @@ function selection() {
       )}</div></section><div class="launch-row"><p>${saved && ["playing", "upgrade", "dying", "revive", "reviving"].includes(saved.phase) ? "开始新远征将替换当前继续存档，并保留一份备份。" : "推荐佩戴耳机。按 ESC 可随时暂停、设置与保存。"}</p>${button("launch", mapId === "forest" ? "踏入星林 →" : `前往${MAPS[mapId].name} →`, "primary", available(profile, mapId, mode) ? "" : "disabled")}</div></main>`,
   );
 }
+function forestName(s: Run, kind: keyof typeof ENEMIES) {
+  return s.ruleset === FOREST_SAMPLE_RULESET && kind === "witch" ? "黑猫蒂娜" : ENEMIES[kind].name;
+}
+function shownSkill(s: Run, slot: number) {
+  const id = s.player.skills[slot], def = forestSkill(s, slot);
+  return def ?? { ...SKILLS[id], icon: "skill." + id };
+}
 function hud() {
   touch.setActive(false);
   scene.showWorld = true;
   scene.needsPaint = true;
   screen = "game";
-  app.innerHTML = `<div class="hud"><div class="hud-top"><div class="player-hud">${img("avatar." + world!.s.character)}<div><div class="player-name">${CHARACTERS.find((c) => c.id === world!.s.character)!.name} <span id="level"></span></div><div class="health"><div id="health-fill"></div><span id="health-label"></span></div><small id="shield"></small></div></div><div class="run-clock"><b id="clock">00:00</b><span>${MAPS[environment(world!.s).mapId].name} · ${world!.s.mode === "standard" ? "标准远征" : "无尽星夜"}</span></div><div class="hud-actions">${world!.s.journey ? button("shop", "星铺", "hud-button", 'id="shop-gold"') : ""}<span id="spark-count"></span><span id="kills"></span>${button("build", "当前构筑", "hud-button")}${button("pause", "Ⅱ 暂停", "hud-button")}</div></div><div class="xp"><div id="xp-fill"></div></div><div id="wave-hud" aria-live="polite"></div><div id="boss-hud"></div><div id="event"></div><div class="hud-bottom"><div id="weapons" class="weapon-hud"></div><div class="skills">${world!.s.player.skills.map((id, i) => `<button type="button" class="skill-slot" data-skill-slot="${i}" aria-label="${SKILLS[id].name}：${SKILLS[id].desc}" title="${SKILLS[id].desc}">${img("skill." + id)}<div class="cooldown-shade" id="shade-${i}"></div><kbd>${["Q", "E", "R"][i]}</kbd><b id="cd-${i}"></b><span>${SKILLS[id].name}</span></button>`).join("")}<button type="button" class="skill-slot dash-slot" data-dash aria-label="闪避冲刺"><span class="dash-icon">➶</span><kbd>空格</kbd><b id="dash-cd"></b><span>闪避</span></button></div><div class="hint">鼠标瞄准 · 自动攻击<br><span id="budget"></span></div></div><div id="performance"></div><div class="joystick" data-joystick aria-label="移动摇杆"><span class="stick-cross">✦</span><i class="stick-knob"></i></div><button class="touch-aim" data-clear-aim type="button">瞄准：自动 · 轻触战场定点</button><span class="rotate-hint">建议横屏游玩</span></div>`;
+  app.innerHTML = `<div class="hud"><div class="hud-top"><div class="player-hud">${img("avatar." + world!.s.character)}<div><div class="player-name">${CHARACTERS.find((c) => c.id === world!.s.character)!.name} <span id="level"></span></div><div class="health"><div id="health-fill"></div><span id="health-label"></span></div><small id="shield"></small></div></div><div class="run-clock"><b id="clock">00:00</b><span>${mapDefinition(environment(world!.s).mapId).name} · ${world!.s.mode === "standard" ? "标准远征" : "无尽星夜"}</span></div><div class="hud-actions">${world!.s.journey ? button("shop", "星铺", "hud-button", 'id="shop-gold"') : ""}<span id="spark-count"></span><span id="kills"></span>${button("build", "当前构筑", "hud-button")}${button("pause", "Ⅱ 暂停", "hud-button")}</div></div><div class="xp"><div id="xp-fill"></div></div><div id="wave-hud" aria-live="polite"></div><div id="boss-hud"></div><div id="event"></div><div class="hud-bottom"><div id="weapons" class="weapon-hud"></div><div class="skills">${world!.s.player.skills.map((_id, i) => {
+    const skill = shownSkill(world!.s, i);
+    return `<button type="button" class="skill-slot" data-skill-slot="${i}" aria-label="${skill.name}：${skill.desc}" title="${skill.desc}">${img(skill.icon)}<div class="cooldown-shade" id="shade-${i}"></div><kbd>${["Q", "E", "R"][i]}</kbd><b id="cd-${i}"></b><span>${skill.name}</span></button>`;
+  }).join("")}<button type="button" class="skill-slot dash-slot" data-dash aria-label="闪避冲刺"><span class="dash-icon">➶</span><kbd>空格</kbd><b id="dash-cd"></b><span>闪避</span></button></div><div class="hint">鼠标瞄准 · 自动攻击<br><span id="budget"></span></div></div><div id="performance"></div><div class="joystick" data-joystick aria-label="移动摇杆"><span class="stick-cross">✦</span><i class="stick-knob"></i></div><button class="touch-aim" data-clear-aim type="button">瞄准：自动 · 轻触战场定点</button><span class="rotate-hint">建议横屏游玩</span></div>`;
   updateHud();
 }
 function updateHud() {
@@ -306,25 +352,26 @@ function updateHud() {
     `✧ 击败 ${s.stats.kills} · 待领 +${ensureDeck(s).pending.positive} / −${ensureDeck(s).pending.negative}`,
   );
   p.cooldowns.forEach((cd, i) => {
-    set("cd-" + i, cd > 0.05 ? cd.toFixed(1) : "");
+    const active=i===2&&forestRRecastLocked(s),stage=i===2?forestTabooStage(s):undefined;
+    set("cd-" + i, cd > 0.05 ? cd.toFixed(1) : stage==="first"?"I":stage?"II":"");
     const slot = document.querySelector<HTMLElement>(
       `[data-skill-slot="${i}"]`,
     );
     slot?.setAttribute(
       "aria-disabled",
-      String(cd > 0 || s.phase !== "playing"),
+      String(cd > 0 || active || s.phase !== "playing"),
     );
-    slot?.classList.toggle("unavailable", cd > 0);
+    slot?.classList.toggle("unavailable", cd > 0 || active);
     document.getElementById("shade-" + i)!.style.height =
-      `${Math.min(100, (cd / (SKILLS[p.skills[i]].cooldown * p.cooldown)) * 100)}%`;
+      `${Math.min(100, (cd / (shownSkill(s, i).cooldown * p.cooldown)) * 100)}%`;
   });
-  set("dash-cd", p.dashCd > 0 ? p.dashCd.toFixed(1) : "");
-  document
-    .querySelector("[data-dash]")
-    ?.setAttribute(
-      "aria-disabled",
-      String(p.dashCd > 0 || s.phase !== "playing"),
-    );
+  const stock=forestDashStock(s),dashButton=document.querySelector("[data-dash]");
+  set("dash-cd",stock&&stock.available>0?`${stock.available}/${stock.capacity}`:
+    p.dashCd>0?p.dashCd.toFixed(1):"");
+  dashButton?.setAttribute("aria-disabled",String(!forestDashReady(s)||s.phase!=="playing"));
+  dashButton?.setAttribute("aria-label",stock
+    ? `闪避冲刺：${stock.available}/${stock.capacity}${stock.recharge>0?`，下次恢复 ${stock.recharge.toFixed(1)} 秒`:""}`
+    : "闪避冲刺");
   set(
     "event",
     (s.time < s.eventUntil ? s.event : "") +
@@ -353,8 +400,9 @@ function updateHud() {
           ? `B 星铺 · 首领 ${s.stats.bosses} · 死亡 ${s.revival!.deaths} · 每 30 秒自动保存`
           : "每 30 秒自动保存",
   );
+  const universal = forestGrowth(s) ? activeUniversalWeapons(s) : [];
   const weaponHost = document.getElementById("weapons")!,
-    weaponKey = JSON.stringify(p.weapons),
+    weaponKey = JSON.stringify(p.weapons) + universal.map((w) => w.id + ":" + w.tier).join(","),
     cachedWeapons = weaponHudCache.get(weaponHost);
   if (
     cachedWeapons?.key !== weaponKey ||
@@ -365,7 +413,10 @@ function updateHud() {
         ([k, lv]) =>
           `<button class="weapon-mini" data-action="combat-help" aria-label="查看${WEAPONS[k as WeaponId].name}说明" title="${WEAPONS[k as WeaponId].name}">${img("weapon." + k)}<span>${lv === 3 ? "✦ 进化" : "★".repeat(lv)}</span></button>`,
       )
-      .join("");
+      .join("") + universal.map((w) => {
+        const name = FOREST_WEAPONS[w.id].name;
+        return `<button class="weapon-mini" data-action="build" aria-label="查看${name}构筑" title="${name}">${forestWeaponIcon(w.id)}<span>${w.tier}阶</span></button>`;
+      }).join("");
     weaponHudCache.set(weaponHost, {
       key: weaponKey,
       assets: assetPack.assets,
@@ -374,7 +425,7 @@ function updateHud() {
   const bosses = s.enemies.filter((e) => ENEMIES[e.kind].boss);
   const boss = bosses[0];
   document.getElementById("boss-hud")!.innerHTML = boss
-    ? `<div class="boss-name">${bosses.length > 1 ? "场上 " + bosses.length + " 位 · " : ""}${ENEMIES[boss.kind].name} <small>${boss.hp / boss.maxHp < ENEMY_RULES.bossPhaseHp ? "狂暴阶段" : "第一阶段"}</small></div><div class="boss-bar"><i style="width:${Math.max(0, (boss.hp / boss.maxHp) * 100)}%"></i></div>`
+    ? `<div class="boss-name">${bosses.length > 1 ? "场上 " + bosses.length + " 位 · " : ""}${forestName(s, boss.kind)} <small>${boss.hp / boss.maxHp < ENEMY_RULES.bossPhaseHp ? "狂暴阶段" : "第一阶段"}</small></div><div class="boss-bar"><i style="width:${Math.max(0, (boss.hp / boss.maxHp) * 100)}%"></i></div>`
     : "";
   set(
     "performance",
@@ -384,6 +435,7 @@ function updateHud() {
   );
 }
 function modal(content: string, cls = "") {
+  scene.clearQueuedInput();
   touch.setActive(false);
   app.insertAdjacentHTML(
     "beforeend",
@@ -434,7 +486,7 @@ function pause() {
         .filter((e) => ENEMIES[e.kind].boss)
         .map(
           (e) =>
-            `${ENEMIES[e.kind].name}：实际调度倒计时 ${Math.max(0, e.timer).toFixed(2)}秒`,
+            `${forestName(world!.s, e.kind)}：实际调度倒计时 ${Math.max(0, e.timer).toFixed(2)}秒`,
         )
         .join("<br>") || "当前无首领"
     }<br>场上怪物 ${world.s.enemies.length}/${LIMITS.enemies} · 弹幕 ${world.s.bullets.length}/${LIMITS.bullets}</p></details><p>你的旅程停留在 ${time(world.s.time)}。怪物与冷却也已暂停。</p><p>${
@@ -456,6 +508,11 @@ function upgrade() {
   hud();
   screen = "upgrade";
   audio.effect("level");
+  if (forestGrowth(world.s)) {
+    modal(forestOfferPanel(world.s, img), "wide");
+    void saveCurrent(false);
+    return;
+  }
   modal(
     `<div class="eyebrow">星光回应了你 / 等级 ${world.s.player.level}</div><h2>${ensureDeck(world.s).active === "negative" ? "选择一项负面命运" : "选择一份馈赠"}</h2><p>${ensureDeck(world.s).active === "negative" ? "必须选择一项负面效果。已学命运改写时可逐张重抽。" : "三选一。让这次远征，走向不同的可能。"}</p><div class="upgrade-grid">${world.s.choices
       .map((id, i) => {
@@ -476,11 +533,11 @@ async function saveCurrent(show = true) {
   const revision = ++saveRevision;
   // Hide the continue entry immediately for finished runs, even while disk writes wait.
   if (snapshot.phase === "dead" || snapshot.phase === "victory")
-    saved = snapshot;
+    rememberSaved(snapshot);
   try {
     await saveRun(snapshot);
-    if (revision === saveRevision) saved = snapshot;
-    saveError = "";
+    if (revision === saveRevision) rememberSaved(snapshot);
+    clearSaveError(snapshot);
     if (show) notify("进度已保存，可关闭浏览器后继续。");
     return true;
   } catch (e) {
@@ -489,11 +546,16 @@ async function saveCurrent(show = true) {
   }
 }
 function start(s: Run) {
-  mode = s.mode;
-  character = s.character;
-  mapId = environment(s).mapId;
-  primary = s.player.skills[0];
-  secondary = s.player.skills[1];
+  if (s.ruleset === FOREST_SAMPLE_RULESET) {
+    if (isForestSampleCharacter(s.character)) forestRole = s.character;
+  } else {
+    mode = s.mode;
+    character = s.character;
+    const selectedMap = environment(s).mapId;
+    if (selectedMap !== "castle") mapId = selectedMap;
+    primary = s.player.skills[0];
+    secondary = s.player.skills[1];
+  }
   manualPaused = false;
   focusBlocked = document.hidden;
   // getRandomValues also works on LAN HTTP development pages; randomUUID requires HTTPS.
@@ -526,13 +588,13 @@ async function record() {
   if (!world) return;
   const snapshot = structuredClone(world.s),
     revision = ++saveRevision;
-  saved = snapshot;
+  rememberSaved(snapshot);
   try {
     const result = await finishRun(snapshot, recordEntry(snapshot));
     profile = result.profile;
     if (revision === saveRevision && world?.s.recordId === snapshot.recordId) {
       world.s.recorded = result.run.recorded;
-      saved = result.run;
+      rememberSaved(result.run);
     }
   } catch (e) {
     notify((e as Error).message);
@@ -559,13 +621,13 @@ function showRunState() {
     screen = world.s.phase;
     if (screen === "revive") {
       modal(
-        `<div class="eyebrow">仍有一缕星光，等待你的回应</div><h2>星火尚未熄灭</h2><p>剩余复活次数：<strong>${ensureRevival(world.s).remaining}</strong></p><p>恢复50%生命，保留本波与构筑；动画结束后获得3秒保护。</p><div class="result-actions">${button("revive-confirm", "重新点燃星火", "primary")}${button("revive-decline", "结束本次远征", "subtle")}</div>`,
+        `<div class="eyebrow">仍有一缕星光，等待你的回应</div><h2>星火尚未熄灭</h2><p>剩余复活次数：<strong>${ensureRevival(world.s).remaining}</strong></p><p>${hasForestSoulReturn(world.s) ? "恢复全部生命并重置 Q/E/R" : `恢复${Math.round(revivalHealth(world.s) * 100)}%生命`}，保留本波与构筑；动画结束后获得3秒保护。</p><div class="result-actions">${button("revive-confirm", "重新点燃星火", "primary")}${button("revive-decline", "结束本次远征", "subtle")}</div>`,
         "revival-choice",
       );
     } else {
       app.insertAdjacentHTML(
         "beforeend",
-        `<div class="presentation-caption">${screen === "dying" ? "星光渐息……" : "星火汇聚，重新启程。"}</div>`,
+        `<div class="presentation-caption">${screen === "dying" ? "星光渐息……" : hasForestFreeRevivalReceipt(world.s) ? "死神拒绝 · 不消耗星火" : "星火汇聚，重新启程。"}</div>`,
       );
     }
   }
@@ -585,7 +647,7 @@ function results() {
     )
       .map(
         ([id, n]) =>
-          `<span>${UPGRADES.find((u) => u.id === id)?.name || ""} ×${n}</span>`,
+          `<span>${(s.ruleset===FOREST_SAMPLE_RULESET ? FOREST_CARDS.get(id)?.name : undefined) || UPGRADES.find((u) => u.id === id)?.name || ""} ×${n}</span>`,
       )
       .join("")}</div></section><section><h3>技能表现</h3>${Object.entries(
       s.stats.bySource,
@@ -594,7 +656,7 @@ function results() {
       .slice(0, 8)
       .map(
         ([id, n]) =>
-          `<div class="damage-row"><span>${WEAPONS[id as WeaponId]?.name || SKILLS[id as SkillId]?.name || UPGRADES.find((u) => u.id === id)?.name || "其他"}</span><b>${Math.round(n).toLocaleString()}</b><i style="width:${(n / Math.max(1, s.stats.damage)) * 100}%"></i></div>`,
+          `<div class="damage-row"><span>${WEAPONS[id as WeaponId]?.name || SKILLS[id as SkillId]?.name || (s.ruleset===FOREST_SAMPLE_RULESET ? FOREST_CARDS.get(id)?.name : undefined) || UPGRADES.find((u) => u.id === id)?.name || "其他"}</span><b>${Math.round(n).toLocaleString()}</b><i style="width:${(n / Math.max(1, s.stats.damage)) * 100}%"></i></div>`,
       )
       .join(
         "",
@@ -605,14 +667,14 @@ function records() {
   screen = "records";
   scene.paused = true;
   shell(
-    `<main class="page"><div class="page-heading"><div><div class="eyebrow">属于你的星图</div><h2>远征记录</h2></div>${button("back", "← 返回")}</div><div class="achievement">${profile.unlocks.length ? profile.unlocks.map((x) => `<span>✦ ${esc(x)}</span>`).join("") : "完成首领战、通关标准模式或生存一小时，可解锁纪念徽章。"}</div><div class="record-table"><table><thead><tr><th>日期</th><th>行路人</th><th>模式</th><th>生存</th><th>击败</th><th>等级</th><th>结局</th></tr></thead><tbody>${profile.records.map((r) => `<tr><td>${esc(r.date)}</td><td>${CHARACTERS.find((c) => c.id === r.character)?.name}</td><td>${r.mode === "standard" ? "标准" : "无尽"}</td><td>${time(r.time)}</td><td>${r.kills}</td><td>${r.level}</td><td>${r.victory ? "通关" : "落幕"}${r.map && Object.hasOwn(MAPS, r.map) ? " · " + MAPS[r.map].name + " " + (r.mode === "standard" ? stars(Number(r.stars) || 0) : "") + " +" + Number(r.dust || 0) + "星尘" : ""}</td></tr>`).join("")}</tbody></table>${profile.records.length ? "" : '<div class="empty">星图还是空白。第一场远征，正等着你。</div>'}</div></main>`,
+    `<main class="page"><div class="page-heading"><div><div class="eyebrow">属于你的星图</div><h2>远征记录</h2></div>${button("back", "← 返回")}</div><div class="achievement">${profile.unlocks.length ? profile.unlocks.map((x) => `<span>✦ ${esc(x)}</span>`).join("") : "完成首领战、通关标准模式或生存一小时，可解锁纪念徽章。"}</div><div class="record-table"><table><thead><tr><th>日期</th><th>行路人</th><th>模式</th><th>生存</th><th>击败</th><th>等级</th><th>结局</th></tr></thead><tbody>${profile.records.map((r) => `<tr><td>${esc(r.date)}</td><td>${CHARACTERS.find((c) => c.id === r.character)?.name}</td><td>${r.mode === "standard" ? "标准" : "无尽"}</td><td>${time(r.time)}</td><td>${r.kills}</td><td>${r.level}</td><td>${r.victory ? "通关" : "落幕"}${r.map && Object.hasOwn(MAPS, r.map) ? " · " + mapDefinition(r.map).name + " " + (r.mode === "standard" ? stars(Number(r.stars) || 0) : "") + " +" + Number(r.dust || 0) + "星尘" : ""}</td></tr>`).join("")}</tbody></table>${profile.records.length ? "" : '<div class="empty">星图还是空白。第一场远征，正等着你。</div>'}</div></main>`,
   );
 }
 function settingsPage() {
   screen = "settings";
   scene.paused = true;
   shell(
-    `<main class="page narrow"><div class="page-heading"><div><div class="eyebrow">调整你的旅途</div><h2>游戏设置</h2></div>${button("back", "← 返回")}</div><div class="settings-panel"><label class="check"><input id="musicEnabled" type="checkbox" ${settings.musicEnabled !== false ? "checked" : ""}>战斗音乐开关 · 按地图歌单循环</label><label>背景音乐 <output id="music-value">${Math.round(settings.music * 100)}%</output><input id="music" type="range" min="0" max="1" step=".01" value="${settings.music}"></label><label>音效音量 <output id="sfx-value">${Math.round(settings.sfx * 100)}%</output><input id="sfx" type="range" min="0" max="1" step=".01" value="${settings.sfx}"></label><label>显示触屏控制<select id="touch-controls"><option value="auto" ${settings.touchControls === "auto" || !settings.touchControls ? "selected" : ""}>自动 · 按输入能力</option><option value="on" ${settings.touchControls === "on" ? "selected" : ""}>始终显示</option><option value="off" ${settings.touchControls === "off" ? "selected" : ""}>关闭摇杆</option></select></label><label>画面效果<select id="quality"><option value="high" ${settings.quality === "high" ? "selected" : ""}>完整 · 植被与全部特效</option><option value="low" ${settings.quality === "low" ? "selected" : ""}>简约 · 降低装饰与特效预算</option></select></label><label class="check"><input id="shake" type="checkbox" ${settings.shake ? "checked" : ""}>命中屏幕震动</label><label class="check"><input id="showStats" type="checkbox" ${settings.showStats ? "checked" : ""}>显示性能统计（FPS、敌人、投射物、特效）</label><p>画面降级仅减少装饰与特效，不改变攻击判定。<br>失去焦点会自动暂停。进度与图片只保存在本浏览器。</p>${button("apply-settings", "保存设置", "primary")}</div></main>`,
+    `<main class="page narrow"><div class="page-heading"><div><div class="eyebrow">调整你的旅途</div><h2>游戏设置</h2></div>${button("back", "← 返回")}</div><div class="settings-panel"><label class="check"><input id="musicEnabled" type="checkbox" ${settings.musicEnabled !== false ? "checked" : ""}>战斗音乐开关 · 按地图歌单循环</label><label>背景音乐 <output id="music-value">${Math.round(settings.music * 100)}%</output><input id="music" type="range" min="0" max="1" step=".01" value="${settings.music}"></label><label>音效音量 <output id="sfx-value">${Math.round(settings.sfx * 100)}%</output><input id="sfx" type="range" min="0" max="1" step=".01" value="${settings.sfx}"></label><label>显示触屏控制<select id="touch-controls"><option value="auto" ${settings.touchControls === "auto" || !settings.touchControls ? "selected" : ""}>自动 · 按输入能力</option><option value="on" ${settings.touchControls === "on" ? "selected" : ""}>始终显示</option><option value="off" ${settings.touchControls === "off" ? "selected" : ""}>关闭摇杆</option></select></label>${FOREST_SAMPLE_READY ? `<label>桌面样板施法<select id="desktop-cast"><option value="instant" ${settings.desktopCast !== "indicator" ? "selected" : ""}>按下即施法</option><option value="indicator" ${settings.desktopCast === "indicator" ? "selected" : ""}>按住预瞄，松开施法，右键取消</option></select></label>` : ""}<label>画面效果<select id="quality"><option value="high" ${settings.quality === "high" ? "selected" : ""}>完整 · 植被与全部特效</option><option value="low" ${settings.quality === "low" ? "selected" : ""}>简约 · 降低装饰与特效预算</option></select></label><label class="check"><input id="shake" type="checkbox" ${settings.shake ? "checked" : ""}>命中屏幕震动</label><label class="check"><input id="showStats" type="checkbox" ${settings.showStats ? "checked" : ""}>显示性能统计（FPS、敌人、投射物、特效）</label><p>画面降级仅减少装饰与特效，不改变攻击判定。<br>失去焦点会自动暂停。进度与图片只保存在本浏览器。</p>${button("apply-settings", "保存设置", "primary")}</div></main>`,
   );
 }
 function assetManager() {
@@ -685,6 +747,15 @@ function collectionPage(owned = false) {
   const state = world?.s || createRun("standard");
   ensureDeck(state);
   if (world) void saveCurrent(false);
+  if (owned && forestGrowth(state)) {
+    const cards = Object.entries(state.player.upgrades).flatMap(([id, layers]) => {
+      const c = FOREST_CARDS.get(id);
+      return c && layers ? [`<article class="codex-card"><h3>${esc(c.name)} × ${layers}</h3><p>${esc(c.desc)}</p></article>`] : [];
+    });
+    const weapons = activeUniversalWeapons(state).map((w) => `<article class="codex-card">${forestWeaponIcon(w.id)}<h3>${FOREST_WEAPONS[w.id].name} · ${w.tier}阶</h3></article>`);
+    shell(`<main class="page"><div class="page-heading"><h2>当前构筑 · 星光森林</h2>${button("back", "← 返回")}</div><div class="upgrade-grid">${[...weapons, ...cards].join("") || '<p>本局尚无额外卡牌。</p>'}</div></main>`);
+    return;
+  }
   shell(
     `<main class="page"><div class="page-heading"><h2>${owned ? "当前构筑" : "远征图鉴"}</h2>${button("back", "← 返回")}</div>${owned ? "" : `<div class="tabs">${button("codex-cards", "卡牌图鉴")}${button("codex-skills", "技能图鉴")}${button("codex-enemies", "怪物图鉴")}${button("codex-maps", "地图图鉴")}</div>`}${owned || codexTab === "cards" ? cardBrowser(state, owned, img) : codexTab === "skills" ? skillBrowser(state, img) : codexTab === "maps" ? mapBrowser() : enemyBrowser(img)}</main>`,
   );
@@ -710,6 +781,14 @@ async function action(id: string) {
   unlockAudio();
   if (busy) return;
   audio.effect("ui");
+  if (id === "save-backups") {
+    if (world) { notify("请先保存并返回营地，再备份或恢复本项目的进度。"); return; }
+    screen = "save-backups";
+    scene.paused = true;
+    shell(saveBackupPage());
+    bindSaveBackupPage(app.querySelector<HTMLElement>("#save-backup-panel")!, () => location.reload());
+    return;
+  }
   const previewTalent = /^(inspect|track|jump)-/.test(id);
   if (
     id === "tree" ||
@@ -750,13 +829,23 @@ async function action(id: string) {
     }
     return;
   }
+  if (id === "forest-defer" || id === "forest-negate") {
+    if (world && screen === "upgrade" && forestGrowth(world.s) &&
+      (id === "forest-defer" ? deferForestDraw(world.s) : cancelForestNegative(world.s))) {
+      showRunState();
+      await saveCurrent(false);
+    }
+    return;
+  }
   if (id.startsWith("single-")) {
-    if (world && screen === "upgrade" && redraw(world.s, Number(id.slice(7))))
+    const i = Number(id.slice(7));
+    if (world && screen === "upgrade" &&
+        (forestGrowth(world.s) ? redrawForest(world.s, i) : redraw(world.s, i)))
       upgrade();
     else notify("没有其他可替换的候选。");
     return;
   }
-  if (id === "shop" || /^(batch|tab|forge|swap|buy|fuse)-/.test(id)) {
+  if (id === "shop" || /^(batch|tab|forge|swap|buy|fuse)-/.test(id) || id.startsWith("forest-equip-")) {
     if (
       !world?.s.journey ||
       world.s.phase !== "playing" ||
@@ -768,7 +857,9 @@ async function action(id: string) {
     const y = document.querySelector(".market")?.scrollTop || 0;
     if (op === "tab") shopTab = key as Tab;
     const changed =
-      op === "batch"
+      id.startsWith("forest-equip-")
+        ? setUniversalActive(s, id.slice("forest-equip-".length) as UniversalWeaponId, true)
+      : op === "batch"
         ? bulkForge(s) > 0
         : op === "buy"
           ? buy(s, key as WeaponId)
@@ -787,7 +878,7 @@ async function action(id: string) {
     manualPaused = true;
     audio.update(0, "paused");
     document.querySelector(".overlay")?.remove();
-    modal(shop(s, shopTab), "wide market");
+    modal(forestGrowth(s) ? forestShop(s, shopTab) : shop(s, shopTab), "wide market");
     if (op !== "tab") document.querySelector(".market")?.scrollTo(0, y);
     if (changed) {
       const next = document.querySelector<HTMLButtonElement>(
@@ -808,7 +899,7 @@ async function action(id: string) {
       scene.paused = true;
       if (!(await saveCurrent(false))) {
         world.s = previous;
-        saved = previous;
+        rememberSaved(previous);
         world.bulletPool = [];
         world.effects = [];
         world.sounds.clear();
@@ -841,7 +932,7 @@ async function action(id: string) {
     return;
   }
   if (id.startsWith("map-")) {
-    if (MAPS[id.slice(4) as MapId]) mapId = id.slice(4) as MapId;
+    if (Object.hasOwn(MAPS, id.slice(4))) mapId = id.slice(4) as ReleasedMapId;
     primary = (document.querySelector("#primary-skill") as HTMLSelectElement)
       .value as SkillId;
     secondary = (
@@ -855,9 +946,19 @@ async function action(id: string) {
     home();
     return;
   }
+  if (id.startsWith("forest-character:")) {
+    const next = id.slice("forest-character:".length);
+    if (FOREST_SAMPLE_READY && screen === "forest-select" && isForestSampleCharacter(next)) {
+      forestRole = next;
+      forestSelection();
+    }
+    return;
+  }
   if (id.startsWith("character-")) {
-    character = id.slice(10);
-    primary = CHARACTERS.find((c) => c.id === character)!.skill;
+    const next = CHARACTERS.find((c) => c.id === id.slice(10) && legacySelectableCharacter(c.id));
+    if (!next) return;
+    character = next.id;
+    primary = next.skill;
     selection();
     return;
   }
@@ -894,6 +995,27 @@ async function action(id: string) {
     case "select":
       selection();
       break;
+    case "forest-select":
+      forestSelection();
+      break;
+    case "forest-launch":
+      if (!FOREST_SAMPLE_READY || screen !== "forest-select") return;
+      start(begin(createRun("standard", forestRole, Date.now() >>> 0, undefined, "ward", "forest", FOREST_SAMPLE_RULESET), profile));
+      await saveCurrent(false);
+      break;
+    case "forest-continue":
+      if (FOREST_SAMPLE_READY && canContinue(forestSaved)) start(structuredClone(forestSaved!));
+      break;
+    case "forest-backup": {
+      if (!FOREST_SAMPLE_READY) return;
+      const backup = await loadRun(true, FOREST_SAMPLE_RULESET);
+      if (!backup || !canContinue(backup)) throw new Error("没有可续玩的样板备份。");
+      rememberSaved(backup);
+      clearSaveError(backup);
+      start(backup);
+      notify("已恢复样板备份。");
+      break;
+    }
     case "launch": {
       if (!available(profile, mapId, mode)) return;
       primary = (document.querySelector("#primary-skill") as HTMLSelectElement)
@@ -966,7 +1088,8 @@ async function action(id: string) {
       back();
       break;
     case "retry":
-      selection();
+      if (world?.s.ruleset === FOREST_SAMPLE_RULESET) forestSelection();
+      else selection();
       break;
     case "endless":
       if (world!.s.journey && rating(world!.s) !== 3) return;
@@ -986,6 +1109,7 @@ async function action(id: string) {
       break;
     case "apply-settings":
       settings = {
+        desktopCast: document.querySelector<HTMLSelectElement>("#desktop-cast")?.value === "indicator" ? "indicator" : "instant",
         touchControls: (
           document.getElementById("touch-controls") as HTMLSelectElement
         ).value as Settings["touchControls"],
@@ -1125,6 +1249,7 @@ window.addEventListener("keydown", (e) => {
   }
 });
 function loseFocus() {
+  scene.clearQueuedInput();
   focusBlocked = true;
   audio?.update(0, "paused");
   if (
@@ -1176,6 +1301,18 @@ async function boot() {
       }
     } catch (e) {
       saveError = (e as Error).message;
+    }
+    if (FOREST_SAMPLE_READY) {
+      try {
+        forestSaved = await loadRun(false, FOREST_SAMPLE_RULESET);
+        if (forestSaved?.recordId && ["dead", "victory"].includes(forestSaved.phase)) {
+          const result = await finishRun(forestSaved, recordEntry(forestSaved));
+          forestSaved = result.run;
+          profile = result.profile;
+        }
+      } catch (e) {
+        forestSaveError = (e as Error).message;
+      }
     }
     home();
     const message = [

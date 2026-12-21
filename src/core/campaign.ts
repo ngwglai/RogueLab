@@ -1,7 +1,8 @@
 import type { Profile, Run } from "./types";
-import { MAPS, type MapId } from "../data/maps";
+import { MAPS, type MapId, type ReleasedMapId } from "../data/maps";
+import { CASTLE_MAP_ID } from "../data/castleMap";
 
-export const route = Object.keys(MAPS) as MapId[];
+export const route = Object.keys(MAPS) as ReleasedMapId[];
 // Lanes can grow independently. Learning and rendering use the same paths.
 export const paths = {
   远征: {
@@ -17,7 +18,7 @@ export const paths = {
   守护: {
     trunk: ["renew", "body"],
     left: ["shield", "aegis", "breath", "rescue"],
-    right: ["affinity", "ritual", "oracle", "sacrifice"],
+    right: ["arsenalSlots"],
   },
 } as const satisfies Record<
   string,
@@ -55,19 +56,19 @@ export const talents = {
   crit: ["星瞳", 5, "基础暴击率 +1 个百分点"],
   omen: ["星兆", 1, "开局额外获得一次效果抽选"],
   haste: ["流光", 1, "技能急速 +6%"],
-  affinity: ["共鸣", 5, "契约配对权重倍率 +0.3"],
-  ritual: ["引星", 3, "每次合成获得 40 金"],
-  sacrifice: ["化险", 1, "合成时恢复 30% 生命并获得 20 护盾"],
-  oracle: ["启示", 1, "每次合成契约，额外获得一次正面选卡"],
+  arsenalSlots: ["随身武库", 1, "初始通用武器容量 +1，下一局生效"],
   renew: ["复苏", 5, "每秒回复 +0.08"],
   shield: ["月幕", 3, "换波时补充 4 点护盾，最多补到 40"],
   rescue: ["余烬", 1, "开局多一枚星火，复活仍计死亡"],
   aegis: ["晨盾", 1, "开局获得 24 点护盾"],
 } as const;
 export type Talent = keyof typeof talents;
-export type Ranks = Partial<Record<Talent, number>>;
+// Existing live legacy runs retain their frozen rank snapshot; retired nodes are not trainable.
+const retiredTalents={affinity:5,ritual:3,sacrifice:1,oracle:1} as const;
+type LegacyTalent=keyof typeof retiredTalents;
+export type Ranks = Partial<Record<Talent|LegacyTalent, number>>;
 export type Progress = {
-  treeVersion?: 2;
+  treeVersion?: 1 | 2 | 3;
   dust: number;
   spent: number;
   ranks: Ranks;
@@ -75,14 +76,14 @@ export type Progress = {
   claimed: string[];
 };
 export const blank = (): Progress => ({
-  treeVersion: 2,
+  treeVersion: 3,
   dust: 0,
   spent: 0,
   ranks: {},
   stars: {},
   claimed: [],
 });
-export const level = (r: Ranks, k: Talent) => r[k] || 0;
+export const level = (r: Ranks, k: Talent|LegacyTalent) => r[k] || 0;
 export const cost = (k: Talent, r: Ranks) =>
   talents[k][1] === 1 ? 180 : 30 + 15 * level(r, k);
 export function prerequisite(k: Talent) {
@@ -96,9 +97,9 @@ export function prerequisite(k: Talent) {
 }
 // Refund incompatible paths without touching a run's frozen ranks.
 export function migrateTree(p: Progress) {
-  if (p.treeVersion !== 2) {
+  if (p.treeVersion !== 3) {
     refund(p);
-    p.treeVersion = 2;
+    p.treeVersion = 3;
   }
 }
 export function train(p: Progress, k: Talent) {
@@ -125,14 +126,16 @@ export const validRanks = (r: Ranks) =>
   !Array.isArray(r) &&
   Object.entries(r).every(
     ([k, v]) =>
-      Object.hasOwn(talents, k) && natural(v) && v <= talents[k as Talent][1],
+      natural(v) && ((Object.hasOwn(talents,k)&&v<=talents[k as Talent][1]) || (Object.hasOwn(retiredTalents,k)&&v<=retiredTalents[k as LegacyTalent])),
   );
 export function validProgress(p: Progress) {
   return (
     !!p &&
     natural(p.dust) &&
     natural(p.spent) &&
+    (p.treeVersion === undefined || p.treeVersion === 1 || p.treeVersion === 2 || p.treeVersion === 3) &&
     validRanks(p.ranks) &&
+    (p.treeVersion !== 3 || Object.keys(p.ranks).every(key=>Object.hasOwn(talents,key))) &&
     !!p.stars &&
     typeof p.stars === "object" &&
     !Array.isArray(p.stars) &&
@@ -144,8 +147,10 @@ export function validProgress(p: Progress) {
   );
 }
 export function available(p: Profile, map: MapId, mode: Run["mode"]) {
-  const stars = p.progress?.stars || {},
-    i = route.indexOf(map);
+  const stars = p.progress?.stars || {};
+  if (map === CASTLE_MAP_ID) return mode === "standard"
+    ? !!stars.garden : stars.castle === 3;
+  const i = route.indexOf(map);
   return mode === "endless"
     ? stars[map] === 3
     : i === 0 || !!stars[route[i - 1]];
@@ -157,7 +162,7 @@ export function rating(s: Run) {
 }
 export function payout(s: Run, p: Progress) {
   const map = s.environment!.mapId,
-    tier = route.indexOf(map),
+    tier = map === CASTLE_MAP_ID ? 3 : route.indexOf(map),
     rank = rating(s);
   const bonus = 90 * Math.max(0, rank - (p.stars[map] || 0));
   const a = s.journey!;
@@ -181,5 +186,6 @@ export function settle(s: Run, p: Progress, id: string) {
   return reward;
 }
 export function stage(s: Run) {
-  return s.journey ? route.indexOf(s.environment!.mapId) : 0;
+  const map = s.environment?.mapId;
+  return !s.journey || !map ? 0 : map === CASTLE_MAP_ID ? 3 : route.indexOf(map);
 }

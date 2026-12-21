@@ -7,8 +7,12 @@ import { GROWTH_RULES } from "../data/growth";
 import { CORE_PARAMS as P } from "../data/cards/cores";
 import { buildState } from "./buildState";
 export interface DamageContext {
+  damageType?: import("./forestCombatState").ForestDamageType;
+  attackId?: number;
   kind?: "hit" | "burn" | "proc";
   credit?: string;
+  /** Hit attribution is independent of the damage type and player cast event. */
+  skillSlot?: 0 | 1 | 2;
 }
 export function criticalMultiplier(
   s: Run,

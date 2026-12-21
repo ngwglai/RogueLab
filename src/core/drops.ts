@@ -68,19 +68,24 @@ export function rollDrops(
       d.dropsInWindow[kind]++;
     }
 }
-export function collectDrops(s: Run, dt: number) {
+export interface DropPickupFrame {
+  radius: number;
+  landing?: boolean;
+}
+export function collectDrops(s: Run, dt: number, frame?: DropPickupFrame) {
   if (!s.rewardDrops?.length) return;
   const d = ensureDeck(s),
     p = s.player;
   for (const drop of s.rewardDrops || []) {
     const dist = distance(drop, p);
-    if (dist < p.magnet) {
+    const radius=frame?.radius ?? p.magnet;
+    if (dist < radius && !frame?.landing) {
       const dir = unit(p.x - drop.x, p.y - drop.y),
         step = Math.min(dist, 460 * dt);
       drop.x += dir.x * step;
       drop.y += dir.y * step;
     }
-    if (distance(drop, p) < 22) {
+    if (distance(drop, p) < 22 || (frame?.landing && dist < radius)) {
       d.pending[drop.kind] += drop.count;
       d.earned[drop.kind] += drop.count;
       drop.count = 0;

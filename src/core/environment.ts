@@ -5,14 +5,22 @@ import {
   type BuffKind,
   type MagicField,
 } from "./environmentTypes";
-import { ENV_RULES, MAPS, type MapId } from "../data/maps";
+import { ENV_RULES, mapDefinition, type MapId } from "../data/maps";
+import { hasCastleBells } from "./castleBells";
+import { CASTLE_MAP_ID } from "../data/castleMap";
+import { advanceCastleBells, initialCastleClock } from "./castleBells";
+import type { Enemy } from "./types";
 import { MIMIC_RULES } from "../data/mimics";
 import { LIMITS } from "../data/content";
 import { clamp, distance, random } from "./math";
+import { forestStatusDuration } from "./forestStatusCards";
+import { ignoresForestDebuffs, isTemporaryDebuff } from "./forestCombatState";
 export function environment(s: Run) {
   return (s.environment ??= emptyEnvironment());
 }
-export function addBuff(s: Run, kind: BuffKind, life = ENV_RULES.buffTime) {
+export function addBuff(s: Run, kind: BuffKind, life = ENV_RULES.buffTime, origin?: "enemy") {
+  if (isTemporaryDebuff(kind) && ignoresForestDebuffs(s)) return;
+  if(origin==="enemy")life=forestStatusDuration(s,kind,life);
   const env = environment(s),
     old = env.buffs.find((x) => x.kind === kind);
   if (old) old.life = Math.max(old.life, life);
@@ -23,6 +31,7 @@ export function temporary(
   key: "speed" | "damage" | "interval" | "cooldown",
 ) {
   const has = (k: BuffKind) =>
+    !(isTemporaryDebuff(k) && ignoresForestDebuffs(s)) &&
     environment(s).buffs.some((b) => b.kind === k && b.life > 0);
   return key === "speed"
     ? (has("speed") ? 1.25 : 1) * (has("slow") ? 0.75 : 1)
@@ -36,6 +45,10 @@ export function temporary(
 }
 export function initializeMap(s: Run, map: MapId) {
   s.environment = emptyEnvironment(map);
+  if (hasCastleBells(s)) {
+    s.environment.castleBell = initialCastleClock();
+    return;
+  }
   if (map !== "cavern") return;
   for (let i = 0; i < ENV_RULES.crystals; i++) {
     const x = 400 + (i % 6) * 530 + (random(s) - 0.5) * 70,
@@ -155,11 +168,14 @@ export function addField(
     tick: 0,
   });
 }
-export function tickEnvironment(c: Combat, dt: number) {
+export function tickEnvironment(
+  c: Combat, dt: number, castleSpawn?: (c: Combat, kind: "ghost", p: Vec) => Enemy | undefined,
+) {
   const s = c.s,
     env = environment(s),
     p = s.player,
-    def = MAPS[env.mapId];
+    def = mapDefinition(env.mapId);
+  if (env.mapId === CASTLE_MAP_ID) advanceCastleBells(c, dt, castleSpawn);
   for (const b of env.buffs) b.life -= dt;
   env.buffs = env.buffs.filter((b) => b.life > 0);
   if (!env.hint && s.time > 1) {
@@ -225,7 +241,7 @@ export function tickEnvironment(c: Combat, dt: number) {
           p.shield = Math.max(p.shield, Math.min(45, p.shield + 8));
         else {
           addBuff(s, "slow", 1.2);
-          c.hurt(4);
+          c.hurt(4,"ambient");
         }
       }
     }

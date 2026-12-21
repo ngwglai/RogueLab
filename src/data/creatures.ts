@@ -1,4 +1,17 @@
 export const NEW_ENEMIES = {
+ eina:{name:"幽灵画师·绘奈",hp:6200,speed:58,damage:24,r:35,xp:370,color:0xb0a5df,boss:true},
+ mia:{name:"镜中少女·米娅",hp:7400,speed:66,damage:27,r:32,xp:420,color:0xa3b4e8,boss:true},
+ selena:{name:"永夜女王·塞蕾娜",hp:8800,speed:55,damage:30,r:37,xp:510,color:0xada3e7,boss:true},
+ shion:{name:"幽冥乐师·希音",hp:6800,speed:52,damage:26,r:36,xp:390,color:0x8681b5,boss:true},
+ nicole:{name:"发条兔少女·妮可",hp:5560,speed:111,damage:23,r:36,xp:365,color:0xe7cab8,boss:true},
+ aili:{name:"人偶师·爱莉",hp:6260,speed:58,damage:25,r:37,xp:390,color:0xc484a5,boss:true},
+ mimi:{name:"糖果魔女·蜜蜜",hp:4600,speed:56,damage:21,r:38,xp:310,color:0xf4a5d9,boss:true},
+ pudding:{name:"贪食公主·布丁",hp:5260,speed:80,damage:22,r:42,xp:340,color:0xf2c369,boss:true},
+  narlie:{name:"双生镜灵·奈莉茜",hp:3040,speed:98,damage:20,r:31,xp:335,color:0x90c5ff,boss:true},
+  noya:{name:"双生镜灵·诺娅",hp:2820,speed:62,damage:19,r:29,xp:335,color:0xf2bde3,boss:true},
+  alice: {name:"晶铠骑士·艾莉丝",hp:4200,speed:76,damage:22,r:34,xp:310,color:0x97d8ff,boss:true},
+  wolfKing: { name: "狼群之王", hp: 3400, speed: 82, damage: 22, r: 46, xp: 260, color: 0xbddced, boss: true },
+  flora: { name: "森之精灵·芙萝拉", hp: 5700, speed: 55, damage: 22, r: 49, xp: 360, color: 0xc5e992, boss: true },
   fairy: {
     name: "治愈妖精",
     hp: 65,
@@ -131,6 +144,14 @@ export const NEW_ENEMIES = {
   },
 };
 export const NEW_BEHAVIORS = {
+  mia:"武装复制、折射、虚实交换",selena:"十二星宫、月蚀审判、终曲",
+ eina:"颜料混合、画框与封画",shion:"乐章、乐器、谱线及独奏",
+  nicole:"可踢礼盒、跳跃布雷、发条与过载",aili:"提线、寄宿、工坊与谢幕",
+  mimi:"追糖、反转和盛宴",pudding:"吸食与五档饱食度",
+  narlie:"突进、枪扫、跃击与姐妹共鸣",noya:"晶弹、束缚和支援奈莉茜",
+  alice:"盾牌耐久独立，破盾换双手剑。",
+  wolfKing: '护卫狼与双冲锋',
+  flora: '植物培育与吸收',
   fairy:
     "每4秒治疗半径190内最多4个受伤盟友，各回复其最大生命7%；优先击杀可切断回复。",
   protector:

@@ -1,3 +1,4 @@
+import { syncForestGrowth } from "./forestGrowth";
 import { SKILLS } from "../data/skills";
 import { level } from "./campaign";
 import { GROWTH_RULES } from "../data/growth";
@@ -64,6 +65,7 @@ export function soft(value: number, knee: number) {
     : knee + knee * Math.log1p((value - knee) / knee);
 }
 export function recalculate(s: Run) {
+  if (syncForestGrowth(s)) return;
   const d = ensureDeck(s),
     f = fate(s),
     p = s.player,

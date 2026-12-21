@@ -227,7 +227,7 @@ function boss(c: Combat, e: Enemy, dt: number) {
     if (second) ring(c, e, 16, e.phase * 0.25);
   }
 }
-export function advancedAI(c: Combat, e: Enemy, dt: number) {
+export function advancedAI(c: Combat, e: Enemy, dt: number, moveScale = 1) {
   if (!Object.hasOwn(NEW_ENEMIES, e.kind)) return false;
   const s = c.s,
     p = s.player,
@@ -416,8 +416,8 @@ export function advancedAI(c: Combat, e: Enemy, dt: number) {
   if (vx || vy)
     move(
       e,
-      dir.x * e.speed * (e.slow > 0 ? 0.48 : 1) * boost * dt,
-      dir.y * e.speed * (e.slow > 0 ? 0.48 : 1) * boost * dt,
+      dir.x * e.speed * (e.slow > 0 ? 0.48 : 1) * boost * dt * moveScale,
+      dir.y * e.speed * (e.slow > 0 ? 0.48 : 1) * boost * dt * moveScale,
       e.r,
       s.rocks,
     );

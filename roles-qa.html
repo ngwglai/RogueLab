@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RogueLab · 莓露与绯夜独立验收</title>
+  <style>
+    :root{color-scheme:dark;font-family:system-ui;background:#171b2b;color:#e7edff}
+    main{max-width:920px;margin:1rem auto}nav,#skills,#choices{display:flex;gap:.55rem;flex-wrap:wrap;margin:.65rem 0}
+    button,select{padding:.5rem;border:1px solid #889aaf;border-radius:8px;background:#303951;color:#f7fbff}
+    button[aria-pressed=true]{border-color:#dce7aa;background:#414833}
+    #startup{border:1px solid #7087bd;border-radius:12px;padding:.65rem;margin:.6rem 0}#startup progress{width:min(80%,24rem)}
+    #status{display:block;min-height:1.6rem}#field{position:relative}
+    #game{width:100%;height:min(57vh,500px);overflow:hidden;border:1px solid #7087bd;border-radius:14px;touch-action:none}
+    #skills button{display:flex;align-items:center;gap:.3rem;touch-action:none}#skills img{width:28px;height:28px}
+    #skills [data-cooldown]{min-width:2em;text-align:right;color:#dce7aa}
+    #joy{display:none;position:absolute;bottom:1rem;left:1rem;width:80px;height:80px;border-radius:50%;touch-action:none;background:#252b54aa;color:#fff}
+    #joy i{display:block;width:32px;height:32px;border-radius:50%;background:#9fb2dd;transform:translate(var(--stick-x,0px),var(--stick-y,0px))}
+    .touch-controls:not(.touch-input-inactive) #joy{display:grid;place-items:center}
+    button.pressed{outline:2px solid #ebc4ff}
+  </style>
+</head>
+<body><main>
+  <h1>新森林职业 · 独立验收</h1>
+  <section id="startup" aria-label="启动资源加载"><div><p role="status">正在初始化森林资源…</p><progress aria-label="资源就绪进度"></progress><output></output><button hidden>重新加载</button></div></section>
+  <p>先选明确的验收角色，再从第1波自然开始。使用 WASD、空格和 Q/E/R，也可点击技能；触屏可拖拽瞄准。两个角色互不读写，更不计正式成绩。</p>
+  <nav aria-label="验收角色">
+    <button id="meilu-role" aria-pressed="false" disabled>选莓露 QA</button>
+    <button id="feiye-role" aria-pressed="false" disabled>选绯夜 QA</button>
+  </nav>
+  <nav aria-label="验收控制">
+    <button id="new" disabled>新建本角色 QA</button>
+    <button id="pause" disabled>暂停 / 继续</button>
+    <button id="save" disabled>保存本角色 QA</button>
+    <button id="load" disabled>继续本角色 QA</button>
+    <button id="backup" disabled>读取本角色 QA 备份</button>
+    <label>施法 <select id="cast" aria-label="施法模式"><option value="instant">按下即施法</option><option value="indicator">预瞄松手施法</option></select></label>
+  </nav>
+  <div id="skills" aria-label="角色技能"></div><small data-clear-aim></small>
+  <output id="status" aria-live="polite">等待读取资源</output>
+  <div id="choices" aria-label="当前卡牌"></div><section id="field"><div id="game"></div><button id="joy" data-joystick aria-label="移动摇杆"><i></i></button></section>
+</main><script type="module" src="./src/rolesQaMain.ts"></script></body>
+</html>
