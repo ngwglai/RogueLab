@@ -269,10 +269,9 @@ test.describe("触屏战斗", () => {
     test(`定点瞄准、技能触发及读档后摇杆复位（${primary}/${secondary}）`, async ({
       page,
     }) => {
-      await resume(
-        page,
-        createRun("endless", "ranger", 1707, primary, secondary),
-      );
+      const run = createRun("endless", "ranger", 1707, primary, secondary);
+      run.player.level = 100; // Keep level-up choices out of the touch sequence.
+      await resume(page, run);
       await page.touchscreen.tap(500, 190);
       await expect(page.locator("[data-clear-aim]")).toContainText("定点");
       for (const i of [0, 1, 2]) {
@@ -383,15 +382,19 @@ test.describe("移动端完整菜单流程", () => {
         return a;
       };
     });
-    await resume(page);
+    const run = createRun("endless", "ranger", 1707);
+    run.player.level = 100; // Avoid unrelated upgrades while waiting for audio.
+    await resume(page, run);
     await expect
       .poll(() =>
         page.evaluate(() => (window as any).battleAudio?.currentTime || 0),
       )
       .toBeGreaterThan(0.1);
     const count = await page.evaluate(() => (window as any).audioCount);
-    await page.locator('[data-skill-slot="0"]').tap();
-    await page.locator('[data-skill-slot="1"]').tap();
+    for (const i of [0, 1]) {
+      await page.locator(`[data-skill-slot="${i}"]`).tap();
+      await expect(page.locator(`#cd-${i}`)).not.toBeEmpty();
+    }
     expect(await page.evaluate(() => (window as any).audioCount)).toBe(count);
     await pointer(page, "[data-joystick]", "pointerdown", 1, 35, 0);
     await page.evaluate(() => window.dispatchEvent(new Event("blur")));

@@ -39,7 +39,11 @@ async function continueAtControlledClock(page: Page, touch: boolean) {
   await expect(target).toBeVisible();
   // Freeze fixture reception, not simulation steps. runFor still executes the
   // actual Phaser frame loop at the specified simulated duration on slow CI.
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 7500));
+  // Pin Date.now across the driver round trip, including after reload.
+  const anchor = Date.now();
+  await page.clock.setFixedTime(anchor);
+  await page.clock.pauseAt(anchor);
+  await page.clock.setSystemTime(anchor);
   await physicalClick(page, target, touch);
 }
 async function load(page: Page, s: Run, controlledTouch?: boolean) {
