@@ -1,3 +1,4 @@
+import type { CastleClockState } from "./castleBells";
 import type { Vec, WeaponId } from "./types";
 import type { MapId } from "../data/maps";
 export type BuffKind =
@@ -31,6 +32,7 @@ export interface MagicField extends Vec {
   tick: number;
 }
 export interface EnvironmentState {
+  castleBell?: CastleClockState;
   targets: Partial<Record<WeaponId, number>>;
   schema: 1;
   mapId: MapId;

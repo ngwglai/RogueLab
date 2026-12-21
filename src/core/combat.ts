@@ -1,4 +1,19 @@
+import { gardenHostedDamage,gardenWorldDamage,onGardenDamageApplied } from "./gardenWorld";
+import { castleSeriesState, castleBorrowedGarden, cavern25ForestOwner, gardenBorrowedCavern } from "./cavern25Context";
+import { lateCastleProjectile } from "./castleLateWorld";
+import { castleWorldDamage,onCastlePropDamage,usesCastleBossWorld } from "./castleBossWorld";
+import { queenDamage } from "./cavernQueen";
+import { cavernTwinDamage } from "./cavernTwins";
+import { applyCavernWallHit, cavernWorldDamage, hasCavernBossContext, usesCavernWorld } from "./cavernWorld";
+import { tryForestReflect } from "./forestMirrorCard";
+import { rewardForestDodge } from "./forestMobilityCards";
 import { awakenMimic } from "./mimics";
+import { forestCharacter } from "../data/characters";
+import { maybeFeiyeAdvance } from "./forestFeiye";
+import { feiyeExtraQ } from "./forestFeiyeState";
+import { meiluRetaliate, meiluConvert } from "./forestMeilu";
+import { meiluReduction, meiluState } from "./forestMeiluState";
+import { moveForestPlayer, FOREST_POINTS_LIMIT, forestEnemyDamageFactor, forestRewind, recordForestPoint } from "./forestGeometry";
 import { evolved, GROWTH_RULES } from "../data/growth";
 import { damageBreakdown, type DamageContext } from "./damage";
 import { afterHit, fireChain } from "./mechanics";
@@ -11,7 +26,8 @@ import { skillStats } from "../data/skills";
 import { weaponStats } from "../data/weapons";
 import { modifier, soft } from "./fate";
 import type { Run, Enemy, Bullet, Vec, Effect } from "./types";
-import { LIMITS, SKILLS, WEAPONS } from "../data/content";
+import type { ChapterFeedbackCue } from "./chapterFeedbackCues";
+import { ENEMIES, LIMITS, SKILLS, WEAPONS } from "../data/content";
 import {
   closest,
   distance,
@@ -22,18 +38,72 @@ import {
   move,
 } from "./math";
 import { damageMultiplier } from "./progression";
+import type { ForestSkillSlot } from "../data/forestSkills";
+import {
+  forestCombat,
+  forestProjectile,
+  markForestKill,
+  syncForestGuard,
+  type ForestBullet,
+  type ForestDamageType,
+} from "./forestCombatState";
+import {
+  baselineForestNumbers,
+  forestDefense,
+  type ForestGrowthHooks,
+} from "./forestCombatGrowth";
+import {
+  castForest,
+  forestCardExtras,
+  forestDamagePreview,
+  forestRepulse,
+  pruneForestArrows,
+  stepForestAttack,
+  stepForestProjectile,
+} from "./forestCombatActions";
 export class Combat {
   effects: Effect[] = [];
   bulletPool: Bullet[] = [];
   grid = new SpatialHash<Enemy>();
   shake = 0;
   poseEvents = { cast: 0, hurt: 0, dash: 0 };
+  /** Rendering cue only: never drives hit timing or adds a save field. */
+  lunaRelease?: { at: number; angle: number; priority: number };
+  meiluCue?: {at:number;kind:"ring"|"bloom"|"ward";priority:number};
+  meiluHealFxUntil=0;
+  feiyeCue?: { at:number;kind:"throw"|"cast";angle?:number };
   lastSound = "";
   sounds = new Set<string>();
+  chapterFeedback?: Set<ChapterFeedbackCue>;
   sound(kind: string) {
     if (this.sounds.size < 24) this.sounds.add(kind);
   }
-  constructor(public s: Run) {}
+  constructor(
+    public s: Run,
+    public readonly forestGrowth?: ForestGrowthHooks,
+  ) {}
+  forestNumbers() {
+    return this.forestGrowth?.read(this.s) ?? baselineForestNumbers(this.s);
+  }
+  forestMovementMultiplier() {
+    const s = this.s,
+      fc = forestCombat(s);
+    if (!fc) return 1;
+    syncForestGuard(s);
+    return (
+      (this.forestNumbers().speed / Math.max(Number.EPSILON, s.player.speed)) *
+      (fc.gustUntil > s.time ? 1.25 : 1)
+    );
+  }
+  forestAttack(kind: ForestDamageType) {
+    const id = this.s.nextId++,
+      a = this.forestGrowth?.startAttack?.(this.s, { kind, attackId: id });
+    return {
+      id,
+      damageMultiplier: a?.damageMultiplier ?? 1,
+      duplicate: !!a?.duplicate,
+    };
+  }
   effect(p: Vec, kind: string, r = 30, text?: string) {
     if (this.effects.length < LIMITS.effects)
       this.effects.push({ ...p, kind, r, text, life: 0.45, maxLife: 0.45 });
@@ -51,29 +121,69 @@ export class Combat {
       awakenMimic(this, e);
     const p = this.s.player;
     const kind = context.kind || "hit",
-      state = buildState(this.s);
+      state = buildState(this.s),
+      fc = forestCombat(this.s);
+    const type = fc
+      ? context.damageType ||
+        (kind === "proc"
+          ? "card"
+          : Object.hasOwn(SKILLS, source)
+            ? "skill"
+            : "attack")
+      : undefined;
+    const n = type ? this.forestNumbers() : undefined;
+    const eligible = n
+      ? type === "attack"
+        ? crit
+        : type === "skill" && crit && n.canSkillCrit
+      : kind !== "proc" &&
+        (crit || (kind === "burn" && !!p.upgrades.ember_cycle));
     const charged =
-      kind === "hit" && crit && !!p.upgrades.blood_hunt && state.hunt;
+      eligible &&
+      (n
+        ? type === "attack" && kind === "hit" && !e.forestTarget && !e.behavior?.rewardless &&
+          !!this.forestGrowth?.forcedCrit?.(this.s, type, context.attackId)
+        : kind === "hit" && !!p.upgrades.blood_hunt && state.hunt);
     const critical =
-      kind !== "proc" &&
-      (crit || (kind === "burn" && !!p.upgrades.ember_cycle)) &&
-      (charged || random(this.s) < p.crit);
-    if (charged) state.hunt = false;
-    const value = damageBreakdown(
-      this.s,
-      e,
-      amount,
-      source,
-      critical,
-      origin,
-      context,
-      charged,
-    ).total;
+      eligible && (charged || random(this.s) < (n?.critChance ?? p.crit));
+    if (charged && !n) state.hunt = false;
+    const damage =
+      n && type
+        ? forestDamagePreview(
+            this,
+            e,
+            amount,
+            type,
+            n,
+            critical,
+            charged,
+            origin,
+            kind === "hit",
+          )
+        : damageBreakdown(
+            this.s,
+            e,
+            amount,
+            source,
+            critical,
+            origin,
+            context,
+            charged,
+          ).total;
+    const aliceShield=type && e.cavernBoss?.kind==="alice" ? e.cavernBoss.shield : undefined;
+    const miaShield=type && e.castleLate?.kind==="mia" ? e.castleLate : undefined;
+    const outerBefore=(aliceShield?.durability??0)+(miaShield?.shield??0);
+    const outcome = cavernTwinDamage(this,e,cavernWorldDamage(this,e,damage * forestEnemyDamageFactor(this.s, e),kind==="burn"?"dot":origin?"direct":"area",origin));
+    const value = castleWorldDamage(this.s,e,gardenHostedDamage(this.s,e,gardenWorldDamage(this.s,e,hasCavernBossContext(this.s,e.id)&&e.kind==="crystalQueen"?queenDamage(this.s,e,outcome):outcome)));
     const shield = e.behavior?.shield || 0,
       absorbed = Math.min(shield, value);
     if (e.behavior) e.behavior.shield -= absorbed;
     const actual = Math.min(e.hp, value - absorbed);
+    const acceptedContact=actual>0 || absorbed>0 ||
+      (aliceShield?.durability??0)+(miaShield?.shield??0)<outerBefore;
     e.hp -= value - absorbed;
+    if(e.gardenProp||e.gardenFood)onGardenDamageApplied(this.s,e,actual);
+    onCastlePropDamage(this,e,value-absorbed);
     if (e.hp <= 0)
       for (const x of this.s.enemies)
         if (x.behavior?.shieldOwner === e.id) x.behavior.shield = 0;
@@ -91,27 +201,113 @@ export class Combat {
         12,
         String(Math.round(value)),
       );
-    afterHit(this, e, source, critical, context);
+    if (type) {
+      if (charged && acceptedContact)
+        this.forestGrowth?.spendForcedCrit?.(this.s, context.attackId);
+      const killed = e.hp <= 0;
+      if (killed) markForestKill(e, type);
+      if (kind==="hit"&&type!=="card"&&acceptedContact&&
+          !e.forestTarget&&!e.castleProp&&!e.gardenProp&&!e.gardenFood)
+        this.forestGrowth?.onDirectContact?.(this.s,e);
+      if (actual > 0 && type !== "card" && !e.forestTarget) {
+        const out = this.forestGrowth?.onHit?.(this.s, {
+          kind: type,
+          attackId: context.attackId,
+          targetId: e.id,
+          actualDamage: actual,
+          critical,
+          killed,
+          direct: kind === "hit",
+          rewardBearing: !e.behavior?.rewardless,
+          raw: amount,
+          source,
+          ...(context.skillSlot === undefined ? {} : {skillSlot: context.skillSlot}),
+        });
+        if (out && (out.criticalWave > 0 || out.starfall > 0 || out.pull))
+          forestCardExtras(
+            this,
+            e,
+            context.attackId ?? this.s.nextId++,
+            out.criticalWave,
+            out.starfall,
+            out.pull,
+          );
+        if (!this.forestGrowth)
+          afterHit(this, e, source, type === "attack" && critical, context);
+        if (killed && !e.behavior?.rewardless) {
+          this.forestGrowth?.onKill?.(this.s, {
+            kind: type,
+            critical,
+            boss: !!ENEMIES[e.kind].boss,
+            elite: e.elite,
+          });
+          if (this.s.forestedCombat?.feiye) maybeFeiyeAdvance(this,e,type);
+        }
+      }
+    } else afterHit(this, e, source, critical, context);
   }
-  hurt(amount: number) {
+  hurt(amount: number, kind?: "ambient") {
     const p = this.s.player;
-    if (this.s.phase !== "playing" || p.invincible > 0 || p.hp <= 0) return;
-    amount *= modifier(this.s, "taken");
-    const absorbed = Math.min(p.shield, amount);
-    p.shield -= absorbed;
-    amount -= absorbed;
+    if (this.s.phase !== "playing" || p.hp <= 0) return;
+    if (p.invincible > 0) {
+      if (kind !== "ambient" && rewardForestDodge(this.s,amount)) this.effect(p,"dash",31,"完美闪避");
+      return;
+    }
+    const s = this.s,
+      f = forestCombat(s);
+    if (f) {
+      if (!Number.isFinite(amount) || amount <= 0) return;
+      // Conversion sees the actual incoming hit, before reduction, caps or shields.
+      if(meiluConvert(this,amount))return;
+      syncForestGuard(s);
+      const n = this.forestNumbers(),
+        perRank = [0.2, 0.3, 0.4][f.stormRank - 1];
+      const frail =
+        n.incomingFrailMultiplier ??
+        (n.incomingMultiplier === undefined
+          ? 1
+          : n.incomingMultiplier / Math.max(0.1, 1 - n.reduction));
+      amount *= (1 - Math.min(.90,forestDefense(s,n,perRank)+meiluReduction(s))) * frail;
+      amount = Math.min(amount, this.forestGrowth?.limit?.(s) ?? Infinity);
+    } else amount *= modifier(s, "taken");
+    const shieldBefore = p.shield;
+    const ownedRemainder = f ? this.forestGrowth?.absorb?.(s, amount) : undefined;
+    if (ownedRemainder !== undefined) amount = ownedRemainder;
+    else {
+      // Outside the explicitly owned C22 shield, preserve the original guard order.
+      const a = Math.min(p.shield, amount);
+      p.shield -= a;
+      amount -= a;
+      if (f?.guardRemaining)
+        f.guardRemaining = Math.max(0, f.guardRemaining - Math.max(0, shieldBefore - p.shield));
+    }
+    const oldHp = p.hp;
     p.hp = Math.max(0, p.hp - amount);
     p.invincible = 0.65;
-    this.s.stats.taken = Math.min(LIMITS.number, this.s.stats.taken + amount);
+    const lost = Math.max(0, oldHp - p.hp);
+    s.stats.taken = Math.min(
+      LIMITS.number,
+      s.stats.taken + (f ? lost : amount),
+    );
     this.shake = 0.15;
     this.sound("hurt");
+    if(lost>0)this.chapterFeedback?.add("hurt");
     this.poseEvents.hurt++;
     this.effect(p, "hurt", 35);
-    if (p.hp <= 0 && beginDefeat(this.s)) this.sound("defeatPlayer");
+    if (p.hp <= 0) {
+      if (beginDefeat(s)) this.sound("defeatPlayer");
+    } else if (f && lost > 0) {
+      if(this.forestGrowth?.postHpLoss?.(s,lost))forestRepulse(this);
+      if(meiluState(s))meiluRetaliate(this);
+    }
   }
   heal(amount: number) {
     const p = this.s.player;
     if (p.hp <= 0) return;
+    if (forestCombat(this.s) && this.forestGrowth?.heal) {
+      this.forestGrowth.heal(this.s, amount);
+      return;
+    }
     const n = Math.min(amount, p.maxHp - p.hp);
     p.hp += n;
     this.s.stats.healed = Math.min(LIMITS.number, this.s.stats.healed + n);
@@ -141,6 +337,9 @@ export class Combat {
         modifier(this.s, "damage", source) *
         temporary(this.s, "damage"),
     );
+    if(hasCavernBossContext(this.s))for(const rock of [...this.s.rocks])
+      if(rock.cavernObstacle&&distance(p,rock)<r+rock.r)
+        applyCavernWallHit(this.s,rock,damage);
     for (const e of this.grid.nearby(p, r + 64)) {
       if (e.hp <= 0 || distance(p, e) > r + e.r) continue;
       this.damage(
@@ -159,7 +358,9 @@ export class Combat {
       }
       if (kind === "slash" || kind === "ward") {
         const n = unit(e.x - p.x, e.y - p.y);
-        move(e, n.x * 22, n.y * 22, e.r, this.s.rocks);
+        if(!(hasCavernBossContext(this.s,e.id)&&e.kind==="titan"))move(e, n.x * 22, n.y * 22, e.r, this.s.rocks);
+        if(e.gardenBoss)e.gardenBoss.p={x:e.x,y:e.y};
+        if(e.cavernBoss&&gardenBorrowedCavern(this.s,e.id))e.cavernBoss.pos={x:e.x,y:e.y};
       }
     }
     if (kind === "fire" && context.kind !== "proc")
@@ -179,8 +380,10 @@ export class Combat {
     const n = unit(dir.x, dir.y);
     const b = this.bulletPool.pop() || ({} as Bullet);
     delete b.motion;
+    delete b.forestFlight;
     delete b.status;
     delete b.reflected;
+    delete (b as ForestBullet).forestProjectile;
     Object.assign(
       b,
       {
@@ -202,6 +405,14 @@ export class Combat {
       options,
     );
     this.s.bullets.push(b);
+    if(this.chapterFeedback&&b.damage>0){
+      if(b.enemy&&(options.motion?.wait??0)>0)this.chapterFeedback.add("dangerArmed");
+      else if(!b.enemy){
+        const shot=forestProjectile(b);
+        if(shot&&shot.kind!=="card"&&(shot.credit==="lief:auto"||shot.credit==="lief:q"))
+          this.chapterFeedback.add("attackBow");
+      }
+    }
     return true;
   }
   zone(
@@ -228,6 +439,7 @@ export class Combat {
       tick: 0,
       source,
     });
+    if(enemy&&damage>0&&delay>0)this.chapterFeedback?.add("dangerArmed");
     return this.s.zones.at(-1)!;
   }
   cast(slot: number, aim: Vec) {
@@ -239,9 +451,11 @@ export class Combat {
       !Number.isFinite(aim.x) ||
       !Number.isFinite(aim.y) ||
       this.s.phase !== "playing" ||
-      p.cooldowns[slot] > 0
+      (p.cooldowns[slot] > 0 && !(slot===0&&feiyeExtraQ(this.s)))
     )
       return false;
+    if (forestCombat(this.s))
+      return castForest(this, slot as ForestSkillSlot, aim);
     const id = p.skills[slot],
       lv = p.skillLevels[id],
       d = unit(aim.x - p.x, aim.y - p.y),
@@ -356,10 +570,13 @@ export class Combat {
     }
     return true;
   }
-  auto(dt: number) {
+  auto(dt: number, qPreview?: Vec) {
     if (this.s.phase !== "playing") return;
     const p = this.s.player;
+    const fc = forestCombat(this.s);
+    if (fc) stepForestAttack(this, dt, qPreview);
     for (const key of Object.keys(p.weapons) as (keyof typeof WEAPONS)[]) {
+      if (fc && key === forestCharacter(fc.character)?.weapon) continue;
       p.weaponTimers[key] -= dt;
       if (p.weaponTimers[key] > 0) continue;
       const w = WEAPONS[key],
@@ -464,11 +681,39 @@ export class Combat {
         p.weaponTimers[key] = Math.max(w.interval / 3, p.weaponTimers[key]);
     }
   }
+  private enemyZoneImpact(z: import("./types").Zone) {
+    const s = this.s, p = s.player;
+    if (!zoneContains(z, p)) return;
+    const borrowed=z.shape?.owner??z.garden25Owner;
+    if(borrowed!==undefined&&castleBorrowedGarden(s,borrowed)&&s.rocks.some(r=>segmentDistance(r,z,p)<r.r))return;
+    if (!forestCombat(s)) {
+      this.hurt(z.damage);
+      return;
+    }
+    // A locked wolf physically hits from its moving body; this zone is the warning only.
+    if (z.kind === "forestBite" || z.kind === "forestHunt") return;
+    const previous = p.hp + p.shield;
+    this.hurt(z.damage);
+    if (p.hp + p.shield >= previous || s.phase !== "playing") return;
+    if (z.kind === "forestLoneRoar") addBuff(s, "slow", 1.6, "enemy");
+    if (z.kind === "forestSlam" && z.shape) {
+      const x = p.x, y = p.y, angle = z.shape.angle;
+      moveForestPlayer(s, Math.cos(angle) * 86, Math.sin(angle) * 86);
+      const moved = Math.hypot(p.x - x, p.y - y);
+      if (moved > 0.01) this.effect(p, "forestSlamImpact", moved);
+    }
+  }
   projectiles(dt: number) {
-    const s = this.s;
+    const s = this.s, hostedForest=cavern25ForestOwner(s);
     for (const b of s.bullets) {
       if (s.phase !== "playing") break;
-      if (b.motion) {
+      if (!b.enemy && forestProjectile(b) && forestCombat(s)) {
+        stepForestProjectile(this, b, dt);
+        continue;
+      }
+      const f = b.forestFlight;
+      const reverse = f?.rewind !== undefined || f?.brake !== undefined;
+      if (b.motion && !reverse) {
         const m = b.motion;
         if (!s.enemies.some((e) => e.id === m.owner && e.hp > 0)) {
           b.life = 0;
@@ -518,7 +763,7 @@ export class Combat {
           m.bounces--;
         }
       }
-      b.life -= dt;
+      if (!reverse) b.life -= dt;
       if (b.life <= 0) continue;
       const before = { x: b.x, y: b.y };
       if (b.homing) {
@@ -530,8 +775,21 @@ export class Combat {
           b.vy += (d.y * speed - b.vy) * Math.min(1, dt * 8);
         }
       }
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
+      if (f && reverse) {
+        if (!s.enemies.some((e) => e.id === b.motion?.owner && e.hp > 0)) {
+          b.life = 0;
+          continue;
+        }
+        forestRewind(f, b, dt, Math.hypot(b.vx, b.vy) * 0.82);
+        if (f.points.length <= 1 || f.points.length >= FOREST_POINTS_LIMIT) b.life = 0;
+      } else {
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        if (f) {
+          recordForestPoint(f, b);
+          if (f.points.length >= FOREST_POINTS_LIMIT) b.life = 0;
+        }
+      }
       if (b.x < 0 || b.y < 0 || b.x > LIMITS.world || b.y > LIMITS.world)
         b.life = 0;
       if (!b.enemy && b.kind !== "lance") {
@@ -539,6 +797,7 @@ export class Combat {
           (r) => segmentDistance(r, before, b) < r.r + b.r,
         );
         if (rock) {
+          applyCavernWallHit(s,rock,b.damage);
           if (rock.crystalId)
             hitCrystals(
               this,
@@ -554,10 +813,22 @@ export class Combat {
         }
       }
       if (b.enemy) {
+        if(b.motion&&(castleBorrowedGarden(s,b.motion.owner)||gardenBorrowedCavern(s,b.motion.owner)||hostedForest!==undefined&&b.forestFlight&&b.motion.owner===hostedForest)&&
+          s.rocks.some(r=>segmentDistance(r,before,b)<r.r+b.r)){b.life=0;continue;}
+        if((s.castleBossQa===1||castleSeriesState(s)&&b.motion?.owner!==undefined&&
+          castleSeriesState(s)?.schedule.active?.actors.some(a=>a.id===b.motion!.owner&&(a.kind==="mia"||a.kind==="selena")))&&b.motion){lateCastleProjectile(this,b,before,dt);if(b.life<=0)continue;}
         if (segmentDistance(s.player, before, b) < b.r + 16) {
           const vulnerable = s.player.invincible <= 0 && s.player.hp > 0;
+          const total=s.player.hp+s.player.shield;
+          if(vulnerable&&tryForestReflect(s,b,before,dt)){
+            this.effect(b,"reflect",34,"镜面反射");
+            continue;
+          }
           this.hurt(b.damage);
-          if (b.status && vulnerable) addBuff(s, b.status, 5);
+          if(usesCastleBossWorld(s)&&b.kind==="paint-pushing-wave"&&s.player.hp>0&&s.player.hp+s.player.shield<total){
+            const dir=unit(b.vx,b.vy);move(s.player,dir.x*54,dir.y*54,16,s.rocks);
+          }
+          if (b.status && vulnerable) addBuff(s, b.status, 5, "enemy");
           b.life = 0;
         }
         continue;
@@ -630,9 +901,14 @@ export class Combat {
       else if (this.bulletPool.length < LIMITS.bullets) this.bulletPool.push(b);
     }
     s.bullets.length = write;
+    pruneForestArrows(this);
     for (const z of s.zones) {
       if (s.phase !== "playing") break;
       if (z.life <= 0) continue;
+      if (z.forestOwner !== undefined && !s.enemies.some((e) => e.id === z.forestOwner && e.hp > 0)) {
+        z.life = 0;
+        continue;
+      }
       if (z.shape) {
         if (!s.enemies.some((e) => e.id === z.shape!.owner && e.hp > 0)) {
           z.life = 0;
@@ -650,14 +926,14 @@ export class Combat {
       }
       z.life -= dt;
       if (z.enemy && z.shape) {
-        if (zoneContains(z, s.player)) this.hurt(z.damage);
+        this.enemyZoneImpact(z);
         continue;
       }
       z.tick -= dt;
       if (z.tick > 0) continue;
       z.tick = 0.5;
       if (z.enemy) {
-        if (zoneContains(z, s.player)) this.hurt(z.damage);
+        this.enemyZoneImpact(z);
       } else {
         this.area(z, z.r, z.damage, z.kind, z.source);
         if (z.kind === "bloom" && distance(z, s.player) < z.r) this.heal(4);

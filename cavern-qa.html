@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RogueLab · 水晶洞窟隔离验收</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui}body{margin:1rem;background:#171b2b;color:#e7edff}main{max-width:760px;margin:auto}
+#startup{border:1px solid #7087bd;border-radius:12px;padding:.65rem;margin:.6rem 0}#startup progress{width:min(80%,24rem)}
+#game{width:min(100%,700px);height:420px;overflow:hidden;border:1px solid #7087bd;border-radius:14px}nav{display:flex;gap:.5rem;flex-wrap:wrap;margin:.7rem 0}
+button{padding:.55rem;border:1px solid #889aaf;border-radius:8px;background:#303951;color:#f7fbff}output{display:block;min-height:2.4em}
+</style></head><body><main>
+<h1>水晶洞窟 · 隔离验收</h1>
+<section id="startup" aria-label="启动资源加载"><div><p role="status">正在初始化洞窟资源…</p><progress aria-label="资源就绪进度"></progress><output></output><button hidden>重新加载</button></div></section>
+<p>按 W/A/S/D 移动，空格闪避，Q/E/R 施法。前波夹具只验证自然触发该战斗，不代表前序通关。</p>
+<nav id="nav"><button data-wave="0" disabled>新建第 1 波</button><button data-wave="5" disabled>第 5 波前</button><button data-wave="10" disabled>第 10 波前</button><button data-wave="15" disabled>第 15 波前</button><button data-wave="20" disabled>第 20 波前</button><button id="pause" disabled>暂停 / 继续</button><button id="save" disabled>保存 QA</button><button id="load" disabled>继续 QA</button><button id="backup" disabled>读取 QA 备份</button></nav>
+<output id="status" aria-live="polite">等待读取资源</output><div id="game"></div>
+</main><script type="module" src="./src/cavernQaMain.ts"></script></body></html>

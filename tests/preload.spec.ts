@@ -1,6 +1,13 @@
 import {clearedMaps} from "./clearedMaps"
 import { test, expect } from "@playwright/test";
-import { MAP_PLAYLISTS } from "../src/data/audio";
+import { MAP_PLAYLISTS, SFX } from "../src/data/audio";
+import { VISUALS } from "../src/data/visuals";
+const requiredAssets = [
+  ...new Set([
+    ...Object.values(VISUALS).map((file) => "assets/" + file),
+    ...Object.values(SFX).map(({ file }) => "audio/sfx/" + file + ".mp3"),
+  ]),
+].sort();
 import { expectPreparedTrack } from "./preparedMusic";
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 test.setTimeout(90000);
@@ -44,6 +51,7 @@ test("可玩包不含长音乐；两入口的首战不再首次请求美术或�
       );
       return {
         count: resources.length,
+        paths: resources.map((r) => new URL(r.name).pathname.replace(/^.*?\/(?=assets\/|audio\/sfx\/)/, "")).sort(),
         bytes: resources.reduce((n, r) => n + r.transferSize, 0),
         ms: performance.getEntriesByName("startup-ready")[0].startTime,
       };
@@ -55,7 +63,7 @@ test("可玩包不含长音乐；两入口的首战不再首次请求美术或�
   await expect(page.getByRole("button", { name: "开启远征" })).toBeVisible();
   const warm = await read();
   console.log("资源冷/热缓存", { cold, warm });
-  expect(cold.count).toBe(152);
+  expect(cold.paths).toEqual(requiredAssets);
   expect(cold.bytes).toBeLessThan(12 * 1024 * 1024);
   expect(warm.bytes).toBeLessThan(cold.bytes);
   for (const target of ["/", "/ai.html"]) {
@@ -273,12 +281,12 @@ test("子路径服务：慢网同样先出可玩包，离线音乐可取消、�
       site.requests.filter((r) => r.path.startsWith("audio/battle-"));
     expect(musicCalls()).toHaveLength(0);
     const cold = site.requests.filter((r) => /\.(webp|mp3)$/.test(r.path));
-    expect(cold).toHaveLength(152);
+    expect(cold.map((r) => r.path).sort()).toEqual(requiredAssets);
     await page.reload();
     await expect(page.locator("#startup")).toHaveCount(0);
     expect(
-      site.requests.filter((r) => /\.(webp|mp3)$/.test(r.path)),
-    ).toHaveLength(152);
+      site.requests.filter((r) => /\.(webp|mp3)$/.test(r.path)).map((r) => r.path).sort(),
+    ).toEqual(requiredAssets);
     await page.locator("offline-music summary").click();
     await page.getByRole("button", { name: "下载剩余音乐" }).click();
     const status = page.locator("offline-music [role=status]");

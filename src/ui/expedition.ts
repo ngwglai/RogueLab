@@ -3,14 +3,14 @@ import { batchSize, price, ready } from "../core/market";
 import { catalogue, recipes } from "../data/contracts";
 import { WEAPONS } from "../data/content";
 import { detail } from "../data/cards/descriptions";
-import { MAPS, type MapId } from "../data/maps";
+import { MAPS, mapDefinition, type MapId, type ReleasedMapId } from "../data/maps";
 import type { Profile, Run, WeaponId } from "../core/types";
 import { GROWTH_RULES } from "../data/growth";
 const btn = (id: string, label: string, disabled = false) =>
   `<button data-action="${id}" ${disabled ? "disabled" : ""}>${label}</button>`;
 export const stars = (n: number) => "★".repeat(n) + "☆".repeat(3 - n);
 export function mapLabel(p: Profile, id: MapId, mode: Run["mode"]) {
-  const i = route.indexOf(id);
+  const i = route.indexOf(id as ReleasedMapId);
   return `<b class="chapter">0${i + 1} · ${stars(p.progress?.stars[id] || 0)} · ${available(p, id, mode) ? ["启程", "进阶", "险境", "极限"][i] : mode === "endless" ? "本关三星开启" : "通关" + MAPS[route[i - 1]].name + "开启"}</b>`;
 }
 export type Tab = "forge" | "weapon" | "pact";
@@ -64,9 +64,9 @@ export function summary(s: Run, p: Profile) {
   const n = rating(s),
     j = s.journey,
     id = s.environment!.mapId,
-    next = route[route.indexOf(id) + 1];
+    next = route[route.indexOf(id as ReleasedMapId) + 1];
   const best = Math.max(n, p.progress?.stars[id] || 0);
-  return `<section class="scorecard"><b>${MAPS[id].name} · ${s.mode === "standard" ? stars(n) : "无尽星夜"}　+ ${p.records.find((r) => r.id === s.recordId + "-" + s.mode)?.dust ?? payout(s, p.progress || blank())} 星尘</b>
+  return `<section class="scorecard"><b>${mapDefinition(id).name} · ${s.mode === "standard" ? stars(n) : "无尽星夜"}　+ ${p.records.find((r) => r.id === s.recordId + "-" + s.mode)?.dust ?? payout(s, p.progress || blank())} 星尘</b>
  <p>${s.mode === "standard" ? `生存 ${n ? "✓" : "未达标"} · 首领 ${s.stats.bosses}/4 · 死亡 ${s.revival!.deaths} 次 · 最佳 ${stars(best)}<br>${best && next ? MAPS[next].name + " 已开放 · " : ""}${best === 3 ? "本关无尽已开启" : "同局通关、全击破且无死亡开启无尽"}` : "击杀 " + s.stats.kills + " · 首领 " + s.stats.bosses}</p>
  锻体 ${j.rolls} 次 · 余金 ${j.gold} · ${j.fused.map((i) => recipes[i].name).join(" / ") || "未合成契约"}</section>`;
 }

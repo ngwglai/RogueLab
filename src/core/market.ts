@@ -1,3 +1,10 @@
+import { forestCharacter } from "../data/characters";
+import { forestGrowth,forestMarked,initForestGrowth } from "./forestGrowthState";
+import { applyGrowthHeal,syncForestGrowth } from "./forestGrowth";
+import { FOREST_CARDS } from "../data/cards/starlight";
+import { addForestGold,buyForestWeapon,forestForgePrice,forestWeaponPrice,forgeForest,rerollForestBody,rollForestBody,type ForestMarketWeapon } from "./forestRewards";
+export { equippedWeaponRank } from "./forestRewards";
+export type MarketWeapon=ForestMarketWeapon;
 import { WEAPONS, UPGRADES } from "../data/content";
 import { GROWTH_RULES } from "../data/growth";
 import { recipes, isBody } from "../data/contracts";
@@ -10,6 +17,7 @@ import { eligible } from "./cardPool";
 
 type Offer = { id: string; layers: number };
 export interface Journey {
+  growth?: import("./forestGrowthState").ForestGrowthState;
   gold: number;
   remainder: number;
   ranks: Ranks;
@@ -43,12 +51,12 @@ export function validJourney(j: Journey) {
     slots(j.rerolled) &&
     slots(j.changed) &&
     Array.isArray(j.offers) &&
-    j.offers.length === 3 &&
+    (j.growth ? j.offers.length > 0 && j.offers.length <= 3 : j.offers.length === 3) &&
     j.offers.every(
       (x) =>
         !!x &&
         [1, 2, 3].includes(x.layers) &&
-        UPGRADES.some((u) => u.id === x.id && isBody(u)),
+        (j.growth ? FOREST_CARDS.get(x.id)?.category === "forge" : UPGRADES.some((u) => u.id === x.id && isBody(u))),
     ) &&
     new Set(j.offers.map((x) => x.id)).size === 3
   );
@@ -73,6 +81,17 @@ export function begin(s: Run, p: Profile) {
   };
   const d = ensureDeck(s),
     base = fate(s).base;
+  if (forestMarked(s)) {
+    initForestGrowth(s);
+    d.refreshes=0;
+    if(ranks.omen)d.pending.positive++;
+    if(ranks.rescue)s.revival!.earned=s.revival!.remaining=1;
+    if(ranks.aegis)s.player.shield=24;
+    const exclusive=forestCharacter(s.character)?.weapon;
+    if(ranks.arsenal&&exclusive)d.baseWeapons[exclusive]=2;
+    if(s.mode==="standard")s.wave!.duration=duration(false);
+    syncForestGrowth(s);s.player.hp=s.player.maxHp;rollForestBody(s);return s;
+  }
   base.maxHp += 6 * level(ranks, "body");
   base.attack += 0.03 * level(ranks, "power");
   base.speed += 5 * level(ranks, "speed");
@@ -99,6 +118,13 @@ function addGold(s: Run, n: number) {
 }
 export function earn(s: Run, boss: boolean, elite: boolean) {
   const j = s.journey!;
+  if(forestGrowth(s)){
+    const exact=(boss?125:elite?16:4)*(100+4*level(j.ranks,"bounty"))+Math.round(j.remainder*100);
+    addForestGold(s,Math.floor(exact/100));j.remainder=(exact%100)/100;
+    if(boss&&j.ranks.trophy)addForestGold(s,50);
+    if(!boss&&elite&&s.player.upgrades.loot_bonus)addForestGold(s,20);
+    return;
+  }
   const exact =
     (boss ? 125 : elite ? 16 : 4) *
       (1 + 0.04 * level(j.ranks, "bounty")) *
@@ -116,9 +142,17 @@ export function waveBonus(s: Run) {
   const p = s.player;
   if (p.shield < 40)
     p.shield = Math.min(40, p.shield + 4 * level(j.ranks, "shield"));
+  if(forestGrowth(s)){
+    if(p.upgrades.economy_wave)addForestGold(s,30);
+    if(p.upgrades.after_battle_rest)applyGrowthHeal(s,p.maxHp*.15);
+    if(p.upgrades.life_barrier)p.shield+=p.hp*.20;
+    syncForestGrowth(s);
+  }
   rollBody(s);
 }
-export function price(s: Run, id?: WeaponId) {
+export function price(s: Run, id?: MarketWeapon) {
+  if(forestGrowth(s))return id?forestWeaponPrice(s,id):forestForgePrice(s);
+  id=id as WeaponId|undefined;
   const j = s.journey!;
   if (id) {
     const lv = s.player.weapons[id] || 0;
@@ -128,7 +162,9 @@ export function price(s: Run, id?: WeaponId) {
   }
   return forgePrice(s, j.rolls);
 }
-export function buy(s: Run, id: WeaponId) {
+export function buy(s: Run, weapon: MarketWeapon) {
+  if(forestGrowth(s))return buyForestWeapon(s,weapon);
+  const id=weapon as WeaponId;
   if (!s.journey || s.phase !== "playing" || !Object.hasOwn(WEAPONS, id))
     return false;
   const lv = s.player.weapons[id] || 0;
@@ -159,6 +195,7 @@ function sample(s: Run, exclude: string[]): Offer | undefined {
   return { id, layers: q < 0.06 ? 3 : q < 0.29 ? 2 : 1 };
 }
 export function rollBody(s: Run) {
+  if(forestGrowth(s))return rollForestBody(s);
   const j = s.journey!;
   j.changed = [];
   j.offers = [];
@@ -173,6 +210,7 @@ export function rollBody(s: Run) {
     j.offers[0].layers = 2;
 }
 export function rerollBody(s: Run, i: number) {
+  if(forestGrowth(s))return rerollForestBody(s,i);
   const j = s.journey;
   if (
     !j?.ranks.rewrite ||
@@ -192,6 +230,7 @@ export function rerollBody(s: Run, i: number) {
   return true;
 }
 export function forge(s: Run, i: number) {
+  if(forestGrowth(s))return forgeForest(s,i);
   const j = s.journey;
   if (!j || s.phase !== "playing" || !j.offers[i] || price(s) > j.gold)
     return false;
@@ -249,7 +288,7 @@ export function batchSize(s: Run) {
   let total = 0,
     count = 0;
   while (count < 5) {
-    const fee = forgePrice(s, a.rolls + count);
+    const fee = forestGrowth(s) ? Math.ceil(Math.min(s.mode==="standard"?420:220,70+13*(a.rolls+count))*(100-3*level(a.ranks,"discount"))/100) : forgePrice(s, a.rolls + count);
     if (total + fee > a.gold) break;
     total += fee;
     count++;
@@ -272,7 +311,7 @@ export function bulkForge(s: Run) {
     const best = choices.reduce((a, b) => (a.layers >= b.layers ? a : b));
     if (!forge(s, choices.indexOf(best))) break;
     results.push(
-      UPGRADES.find((u) => u.id === best.id)!.name + "×" + best.layers,
+      (FOREST_CARDS.get(best.id)?.name || UPGRADES.find((u) => u.id === best.id)!.name) + "×" + best.layers,
     );
   }
   if (results.length) report(s, results.join(" · "));

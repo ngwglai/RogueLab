@@ -1,3 +1,6 @@
+import { cavernQaOnlyEnemy } from "../data/cavernSample";
+import { gardenQaOnlyEnemy } from "../data/gardenSample";
+import { castleQaOnlyEnemy } from "../data/castleBossSample";
 import { negativeFactor } from "../data/cards/registry";
 import { criticalMultiplier } from "../core/damage";
 import { GROWTH_RULES, evolved } from "../data/growth";
@@ -129,7 +132,7 @@ export function cardBrowser(
   const fused = s.journey?.fused
     .map((i) => recipes[i].name + " · " + recipes[i].effect)
     .join("<br>");
-  return `${fused ? '<p class="scorecard">' + fused + "</p>" : ""}<p class="damage-rules">基础伤害 × 基础攻击 × 来源专精 × 条件区 × 暴击 × 特殊修正。当前基础攻击 ${fmt(s.player.attack)}，直接暴击 ${fmt(criticalMultiplier(s))}倍；各来源专精分别计算，条件区同类加算、超过+200%后递减。</p><p>${owned ? `当前持有${heldLayers(s)}层、${cards.length}种卡牌。初始装备为基础状态，单独保留。` : `全部${UPGRADES.length}种卡牌；数值卡无限，机制卡有限。`}</p>${
+  return `${fused ? '<p class="scorecard">' + fused + "</p>" : ""}<p class="damage-rules">基础伤害 × 基础攻击 × 来源专精 × 条件区 × 暴击 × 特殊修正。当前基础攻击 ${fmt(s.player.attack)}，直接暴击 ${fmt(criticalMultiplier(s))}倍；各来源专精分别计算，条件区同类加算、超过+200%后递减。</p><p>${owned ? `当前持有${heldLayers(s)}层、${cards.length}种卡牌。初始装备为基础状态，单独保留。` : `全部${cards.length}种卡牌；数值卡无限，机制卡有限。`}</p>${
     owned
       ? `<p>基础装备：${Object.entries(ensureDeck(s).baseWeapons)
           .map(([id, lv]) => `${WEAPONS[id as WeaponId].name} Lv.${lv}`)
@@ -156,6 +159,7 @@ export function enemyBrowser(img: (id: string) => string) {
   return `<p>显示基础数值；实战随时间变化。精英：生命×${ENEMY_RULES.elite.hp}、伤害×${ENEMY_RULES.elite.damage}、速度×${ENEMY_RULES.elite.speed}、体型×${ENEMY_RULES.elite.r}，经验×${ENEMY_RULES.elite.xp}。首领生命低于${ENEMY_RULES.bossPhaseHp * 100}%进入强化阶段。岩甲承伤系数${ENEMY_RULES.guardDamageFactor}。</p><div class="codex-grid">${Object.entries(
     ENEMIES,
   )
+    .filter(([id]) => !cavernQaOnlyEnemy(id) && !gardenQaOnlyEnemy(id) && !castleQaOnlyEnemy(id))
     .map(
       ([id, e]) =>
         `<article class="codex-card">${img("enemy." + id)}<small>${e.boss ? "阶段首领 / 无尽循环首领" : "普通 / 精英"}</small><h3>${e.name}</h3><p>基础生命${e.hp}；伤害${e.damage}；速度${e.speed}；碰撞半径${e.r}；经验${e.xp}。</p><p>${BOSS_MOVES[id] ? `招式：${BOSS_MOVES[id].join(" / ")}。暖色空心弹为待发射预警；追踪方框消失后沿最终方向飞行。` : ENEMY_BEHAVIORS[id as EnemyId]}</p><p>出没：${

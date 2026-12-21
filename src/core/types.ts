@@ -10,9 +10,22 @@ export type EnemyId =
   | "shaman"
   | "guard"
   | "bomber"
+  | "wolfKing"
+  | "flora"
   | "warden"
   | "witch"
   | "titan"
+  | "alice"
+  | "mimi"
+  | "pudding"
+  | "nicole"
+  | "aili"
+  | "eina"
+  | "shion"
+  | "mia"
+  | "selena"
+  | "narlie"
+  | "noya"
   | "fairy"
   | "protector"
   | "ghost"
@@ -54,6 +67,22 @@ export interface Player extends Vec {
   upgrades: Record<string, number>;
 }
 export interface Enemy extends Vec {
+  gardenNicole?: import("./gardenClockwork").Nicole;
+  gardenAili?: import("./gardenPuppeteer").Aili;
+  gardenProp?:{owner:number;local:number;type:"box"|"puppet"|"workshop"};
+  castleLate?: import("./castleMia").MiaState | import("./castleSelena").Selena;
+  castleBoss?: import("./castleBosses").CastleBoss;
+  castleProp?:{owner:number;local:number};
+  gardenBoss?: import("./gardenEncounters").GardenBoss;
+  gardenFood?:{owner:number;local:number};
+  gardenConsumed?: true;
+  cavernQueen?: import("./cavernQueen").QueenState;
+  cavernTwin?: import("./cavernTwins").TwinState;
+  cavernBoss?: import("./cavernBoss").State;
+  /** Present only for an actually admitted 午夜钟声 revenant, never a wave count. */
+  castleBellOrdinal?: number;
+  forestBoss?: import("./forestBoss").ForestBossState;
+  forestTarget?: import("./forestBoss").ForestTargetState;
   bossOrdinal?: number;
   dashPattern?: {
     wait: number;
@@ -99,6 +128,7 @@ export interface Enemy extends Vec {
   charge: Vec | null;
 }
 export interface Bullet extends Vec {
+  forestFlight?: import("./forestGeometry").ForestFlightState;
   motion?: {
     wait: number;
     turn: number;
@@ -124,6 +154,9 @@ export interface Bullet extends Vec {
   status?: "slow" | "curseHaste" | "curseCooldown";
 }
 export interface Zone extends Vec {
+  forestOwner?: number;
+  cavern25Owner?: number;
+  garden25Owner?: number;
   shape?: {
     kind: "bar" | "fan";
     angle: number;
@@ -156,6 +189,7 @@ export interface Effect extends Vec {
   text?: string;
 }
 export interface Rock extends Vec {
+  cavernObstacle?: {id:number;owner:number;kind:"rock"|"wall"|"violet"|"white"|"orbit";until:number;hp:number;orbit?:{angle:number;radius:number;direction?:-1|1}};
   crystalId?: number;
   r: number;
 }
@@ -170,6 +204,23 @@ export interface Stats {
   peakBullets: number;
 }
 export interface Run {
+  chapterQa?:1;
+  chapterCardPool?: import("./chapterCardEdition").ChapterCardPool;
+  chapterFence?: import("./chapterRules").ChapterFence;
+  cavern25?: import("./cavern25Context").Cavern25State;
+  chapterRoundMode?: import("./chapterRules").ChapterRoundMode;
+  cavernMulti?: import("./cavern25Context").CavernMultiState;
+  castleMulti?:import("./cavern25Context").CastleMultiState;
+  gardenMulti?: import("./cavern25Context").GardenMultiState;
+  garden25?: import("./cavern25Context").Cavern25State;
+  castle25?: import("./cavern25Context").Castle25State;
+  castleBossQa?:1;
+  castleTrap?:import("./castleBossWorld").CastleTrap;
+  gardenQa?:1;
+  gardenPlayer?: import("./gardenWorld").GardenPlayer;
+  cavernQa?: 1;
+  ruleset?: import("./rulesets").RunRuleset;
+  forestedCombat?: import("./forestCombatState").ForestCombatState;
   journey?: import("./market").Journey;
   build?: import("./buildState").BuildState;
   fate?: import("./fate").Fate;
@@ -209,10 +260,16 @@ export interface Input {
   y: number;
   aim: Vec;
   dash?: boolean;
+  dashAim?: Vec;
   skills?: boolean[];
   skillAims?: (Vec | undefined)[];
+  /** Already-confirmed Luna Q: separate steer command, not another cast. */
+  forestQAim?: Vec;
+  /** Relative touch vectors; the post-movement origin must not rotate a held finger's aim. */
+  forestQStick?: {cast?: Vec; steer?: Vec; preview?: Vec};
 }
 export interface Settings {
+  desktopCast?: "instant" | "indicator";
   music: number;
   musicEnabled?: boolean;
   touchControls?: "auto" | "on" | "off";

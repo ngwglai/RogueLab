@@ -1,17 +1,37 @@
+import { validateCavern25 } from "../core/cavern25World";
+import { chapterFightFlagsValid, isPrivateChapterRun } from "../core/chapterRules";
+import {
+  BACKUP_SLOTS, backupFields, backupJson, checkBackupSize, hasExistingProgress, invalidBackup, makeBackupEnvelope,
+  noBackup, occupiedBackup, type BackupRuns, type BackupSlot, type SaveBackup,
+} from "./saveBackupFormat";
+import { ROGUELAB_DB_NAME } from "./saveNamespace";
+import { isGardenQa, validateGardenQa } from "../core/gardenWorld";
+import { castleBossQa, validCastleBossWorld } from "../core/castleBossWorld";
+import { validateCavernQa } from "../core/cavernWorld";
 import { MIMIC_RULES } from "../data/mimics";
 import { migrateGrowth } from "../core/migrateGrowth";
 import { buildState } from "../core/buildState";
 import { GROWTH_RULES } from "../data/growth";
 import { migrateRevival, REVIVAL_RULES } from "../core/revival";
+import { hasForestFreeRevivalReceipt, validForestFreeRevival } from "../core/forestRevivalCards";
+import { supportsForestCardInRun } from "../core/rulesets";
 import { migrateWaves, WAVE_RULES } from "../core/waves";
 import { emptyEnvironment } from "../core/environmentTypes";
 import { MAPS, ENV_RULES } from "../data/maps";
+import { CASTLE_MAP_ID, CASTLE_RULESET } from "../data/castleMap";
+import { validateCastleSave } from "../core/castleBells";
 import { ensureDeck } from "../core/deckState";
 import { recalculate } from "../core/fate";
 import { DROP_RULES } from "../core/drops";
 import { CURSES } from "../core/fate";
 import type { Run, Settings, Profile, RecordEntry } from "../core/types";
 import { createRun } from "../core/create";
+import { FOREST_PRIVATE_ROLE, FOREST_SAMPLE_RULESET, isExperimentalForestCharacter, runSlotKeys, validRulesetMarker, type QaRoleLane, type RunRuleset } from "../core/rulesets";
+import { validForestCombatState } from "../core/forestCombatState";
+import { validateForestBossState } from "../core/forestGeometry";
+import { validGrowthState } from "../core/forestGrowthState";
+import { implementedForestCard } from "../core/forestCards";
+import { FOREST_CARDS } from "../data/cards/starlight";
 import { CHARACTERS, ENEMIES, LIMITS, SKILLS, WEAPONS } from "../data/content";
 import { catalogue as UPGRADES } from "../data/contracts";
 import { offer } from "../core/cardPool";
@@ -28,6 +48,7 @@ import {
   type Talent,
 } from "../core/campaign";
 export const DEFAULT_SETTINGS: Settings = {
+  desktopCast: "instant",
   touchControls: "auto",
   music: 0.22,
   sfx: 0.4,
@@ -44,7 +65,7 @@ export const DEFAULT_PROFILE: Profile = {
 let database: Promise<IDBDatabase> | undefined;
 function db() {
   return (database ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("starfall-survivor", 1);
+    const request = indexedDB.open(ROGUELAB_DB_NAME, 1);
     request.onupgradeneeded = () => request.result.createObjectStore("kv");
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => {
@@ -102,12 +123,40 @@ export function migrateRun(value: unknown): unknown {
   }
   return value;
 }
-export function validateRun(input: unknown): Run {
+export type QaRunLane = "cavern" | "garden" | "castle" | "castle-base" | "chapters" | "chapters-c22" | QaRoleLane;
+export function validateRun(input: unknown, qaLane?: QaRunLane): Run {
   const value = migrateRun(input);
   assert(obj(value) && (value.version === 4 || value.version === 5));
   const legacy = value.version === 4;
   const weaponMax = legacy ? 5 : GROWTH_RULES.weaponMax;
   const s = value as unknown as Run;
+  assert(validRulesetMarker(s.ruleset, s.environment?.mapId, s.character, s.chapterQa));
+  // Release validation (including old saves, recovery and terminal profiles) is the default.
+  // A structurally valid QA run must be admitted by its own private codec, never a product slot.
+  const experimental = isExperimentalForestCharacter(s.character);
+  const cavern = s.cavernQa !== undefined;
+  const garden = s.gardenQa !== undefined;
+  const castle = s.environment?.mapId===CASTLE_MAP_ID || s.ruleset===CASTLE_RULESET || s.castleBossQa!==undefined;
+  if (qaLane === "chapters" || qaLane === "chapters-c22") {
+    assert(isPrivateChapterRun(s));
+    assert(qaLane === "chapters-c22" || s.chapterCardPool === undefined);
+  } else {
+  assert(s.chapterQa===undefined && s.chapterFence===undefined && s.chapterCardPool===undefined);
+  assert(Number(experimental) + Number(cavern) + Number(garden) + Number(castle) <= 1);
+  if (qaLane === undefined) assert(!experimental && !cavern && !garden && !castle);
+  else if (qaLane === "cavern") assert(cavern && !experimental && !garden && s.cavernQa === 1);
+  else if (qaLane === "garden") assert(!cavern && !experimental && isGardenQa(s));
+  else if (qaLane === "castle") assert(castle && castleBossQa(s));
+  else if (qaLane === "castle-base") assert(castle && s.ruleset===CASTLE_RULESET && s.castleBossQa===undefined);
+  else assert(experimental && !cavern && !garden && !castle && s.mode === "standard" &&
+    Object.hasOwn(FOREST_PRIVATE_ROLE, qaLane) && s.character === FOREST_PRIVATE_ROLE[qaLane]);
+  }
+  const sample = s.ruleset === FOREST_SAMPLE_RULESET;
+  assert((!sample && s.ruleset !== CASTLE_RULESET) || !legacy);
+  const admitsCard = (id: string) => sample
+    ? (supportsForestCardInRun(s,id) && implementedForestCard(id)) ||
+      UPGRADES.some((c) => c.id === id && c.weapon)
+    : UPGRADES.some((c) => c.id === id);
   const visit = (v: unknown, depth = 0) => {
     assert(depth < 12);
     if (typeof v === "number")
@@ -156,7 +205,7 @@ export function validateRun(input: unknown): Run {
       ),
     );
     assert(
-      s.fate.history.every((id) => UPGRADES.some((u) => u.id === id)) &&
+      s.fate.history.every(admitsCard) &&
         s.fate.log.length <= 8 &&
         s.fate.log.every((x) => typeof x === "string"),
     );
@@ -231,12 +280,14 @@ export function validateRun(input: unknown): Run {
       life.elapsed <=
         REVIVAL_RULES.defeatDuration + REVIVAL_RULES.defeatHold + 0.25,
   );
+  assert(validForestFreeRevival(s));
   if (["dying", "revive", "reviving"].includes(s.phase)) assert(p.hp === 0);
   if (s.phase === "revive")
     assert(life.remaining > 0 && life.elapsed >= REVIVAL_RULES.defeatDuration);
   if (s.phase === "reviving")
     assert(
-      life.used > 0 && life.elapsed <= REVIVAL_RULES.reviveDuration + 0.25,
+      (life.used > 0 || hasForestFreeRevivalReceipt(s)) &&
+        life.elapsed <= REVIVAL_RULES.reviveDuration + 0.25,
     );
   assert(
     s.recordId === undefined ||
@@ -336,15 +387,14 @@ export function validateRun(input: unknown): Run {
   );
   assert(
     obj(p.upgrades) &&
-      Object.entries(p.upgrades).every(([k, v]) =>
-        UPGRADES.some(
-          (u) =>
-            u.id === k &&
-            v >= 0 &&
-            Number.isInteger(v) &&
-            v <= (legacy && u.weapon ? 5 : u.max),
-        ),
-      ),
+      Object.entries(p.upgrades).every(([k, v]) => {
+        if (v < 0 || !Number.isSafeInteger(v)) return false;
+        const card = sample && supportsForestCardInRun(s,k) && implementedForestCard(k)
+          ? FOREST_CARDS.get(k) : undefined;
+        return card
+          ? v <= (card.maxStacks ?? LIMITS.number)
+          : UPGRADES.some((u) => u.id === k && (!sample || !!u.weapon) && v <= (legacy && u.weapon ? 5 : u.max));
+      }),
   );
   const point = (v: unknown) => {
     assert(
@@ -411,6 +461,7 @@ export function validateRun(input: unknown): Run {
     s.enemies.every(
       (e) =>
         Object.hasOwn(ENEMIES, e.kind) &&
+        !Object.hasOwn(e, "forestDeathKind") &&
         e.hp > 0 &&
         e.maxHp > 0 &&
         e.r > 0 &&
@@ -470,7 +521,7 @@ export function validateRun(input: unknown): Run {
   assert(
     Array.isArray(s.choices) &&
       s.choices.length <= 3 &&
-      s.choices.every((id) => UPGRADES.some((u) => u.id === id)) &&
+      s.choices.every(admitsCard) &&
       (s.phase !== "upgrade" || s.choices.length > 0),
   );
   assert(typeof s.event === "string" && typeof s.victoryClaimed === "boolean");
@@ -531,13 +582,9 @@ export function validateRun(input: unknown): Run {
       assert(
         d.active !== null &&
           s.choices.every((id) =>
-            UPGRADES.some(
-              (u) =>
-                u.id === id &&
-                (d.active === "negative"
-                  ? u.polarity === "negative"
-                  : u.polarity !== "negative"),
-            ),
+            sample
+              ? admitsCard(id) && (FOREST_CARDS.get(id)?.category === "negative") === (d.active === "negative")
+              : UPGRADES.some((u) => u.id === id && (d.active === "negative" ? u.polarity === "negative" : u.polarity !== "negative")),
           ),
       );
   }
@@ -561,7 +608,7 @@ export function validateRun(input: unknown): Run {
       );
   }
   const env = s.environment;
-  assert(obj(env) && env.schema === 1 && Object.hasOwn(MAPS, env.mapId));
+  assert(obj(env) && env.schema === 1 && (Object.hasOwn(MAPS, env.mapId) || env.mapId === CASTLE_MAP_ID));
   assert(
     Array.isArray(env.crystals) && env.crystals.length <= ENV_RULES.crystals,
   );
@@ -669,6 +716,7 @@ export function validateRun(input: unknown): Run {
         typeof f.tick === "number",
     );
   }
+  assert(validateCastleSave(s));
   for (const e of s.enemies)
     if (e.behavior) {
       const b = e.behavior;
@@ -835,6 +883,8 @@ export function validateRun(input: unknown): Run {
       ].every((n) => typeof n === "number" && n >= 0),
     );
   }
+  assert(validForestCombatState(s) && validGrowthState(s) && validateForestBossState(s) && validateCavernQa(s) && validateGardenQa(s) && validCastleBossWorld(s) && validateCavern25(s) && chapterFightFlagsValid(s));
+  assert(sample || s.enemies.every((e) => e.kind !== "wolfKing" && e.kind !== "flora"));
   const result = structuredClone(s);
   // Wave schema is independent of Run/growth schema. Convert only after full validation.
   if (result.wave && Number(result.wave.schema) === 1) {
@@ -849,7 +899,7 @@ export function validateRun(input: unknown): Run {
   const d = ensureDeck(result),
     revision = d.revision;
   recalculate(result);
-  if(result.journey){
+  if(result.journey && !sample){
     d.refreshes=0;
     const retired=(id:string)=>UPGRADES.some(u=>u.id===id&&retiredCard(u));
     if(result.journey.offers.some(o=>retired(o.id))) rollBody(result);
@@ -858,21 +908,27 @@ export function validateRun(input: unknown): Run {
   d.revision = revision;
   return result;
 }
+function validateSlotRun(data: unknown, ruleset?: RunRuleset) {
+  const snapshot = validateRun(data);
+  assert(snapshot.ruleset === ruleset);
+  return snapshot;
+}
 let saveQueue = Promise.resolve();
 export function saveRun(run: Run) {
   const snapshot = validateRun(run);
+  const slots = runSlotKeys(snapshot.ruleset);
   const task = saveQueue
     .catch(() => {})
     .then(async () => {
-      const previous = await read<Run>("run");
+      const previous = await read<Run>(slots.current);
       if (previous) {
         try {
-          await write("backup", validateRun(previous));
+          await write(slots.backup, validateSlotRun(previous, snapshot.ruleset));
         } catch {
           /* Preserve the last valid backup if the current slot is invalid. */
         }
       }
-      await write("run", snapshot);
+      await write(slots.current, snapshot);
     });
   saveQueue = task;
   return task;
@@ -880,6 +936,7 @@ export function saveRun(run: Run) {
 /** Run termination and profile entry commit together. Stable IDs make refresh/retry idempotent. */
 export function finishRun(run: Run, entry: RecordEntry) {
   const snapshot = validateRun(run);
+  const slots = runSlotKeys(snapshot.ruleset);
   if (!snapshot.recordId || !["dead", "victory"].includes(snapshot.phase))
     return Promise.reject(new Error("远征尚未结束，无法保存结算。"));
   const task = saveQueue
@@ -889,7 +946,7 @@ export function finishRun(run: Run, entry: RecordEntry) {
       return new Promise<{ run: Run; profile: Profile }>((resolve, reject) => {
         const tx = d.transaction("kv", "readwrite"),
           store = tx.objectStore("kv");
-        const previous = store.get("run"),
+        const previous = store.get(slots.current),
           profileRequest = store.get("profile");
         let result: { run: Run; profile: Profile };
         profileRequest.onsuccess = () => {
@@ -898,7 +955,7 @@ export function finishRun(run: Run, entry: RecordEntry) {
             ? structuredClone(raw)
             : structuredClone(DEFAULT_PROFILE);
           if(profile.progress)migrateTree(profile.progress);
-          const sameRun = previous.result?.recordId === snapshot.recordId;
+          const sameRun = previous.result?.recordId === snapshot.recordId && previous.result.ruleset === snapshot.ruleset;
           const modes = new Set(snapshot.recorded || []);
           if (sameRun && Array.isArray(previous.result.recorded))
             for (const mode of previous.result.recorded)
@@ -937,12 +994,12 @@ export function finishRun(run: Run, entry: RecordEntry) {
           if (sameRun || !previous.result) {
             if (previous.result) {
               try {
-                store.put(validateRun(previous.result), "backup");
+                store.put(validateSlotRun(previous.result, snapshot.ruleset), slots.backup);
               } catch {
                 /* keep valid backup */
               }
             }
-            store.put(snapshot, "run");
+            store.put(snapshot, slots.current);
           }
           store.put(profile, "profile");
           result = { run: snapshot, profile };
@@ -958,11 +1015,12 @@ export function finishRun(run: Run, entry: RecordEntry) {
   );
   return task;
 }
-export async function loadRun(backup = false) {
-  const data = await read<unknown>(backup ? "backup" : "run");
-  return data === undefined ? undefined : validateRun(data);
+export async function loadRun(backup = false, ruleset?: RunRuleset) {
+  const slots = runSlotKeys(ruleset);
+  const data = await read<unknown>(backup ? slots.backup : slots.current);
+  return data === undefined ? undefined : validateSlotRun(data, ruleset);
 }
-export async function loadSettings() {
+export async function loadSettings(): Promise<Settings> {
   try {
     const v = await read<Settings>("settings");
     if (
@@ -976,6 +1034,7 @@ export async function loadSettings() {
       return {
         ...DEFAULT_SETTINGS,
         ...v,
+        desktopCast: v.desktopCast === "indicator" ? "indicator" : "instant",
         touchControls: ["auto", "on", "off"].includes(v.touchControls || "")
           ? v.touchControls!
           : "auto",
@@ -1009,6 +1068,7 @@ function validProfile(p: unknown): p is Profile {
       [r.time, r.kills, r.level].every(
         (n) => typeof n === "number" && Number.isFinite(n),
       ) &&
+      !isExperimentalForestCharacter(r.character) &&
       CHARACTERS.some((c) => c.id === r.character) &&
       ["standard", "endless"].includes(r.mode as string) &&
       typeof r.date === "string" &&
@@ -1016,6 +1076,84 @@ function validProfile(p: unknown): p is Profile {
       (r.id === undefined || (typeof r.id === "string" && r.id.length < 100)),
   );
 }
+function checkedBackupProfile(value: unknown): Profile {
+  if (!validProfile(value)) throw new Error(invalidBackup);
+  const only = (x: object, keys: readonly string[]) => Object.keys(x).every(key => keys.includes(key));
+  if (!only(value,["progress","version","records","unlocks","best"]) ||
+      value.best < 0 || value.best > LIMITS.number || value.unlocks.length > 256 ||
+      (value.progress && !only(value.progress,["treeVersion","dust","spent","ranks","stars","claimed"])) ||
+      value.records.some(r => !only(r,["map","stars","dust","id","mode","time","kills","level","victory","date","character"]) ||
+        typeof r.victory !== "boolean" || r.time < 0 || r.time > LIMITS.number ||
+        !Number.isSafeInteger(r.kills) || r.kills < 0 || !Number.isSafeInteger(r.level) || r.level < 1 ||
+        (r.dust !== undefined && (!Number.isFinite(r.dust) || r.dust < 0 || r.dust > 1e12))))
+    throw new Error(invalidBackup);
+  return structuredClone(value);
+}
+
+/** Both directions use exactly the released save validators; QA never enters this codec. */
+export function validateRogueLabBackup(input: unknown): SaveBackup {
+  const raw = backupFields(input);
+  const slots: BackupRuns = {};
+  for (const key of BACKUP_SLOTS) {
+    if (!Object.hasOwn(raw.slots, key)) continue;
+    const val = raw.slots[key];
+    if (key === "profile") slots.profile = checkedBackupProfile(val);
+    else slots[key] = validateSlotRun(val, key.startsWith("forest-sample-") ? FOREST_SAMPLE_RULESET : undefined);
+  }
+  const normalized = makeBackupEnvelope(slots, new Date(raw.savedAt));
+  checkBackupSize(JSON.stringify(normalized));
+  return normalized;
+}
+
+export function decodeRogueLabBackup(text: string) {
+  return validateRogueLabBackup(backupJson(text));
+}
+
+export async function exportRogueLabBackup() {
+  await saveQueue.catch(() => {});
+  const database = await db();
+  const snapshot = await new Promise<BackupRuns>((resolve, reject) => {
+    const tx = database.transaction("kv", "readonly"), store = tx.objectStore("kv");
+    const slots: Partial<Record<BackupSlot, unknown>> = {};
+    for (const key of BACKUP_SLOTS) {
+      const request = store.get(key);
+      request.onsuccess = () => { if (request.result !== undefined) slots[key] = request.result; };
+    }
+    tx.oncomplete = () => resolve(slots as BackupRuns);
+    tx.onabort = tx.onerror = () => reject(new Error("读取 RogueLab 备份失败，本地进度没有修改。"));
+  });
+  if (Object.keys(snapshot).length === 0) throw new Error(noBackup);
+  return validateRogueLabBackup(makeBackupEnvelope(snapshot));
+}
+
+export async function restoreRogueLabBackup(input: unknown) {
+  const snapshot = validateRogueLabBackup(input);
+  const task = saveQueue.catch(() => {}).then(async () => {
+    const database = await db();
+    await new Promise<void>((resolve, reject) => {
+      const tx = database.transaction("kv", "readwrite"), store = tx.objectStore("kv");
+      const existing: unknown[] = [];
+      let remaining = BACKUP_SLOTS.length, occupied = false;
+      // The empty check and all writes share one native transaction.
+      for (const key of BACKUP_SLOTS) {
+        const request = store.getKey(key);
+        request.onsuccess = () => {
+          existing.push(request.result);
+          if (--remaining !== 0) return;
+          occupied = hasExistingProgress(existing);
+          if (occupied) { tx.abort(); return; }
+          for (const slot of BACKUP_SLOTS)
+            if (Object.hasOwn(snapshot.slots, slot)) store.add(snapshot.slots[slot], slot);
+        };
+      }
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(new Error(occupied ? occupiedBackup : "未能恢复备份；本地进度没有修改。"));
+    });
+  });
+  saveQueue = task;
+  return task;
+}
+
 export async function loadProfile() {
   try {
     const p = await read<unknown>("profile");

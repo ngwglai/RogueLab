@@ -1,8 +1,19 @@
+import {
+  CROSS_25_FENCES, chapterCrossState, chapterCrossHost, chapterEndlessRestricted, chapterRecurringState, recurringChapter, CROSS_CHAPTER_FENCE, isChapterId, isPrivateChapterRun,
+  localChapterEncounter, PRIVATE_CHAPTER_FENCE_AFTER,
+} from "./chapterRules";
+import { admitCavern25, beginCavern25 } from "./cavern25World";
+import { admitLateCastleBoss } from "./castleLateWorld";
+import { castleBossQa, usesCastleBossWorld } from "./castleBossWorld";
+import { isGardenQa } from "./gardenWorld";
+import { pairTwins } from "./cavernTwins";
+import { isCavernQa } from "./cavernWorld";
 import { duration, waveBonus } from "./market";
 import type { Combat } from "./combat";
 import type { Enemy, EnemyId, Run, Vec } from "./types";
 import { difficulty, ENEMIES, LIMITS } from "../data/content";
-import { MAPS } from "../data/maps";
+import { mapDefinition } from "../data/maps";
+import { CASTLE_MAP_ID } from "../data/castleMap";
 import { environment } from "./environment";
 import { random } from "./math";
 
@@ -86,8 +97,14 @@ export function ensureWaves(s: Run) {
   return (s.wave ??= migrateWaves(s));
 }
 export function bossesDue(s: Run) {
+  const series=recurringChapter(s);
+  if(series?.host==="castle")return Math.min(series.cap/5,Math.floor(ensureWaves(s).number/WAVE_RULES.bossEvery));
+  if (s.environment?.mapId === CASTLE_MAP_ID && !mapDefinition(CASTLE_MAP_ID).bosses.length)
+    return usesCastleBossWorld(s) ? Math.min(4, Math.floor(ensureWaves(s).number / WAVE_RULES.bossEvery)) : 0;
   const due = Math.floor(ensureWaves(s).number / WAVE_RULES.bossEvery);
-  return s.mode === "standard" ? Math.min(WAVE_RULES.finalBoss, due) : due;
+  const cap=recurringChapter(s)?.cap;
+  const max=cap!==undefined?cap/5:WAVE_RULES.finalBoss+(chapterCrossHost(s)?1:0);
+  return s.mode === "standard" || chapterEndlessRestricted(s) ? Math.min(max, due) : due;
 }
 export function waveRemaining(s: Run) {
   const w = ensureWaves(s);
@@ -98,7 +115,9 @@ export function waveRemaining(s: Run) {
 export function prepareRest(c: Combat) {
   const s = c.s,
     w = ensureWaves(s);
-  if (s.journey && s.mode === "standard") return;
+  const recurring=recurringChapter(s);
+  if (s.journey && (s.mode === "standard" || (chapterCrossHost(s)&&w.number===25&&!recurring) ||
+      (recurring&&w.number===recurring.cap))) return;
   const clear = s.enemies.length === 0 && s.bossIndex >= bossesDue(s);
   if (w.status === "resting") {
     if (!clear) {
@@ -125,18 +144,52 @@ type Spawn = (
   elite?: boolean,
 ) => Enemy | undefined;
 /** At most one transition per step. Unadmitted ordinary slots expire at the cap, not a queue. */
+export function forestBossForOrdinal(ordinal: number, mode: Run["mode"], seed: number): EnemyId {
+  const roster: readonly EnemyId[] = ['warden', 'wolfKing', 'witch', 'flora'];
+  if (mode !== "endless" || ordinal <= roster.length)
+    return roster[(ordinal - 1) % roster.length];
+  // Independent of per-frame RNG; a capacity denial/reload cannot reroll the pending boss.
+  let hash = (seed ^ Math.imul(ordinal, 0x9e3779b9)) >>> 0;
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  return roster[((hash ^ (hash >>> 16)) >>> 0) % roster.length];
+}
 export function tickWaves(c: Combat, _dt: number, spawn: Spawn) {
   const s = c.s;
   prepareRest(c);
   let w = ensureWaves(s);
   if (w.status === "resting" && waveRemaining(s) > 0) return;
-  if (waveRemaining(s) <= 0) {
-    if (s.journey && s.mode === "standard" && w.number === 20) {
-      s.phase = "victory";
-      s.victoryClaimed = true;
+  const hosted=chapterCrossHost(s),recurring=recurringChapter(s);
+  const holdLocalBoss=hosted&&w.number===24&&(s.bossIndex<4||(recurring&&s.stats.bosses!==4)||
+    s.enemies.some(e=>e.hp>0&&ENEMIES[e.kind].boss));
+  const holdLast=hosted&&!recurring&&w.number===25;
+  const series=chapterRecurringState(s);
+  const seriesWave=recurring&&w.number>=25&&w.number%5===0;
+  const waitingSeries=seriesWave&&(!series||series.schedule.admitted!==w.number/5||!!series.schedule.active);
+  const seriesCap=recurring&&w.number===recurring.cap;
+  if(seriesCap&&waveRemaining(s)<=0&&!waitingSeries&&series?.history.at(-1)?.receipt.ordinal===w.number/5){
+    s.chapterFence=recurring.stop;
+    return;
+  }
+  if(holdLast&&waveRemaining(s)<=0&&chapterCrossState(s)?.cleared) {
+    s.chapterFence=CROSS_25_FENCES[hosted];
+    return;
+  }
+  if (waveRemaining(s) <= 0 && !holdLocalBoss && !holdLast && !waitingSeries && !seriesCap) {
+    if (w.number === PRIVATE_CHAPTER_FENCE_AFTER && chapterEndlessRestricted(s) && !hosted) {
+      s.chapterFence = CROSS_CHAPTER_FENCE;
       return;
     }
+    if (s.journey && s.mode === "standard" && w.number === 20) {
+      // The isolated castle is not a complete chapter until the real boss roster is integrated.
+      if (environment(s).mapId !== CASTLE_MAP_ID || isPrivateChapterRun(s) || mapDefinition(CASTLE_MAP_ID).bosses.length === WAVE_RULES.finalBoss) {
+        s.phase = "victory";
+        s.victoryClaimed = true;
+        return;
+      }
+    }
     w = s.wave = newWave(w.number + 1, s.time);
+    if (hosted&&w.number===25)beginCavern25(s);
     if (s.journey) {
       if (s.mode === "standard") w.duration = duration(w.boss);
       waveBonus(s);
@@ -150,22 +203,43 @@ export function tickWaves(c: Combat, _dt: number, spawn: Spawn) {
     w.announced = true;
     c.sound(w.boss ? "bossWave" : "wave");
   }
-  const map = MAPS[environment(s).mapId];
+  const map = mapDefinition(environment(s).mapId);
+  const cross=!!hosted&&(recurring?w.number>=25:w.number===25);
+  if(cross&&w.number%5===0){
+    admitCavern25(c,spawn);
+    if(s.bossIndex<w.number/5)return;
+  }
   // Pending bosses are an ordinal range [bossIndex+1, due], constant space even in endless.
   if (
-    s.bossIndex < bossesDue(s) &&
+    !cross && (map.bosses.length > 0 || usesCastleBossWorld(s)) && s.bossIndex < bossesDue(s) &&
     ((s.journey && s.mode === "standard") ||
       !s.enemies.some((e) => e.hp > 0 && ENEMIES[e.kind].boss))
   ) {
     const index = s.bossIndex;
-    const kind =
-      s.mode === "endless" && index >= 4 && index % 3 === 2
-        ? "mirrorMaiden"
-        : map.bosses[index % map.bosses.length];
-    const e = spawn(c, kind);
+    const chapter = isPrivateChapterRun(s) && isChapterId(map.id);
+    const encounter = chapter && isChapterId(map.id) ? localChapterEncounter(map.id,index+1,s.mode,s.seed) : undefined;
+    const kind = chapter ? encounter?.leader :
+      castleBossQa(s)&&index<4 ? (["eina","shion","mia","selena"] as const)[index]
+        : isGardenQa(s)&&index<4 ? (["mimi","pudding","nicole","aili"] as const)[index]
+        : isCavernQa(s) && index < 3
+        ? (index===0 ? "titan" : index===1 ? "alice" : "narlie")
+        : map.id === "forest" && s.ruleset === "forest-sample-v1"
+        ? forestBossForOrdinal(index + 1, s.mode, s.seed)
+        : s.mode === "endless" && index >= 4 && index % 3 === 2
+          ? "mirrorMaiden"
+          : map.bosses[index % map.bosses.length];
+    const e = kind ? spawn(c, kind) : undefined;
     if (e) {
+      const partnerId = encounter?.partner ?? (isCavernQa(s)&&kind==="narlie" ? "noya" : undefined);
+      if(partnerId){
+        const partner=spawn(c,partnerId,{x:e.x+112,y:e.y});
+        if(!partner){s.enemies=s.enemies.filter(x=>x!==e);return;}
+        pairTwins(e,partner);
+        partner.bossOrdinal=s.bossIndex+1;
+      }
       e.bossOrdinal = ++s.bossIndex;
-      s.event = `首领降临 · ${ENEMIES[kind].name}`;
+      if(usesCastleBossWorld(s))admitLateCastleBoss(s,e);
+      s.event = `首领降临 · ${s.ruleset === "forest-sample-v1" && kind === "witch" ? "黑猫蒂娜" : ENEMIES[e.kind].name}`;
       s.eventUntil = s.time + 8;
       c.sound("bossWave");
     }

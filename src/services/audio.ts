@@ -2,6 +2,8 @@ import { resourceUrl } from "./resourceUrl";
 import type { Preparation } from "./preload";
 import {
   MAP_PLAYLISTS,
+  CASTLE_BGM_TRACKS,
+  CASTLE_BELL_SFX,
   SFX,
   MUSIC_GAINS,
   type MusicTrackId,
@@ -34,7 +36,8 @@ export class AudioEngine {
   setMap(map: MapId, reset = false) {
     if (this.map === map && !reset) return;
     this.map = map;
-    this.ids = MAP_PLAYLISTS[map];
+    this.ids = map === "castle" ? CASTLE_BGM_TRACKS : MAP_PLAYLISTS[map];
+    if (map === "castle" && SFX[CASTLE_BELL_SFX]) void this.bank.load(CASTLE_BELL_SFX);
     this.tracks = this.ids.map((id) =>
       resourceUrl("audio/battle-" + id + ".mp3"),
     );
@@ -72,7 +75,8 @@ export class AudioEngine {
   }
   preparation(): Preparation[] {
     return [
-      ...[...new Set(Object.values(SFX).map((def) => def.file))].map(
+      ...[...new Set(Object.values(SFX).map((def) => def.file).filter((file) =>
+        this.map === "castle" || file !== CASTLE_BELL_SFX))].map(
         (file) => ({
           name: file,
           group: "战斗音效",

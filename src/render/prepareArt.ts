@@ -1,7 +1,8 @@
 import type Phaser from "phaser";
 import { CHARACTER_SHEETS, FRAME_SIZE } from "../data/characterAnimations";
 import { EFFECT_SHEETS } from "../data/effects";
-import { preparedArt, VISUALS } from "../data/visuals";
+import { FOREST_MOTION_SHEETS } from "../data/characterAnimations";
+import { CASTLE_QA_VISUALS, CAVERN_QA_VISUALS, EXPERIMENTAL_VISUALS, GARDEN_QA_VISUALS, preparedArt, VISUALS } from "../data/visuals";
 import { ASSET_IDS, decodeImage } from "../services/assets";
 import type { Preparation } from "../services/preload";
 import { localResourceUrl } from "../services/resourceUrl";
@@ -20,9 +21,17 @@ const categories: Record<string, string> = {
 
 export function artTasks(
   textures: Phaser.Textures.TextureManager,
+  includeCavernQa = false,
+  includeGardenQa = false,
+  includeCastleBossQa = false,
+  selectedChapterKeys?:ReadonlySet<string>,
 ): Preparation[] {
   const files = new Map<string, string[]>();
-  for (const [id, path] of Object.entries(VISUALS)) {
+  const visuals = { ...VISUALS, ...(includeCavernQa||selectedChapterKeys ? CAVERN_QA_VISUALS : {}),
+    ...(includeGardenQa||selectedChapterKeys ? GARDEN_QA_VISUALS : {}),
+    ...(includeCastleBossQa||selectedChapterKeys ? CASTLE_QA_VISUALS : {}) };
+  for (const [id, path] of Object.entries(visuals)) {
+    if(selectedChapterKeys&&(!selectedChapterKeys.has(id)||textures.exists("builtin:"+id)))continue;
     if (!files.has(path)) files.set(path, []);
     files.get(path)!.push(id);
   }
@@ -30,7 +39,7 @@ export function artTasks(
   for (const [path, ids] of files) {
     tasks.push({
       group:
-        categories[ids[0].split(".")[0]] ??
+        (ids[0].startsWith("cavern.") ? "洞窟验收素材" : ids[0].startsWith("garden.") ? "庭院验收素材" : ids[0].startsWith("castle.enemy.") ? "城堡首领验收素材" : categories[ids[0].split(".")[0]]) ??
         ASSET_IDS.find((a) => a.id === ids[0])!.group,
       name: path,
       async prepare(attempt) {
@@ -40,9 +49,9 @@ export function artTasks(
           const img = await decodeImage(url, 120000);
           for (const id of ids) {
             const key = "builtin:" + id;
-            const sheet = CHARACTER_SHEETS[id]
+            const sheet = FOREST_MOTION_SHEETS[id] ?? (CHARACTER_SHEETS[id]
               ? { frameWidth: FRAME_SIZE, frameHeight: FRAME_SIZE, frames: 8 }
-              : EFFECT_SHEETS[id];
+              : EFFECT_SHEETS[id]);
             if (
               sheet &&
               Math.floor(img.width / sheet.frameWidth) *
@@ -86,6 +95,7 @@ export function artTasks(
           },
     });
   }
+  if(selectedChapterKeys)return tasks;
   for (const { id, group } of ASSET_IDS.filter((a) => !VISUALS[a.id])) {
     tasks.push({
       name: id,
@@ -99,4 +109,22 @@ export function artTasks(
     });
   }
   return tasks;
+}
+
+export function experimentalRoleArtTasks(textures:Phaser.Textures.TextureManager,role:string):Preparation[]{
+  // Only battle poses enter texture memory. Portrait and icons use HTML
+  // components, on demand from the hashed art map when that role is shown.
+  const prefix="forest.player."+role;
+  return Object.entries(EXPERIMENTAL_VISUALS).filter(([id])=>id===prefix||id.startsWith(prefix+".")).map(([id,path])=>({
+    name:path,group:"实验职业动作",
+    async prepare(attempt) {
+      const key="builtin:"+id;
+      if(textures.exists(key))return;
+      const url=await localResourceUrl("assets/"+path,attempt);
+      try {
+        const img=await decodeImage(url,120000);
+        if(img.width!==256||img.height!==256||!textures.addImage(key,img))throw new Error("实验角色动作帧尺寸不正确。");
+      } finally { URL.revokeObjectURL(url.split("#")[0]); }
+    },
+  }));
 }

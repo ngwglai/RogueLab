@@ -45,12 +45,7 @@ const glyphs: Record<Talent, string> = {
   crit: "M2 12Q12-3 22 12 12 27 2 12ZM12 8l3 4-3 4-3-4Z",
   omen: "M12 2l2.5 7 7.5 3-7.5 3L12 22l-2.5-7L2 12l7.5-3ZM4 3v4M2 5h4m12 14h4m-2-2v4",
   haste: "M14 2 4 14h7l-1 8 10-13h-8Z",
-  affinity: "M10 8a6 6 0 1 0 0 8M14 8a6 6 0 1 1 0 8M12 8l3 4-3 4-3-4Z",
-  ritual: "M12 2 2 19h20Zm0 5-8 14m8-14 8 14M6 12h12m-6 3v6",
-  sacrifice:
-    "M20 16A9 9 0 1 1 9 4q-3 13 11 12ZM17 2l1 4 4 1-4 2-1 4-2-4-4-2 4-1Z",
-  oracle:
-    "M6 18h12l2 3H4Zm13-8a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM12 6l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z",
+  arsenalSlots: "M4 6h16v13H4ZM8 6V3h8v3m-4 3v7M8 13h8",
   renew: "M12 22V10m0 9Q3 19 3 9q9 0 9 10Zm0-6q0-10 9-10 0 10-9 10Z",
   shield: "M12 2 3 6q0 12 9 16 9-4 9-16ZM12 6v12M7 9h10",
   rescue:

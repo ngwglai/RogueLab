@@ -5,6 +5,8 @@ const { version } = JSON.parse(
 import { ensureDeck } from "../src/core/deckState";
 import { recalculate } from "../src/core/fate";
 import { heldLayers } from "../src/core/deckState";
+import { catalogue, retiredCard } from "../src/data/contracts";
+import { ENEMIES, SKILLS, WEAPONS } from "../src/data/content";
 import { test, expect, Page } from "@playwright/test";
 import { createRun } from "../src/core/create";
 import { World } from "../src/core/world";
@@ -641,13 +643,18 @@ fateTest("v1.2 三类图鉴、当前构筑合并层数及独立刷新", async ({
   await page.goto("/");
   await expect(page.locator(".version")).toContainText(`v${version}`);
   await page.getByRole("button", { name: "远征图鉴", exact: true }).click();
-  await expect(page.locator(".codex-card")).toHaveCount(89);
+  const publishedCards = catalogue.filter((u) => !retiredCard(u));
+  const tiles = page.locator(".codex-card");
+  await expect(tiles).toHaveCount(publishedCards.length);
+  await expect(page.getByText(new RegExp(`全部${publishedCards.length}种卡牌`))).toBeVisible();
+  expect(await tiles.locator("h3").allTextContents().then(names => names.map(n => n.trim()))).toEqual(publishedCards.map((u) => u.name));
+  await expect(tiles.getByRole("heading", { name: "无垠领悟", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "技能图鉴", exact: true }).click();
-  await expect(page.locator(".codex-card")).toHaveCount(11);
+  await expect(tiles).toHaveCount(Object.keys(SKILLS).length + Object.keys(WEAPONS).length);
   await page.getByRole("button", { name: "怪物图鉴", exact: true }).click();
-  await expect(page.locator(".codex-card")).toHaveCount(24);
+  await expect(tiles).toHaveCount(Object.keys(ENEMIES).length);
   const { grant } = await import("../src/core/progression");
-  const s = createRun("standard");
+  const s = createRun("standard", "ranger", 81280);
   grant(s, "power");
   grant(s, "power");
   s.phase = "upgrade";
@@ -666,6 +673,28 @@ fateTest("v1.2 三类图鉴、当前构筑合并层数及独立刷新", async ({
     .poll(async () => (await get(page, "run")).deck.refreshes)
     .toBe(2);
 });
+fateTest("远征天赋：只可替换指定卡位一次，并实际落盘", async ({ page }) => {
+  const { begin } = await import("../src/core/market");
+  const { DEFAULT_PROFILE } = await import("../src/services/storage");
+  const { offer } = await import("../src/core/cardPool");
+  const s = begin(createRun("standard", "ranger", 81281), DEFAULT_PROFILE);
+  s.journey!.ranks.rewrite = 1;
+  offer(s);
+  expect(s.choices).toHaveLength(3);
+  const old = [...s.choices];
+  await resume(page, s);
+  await page.locator('[data-action="single-1"]').click();
+  await expect(page.locator('[data-action="single-1"]')).toBeDisabled();
+  await expect(page.locator('[data-action="single-0"]')).toBeEnabled();
+  await expect(page.locator('[data-action="single-2"]')).toBeEnabled();
+  await expect.poll(async () => (await get(page, "run")).journey.rerolled).toEqual([1]);
+  const saved = await get(page,"run");
+  expect(saved.choices).toHaveLength(3);
+  expect(saved.choices[0]).toBe(old[0]);
+  expect(saved.choices[2]).toBe(old[2]);
+  expect(old).not.toContain(saved.choices[1]);
+});
+
 fateTest("v1.2 掉落触发负面抽卡，读取后奖励队列不丢失", async ({ page }) => {
   const { placeDrop } = await import("../src/core/drops");
   const s = createRun("endless");

@@ -11,6 +11,7 @@ export function resourceUrl(path: string) {
 export function playableUrls() {
   return Object.keys(__RESOURCE_HASHES__)
     .filter((p) => !/^audio\/battle-/.test(p))
+    .filter((p) => !/^assets\/(cavern-qa|experimental-roles)\//.test(p))
     .map((p) => new URL(resourceUrl(p), document.baseURI).href);
 }
 // Keep separate from optional track data. Different games/subpath deployments never share entries.

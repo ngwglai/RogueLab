@@ -1,0 +1,72 @@
+import {it,expect} from "vitest";
+import {createRun} from "../src/core/create";
+import {begin,buy,forge,price,rerollBody} from "../src/core/market";
+import {applyUpgrade,checkLevel} from "../src/core/progression";
+import {forestGrowth,FOREST_RULESET,validGrowthState} from "../src/core/forestGrowthState";
+import {queueBossReward,redrawForest,cancelForestNegative} from "../src/core/forestProgression";
+import {growthStats} from "../src/core/forestGrowth";
+import {grantForestCard,receiveForgeLayers} from "../src/core/forestRewards";
+import {FOREST_CARDS,forgeCards,negativeCards} from "../src/data/cards/starlight";
+import {xpNeeded} from "../src/data/content";
+import {ensureDeck} from "../src/core/deckState";
+import type {Run,Profile} from "../src/core/types";
+const profile={version:1,records:[],unlocks:[],best:0} as Profile;
+const make=(seed=13)=>begin(Object.assign(createRun("standard","ranger",seed),{ruleset:FOREST_RULESET}),profile);
+const close=(s:Run)=>{let n=0;while(s.phase==="upgrade"&&n++<20)expect(applyUpgrade(s,s.choices[0])).toBe(true);expect(s.phase).toBe("playing");};
+it("keeps exact source catalogue, real original, and gates unfinished mechanics",()=>{
+  expect(FOREST_CARDS.size).toBe(122);expect(forgeCards).toHaveLength(14);expect(negativeCards).toHaveLength(8);
+  const old=begin(createRun("standard","ranger",13),profile),s=make();
+  expect(forestGrowth(old)).toBeUndefined();expect(growthStats(old)).toBeUndefined();
+  expect(old.player.maxHp).toBe(110);expect(s.player.maxHp).toBe(580);expect(validGrowthState(s)).toBe(true);
+  expect(grantForestCard(s,"time_stop","positive")).toBe(false);
+});
+it("awards all level milestones and one ordinal boss draw after natural drop priority",()=>{
+  const s=make();s.bossIndex=2;
+  expect(queueBossReward(s,2)).toBe(true);expect(queueBossReward(s,2)).toBe(false);expect(queueBossReward(s,3)).toBe(false);
+  ensureDeck(s).pending.negative=1;ensureDeck(s).pending.positive=1;
+  for(let L=1;L<8;L++)s.player.xp+=xpNeeded(L);
+  checkLevel(s);expect(forestGrowth(s)?.offers?.polarity).toBe("negative");
+  expect(applyUpgrade(s,s.choices[0])).toBe(true);expect(forestGrowth(s)?.offers?.source).toBe("drop");expect(forestGrowth(s)?.offers?.polarity).toBe("positive");
+  expect(applyUpgrade(s,s.choices[0])).toBe(true);
+  expect(s.player.level).toBe(8);expect(s.player.xp).toBe(0);expect(forestGrowth(s)?.levels).toBe(7);
+  expect(forestGrowth(s)?.offers?.source).toBe("boss");expect(forestGrowth(s)?.pendingLevels).toBe(2);
+  expect(validGrowthState(s)).toBe(true);close(s);expect(validGrowthState(s)).toBe(true);
+});
+it("debits real forge and tier, while box does not alter price or counts",()=>{
+  const s=make();s.journey!.gold=800;
+  expect(price(s)).toBe(70);const offer=s.journey!.offers[0];
+  expect(forge(s,0)).toBe(true);expect(s.journey!.gold).toBe(730);expect(s.player.upgrades[offer.id]).toBe(offer.layers);
+  expect(price(s)).toBe(83);expect(buy(s,"orbitalSatellite")).toBe(false);
+  expect(buy(s,"bow")).toBe(true);expect(s.player.weapons.bow).toBe(2);expect(s.journey!.gold).toBe(550);
+  expect(grantForestCard(s,"gold_chest","positive")).toBe(true);expect(s.journey!.rolls).toBe(1);
+  expect(s.journey!.gold).toBe(550);expect(price(s)).toBe(83);expect(validGrowthState(s)).toBe(true);
+});
+it("persistently rerolls one slot only and rejects false level ledger",()=>{
+  const s=make();s.journey!.ranks.rewrite=1;expect(rerollBody(s,1)).toBe(true);expect(rerollBody(s,1)).toBe(false);
+  ensureDeck(s).pending.positive=1;checkLevel(s);
+  const picks=[...s.choices];expect(redrawForest(s,1)).toBe(true);expect(redrawForest(s,1)).toBe(false);
+  expect(s.choices[0]).toBe(picks[0]);expect(s.choices[1]).not.toBe(picks[1]);expect(s.choices[2]).toBe(picks[2]);
+  const restored=structuredClone(s);expect(validGrowthState(restored)).toBe(true);expect(redrawForest(restored,1)).toBe(false);
+  restored.journey!.growth!.levels=1000;expect(validGrowthState(restored)).toBe(false);
+});
+it("does not grant a canceled negative, gold and erosion both follow armor independent current power",()=>{
+  const s=make();s.journey!.gold=450;
+  expect(receiveForgeLayers(s,"aspect_power")).toBe(true);
+  expect(grantForestCard(s,"golden_rule","positive")).toBe(true);expect(growthStats(s)?.power).toBe(58+8+16);
+  expect(grantForestCard(s,"fate_exchange","positive")).toBe(true);
+  expect(grantForestCard(s,"erosion","negative")).toBe(true);expect(growthStats(s)?.power).toBeCloseTo((58+8+16)/1.08);
+  ensureDeck(s).pending.negative=1;checkLevel(s);expect(cancelForestNegative(s)).toBe(true);
+  expect(s.journey!.gold).toBe(270);expect(s.player.upgrades.erosion).toBe(1);expect(growthStats(s)?.power).toBeCloseTo((58+8+8)/1.08);
+});
+it("two-pick draw keeps the surviving candidate position's existing reroll",()=>{
+ const s=make();s.journey!.ranks.rewrite=1;
+ const g=forestGrowth(s)!;g.deferred=true;ensureDeck(s).pending.positive=1;checkLevel(s);
+ expect(g.offers?.picks).toBe(2);
+ expect(redrawForest(s,1)).toBe(true);
+ const prior=s.choices[1];
+ expect(applyUpgrade(s,s.choices[0])).toBe(true);
+ expect(s.choices[0]).toBe(prior);
+ expect(s.journey!.rerolled).toEqual([0]);
+ expect(redrawForest(s,0)).toBe(false);
+ expect(redrawForest(s,1)).toBe(true);
+});

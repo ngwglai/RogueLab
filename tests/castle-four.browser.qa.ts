@@ -1,0 +1,21 @@
+import {test,expect} from "@playwright/test";
+const bosses=[[5,"幽灵画师·绘奈"],[10,"幽冥乐师·希音"],[15,"镜中少女·米娅"],[20,"永夜女王·塞蕾娜"]] as const;
+for(const [wave,name] of bosses)test("actual castle QA wave "+wave+" enters from a prior-boundary slot",async({page},info)=>{
+ const errors:string[]=[];page.on("pageerror",e=>errors.push(String(e)));
+ await page.goto("/castle-boss-qa.html");
+ await expect(page.locator("#status")).toContainText("准备就绪",{timeout:55000});
+ await expect(page.locator("#game canvas")).toBeVisible();
+ const fixture=page.locator('[data-wave="'+wave+'"]');
+ await fixture.click();
+ await expect(page.locator("#status")).toContainText(name,{timeout:18000});
+ await expect(page.locator("#status")).toContainText("第 "+wave+" 波");
+ await page.locator("#save").click();
+ await expect(page.locator("#status")).toContainText("已保存隔离档");
+ await page.screenshot({path:info.outputPath("castle-"+wave+".png")});
+ await page.reload();
+ await expect(page.locator("#load")).toBeEnabled({timeout:55000});
+ await page.locator("#load").click();
+ await expect(page.locator("#status")).toContainText("独立当前档");
+ await expect(page.locator("#status")).toContainText(name);
+ expect(errors).toEqual([]);
+});

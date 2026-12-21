@@ -1,12 +1,17 @@
+import type { PRIVATE_CHAPTER_VERSION } from "./chapterRules";
 import { buildState } from "./buildState";
 import { initialRevival } from "./revival";
 import { newWave } from "./waves";
-import { MAPS } from "../data/maps";
+import { mapDefinition } from "../data/maps";
+import { CASTLE_ARENA, CASTLE_MAP_ID, CASTLE_PILLARS } from "../data/castleMap";
+import { castleSeed } from "./castleBells";
 import { initializeMap } from "./environment";
 import type { MapId } from "../data/maps";
 import type { Run, Mode, SkillId } from "./types";
 import { CHARACTERS, LIMITS } from "../data/content";
 import { random } from "./math";
+import { initializeForestCombat } from "./forestCombatState";
+import { FOREST_SAMPLE_RULESET, validRulesetMarker, type RunRuleset } from "./rulesets";
 export function createRun(
   mode: Mode,
   character = "ranger",
@@ -14,7 +19,11 @@ export function createRun(
   primary?: SkillId,
   secondary: SkillId = "ward",
   map: MapId = "forest",
+  ruleset?: RunRuleset,
+  chapter?: typeof PRIVATE_CHAPTER_VERSION,
 ): Run {
+  if (!validRulesetMarker(ruleset, map, character, chapter)) throw new Error("角色与远征规则不匹配。");
+  if (map === CASTLE_MAP_ID && !castleSeed(seed)) throw new Error("城堡远征种子不合法。");
   const c = CHARACTERS.find((c) => c.id === character) || CHARACTERS[0];
   const s: Run = {
     version: 5,
@@ -77,18 +86,30 @@ export function createRun(
     nextEvent: 90,
     victoryClaimed: false,
   };
-  const terrain = MAPS[map].obstacles;
-  for (let y = 320; y < LIMITS.world - 200; y += terrain.stepY)
-    for (let x = 300; x < LIMITS.world - 200; x += terrain.stepX) {
-      if (Math.hypot(x - 1800, y - 1800) < 390) continue;
-      s.rocks.push({
-        x: x + random(s) * terrain.jitter,
-        y: y + random(s) * terrain.jitter,
-        r:
-          terrain.minRadius +
-          random(s) * (terrain.maxRadius - terrain.minRadius),
-      });
-    }
+  if (chapter !== undefined) s.chapterQa=chapter;
+  if (ruleset) {
+    s.ruleset = ruleset;
+    if (ruleset === FOREST_SAMPLE_RULESET && !initializeForestCombat(s)) throw new Error("森林样板角色初始化失败。");
+  }
+  if (map === CASTLE_MAP_ID) {
+    Object.assign(s.player, CASTLE_ARENA.spawn);
+    s.rocks = CASTLE_PILLARS.map((p) => ({ ...p }));
+    s.event = "永夜城堡 · 红毯大厅";
+    s.eventUntil = 4;
+  } else {
+    const terrain = mapDefinition(map).obstacles;
+    for (let y = 320; y < LIMITS.world - 200; y += terrain.stepY)
+      for (let x = 300; x < LIMITS.world - 200; x += terrain.stepX) {
+        if (Math.hypot(x - 1800, y - 1800) < 390) continue;
+        s.rocks.push({
+          x: x + random(s) * terrain.jitter,
+          y: y + random(s) * terrain.jitter,
+          r:
+            terrain.minRadius +
+            random(s) * (terrain.maxRadius - terrain.minRadius),
+        });
+      }
+  }
   initializeMap(s, map);
   buildState(s);
   return s;

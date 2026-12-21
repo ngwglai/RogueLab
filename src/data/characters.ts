@@ -1,4 +1,9 @@
 import type { EnemyId, SkillId, WeaponId } from "../core/types";
+
+// Experimental role IDs do not share the old role or enter either selection screen.
+export const FOREST_LUNA_ID = "forest-luna" as const;
+export const FOREST_MEILU_ID = "forest-meilu" as const;
+export const FOREST_FEIYE_ID = "forest-feiye" as const;
 export const CHARACTERS = [
   {
     id: "ranger",
@@ -33,4 +38,132 @@ export const CHARACTERS = [
     desc: "安静的星月魔法师。让水晶星火照亮森林，以灼烧和控制创造施法空间。",
     color: "#c9b2ff",
   },
+  {
+    id: FOREST_LUNA_ID,
+    name: "月棱引光 · 露娜",
+    role: "法师 · 贯通光柱",
+    weapon: "ember" as WeaponId, // Existing storage ID, not the ordinary Ember attack.
+    hp: 540,
+    speed: 215,
+    skill: "lance" as SkillId,
+    desc: "用光柱贯穿成列的敌人，掌控蓄力、落点和强化时机。",
+    color: "#b3a9fd",
+  },
+  {
+    id: FOREST_MEILU_ID,
+    name: "莓辉盾卫 · 莓露",
+    role: "骑士 · 环击与守护",
+    weapon: "blade" as WeaponId,
+    hp: 720,
+    speed: 195,
+    skill: "lance" as SkillId,
+    desc: "环击身边围攻者，及时举盾减伤或将来袭化作生命。",
+    color: "#f2a2b9",
+  },
+  {
+    id: FOREST_FEIYE_ID,
+    name: "绯烬术士 · 绯夜",
+    role: "术士 · 地面火坑与控场",
+    weapon: "ember" as WeaponId,
+    hp: 560,
+    speed: 220,
+    skill: "lance" as SkillId,
+    desc: "沿敌人的必经道路布下火坑，再用恐惧改变它们的路线。",
+    color: "#f5a174",
+  },
+  {
+    id: "warrior",
+    name: "星锋勇者 · 艾琳",
+    role: "战士 · 强化横斩",
+    weapon: "blade" as WeaponId,
+    hp: 680,
+    speed: 210,
+    skill: "ice" as SkillId,
+    desc: "用扇形斩击清出侧翼，护盾穿越怪潮，最后以剑刃风暴席卷周身。",
+    color: "#ffc18c",
+  },
 ];
+
+// This registry is used only by a new, explicitly opted-in Forest sample.
+export const FOREST_CHARACTERS = {
+  [FOREST_FEIYE_ID]:{
+    id:FOREST_FEIYE_ID,
+    name:"绯烬术士 · 绯夜",
+    role:"术士 · 地面火坑与控场",
+    desc:"沿敌人的必经道路布下火坑，再用恐惧改变它们的路线。",
+    color:"#f5a174",
+    weapon:"ember",
+    power:56,
+    hp:560,
+    reduction:.03,
+    speed:220,
+    attackFrequency:.84,
+    regen:.9,
+    attackRange:430,
+  },
+  [FOREST_MEILU_ID]: {
+    id: FOREST_MEILU_ID,
+    name: "莓辉盾卫 · 莓露",
+    role: "骑士 · 环击与守护",
+    desc: "环击身边围攻者，及时举盾减伤或将来袭化作生命。",
+    color: "#f2a2b9",
+    weapon: "blade",
+    power: 66,
+    hp: 720,
+    reduction: 0.16,
+    speed: 195,
+    attackFrequency: 0.72,
+    regen: 1.8,
+    attackRange: 130,
+  },
+  [FOREST_LUNA_ID]: {
+    id: FOREST_LUNA_ID,
+    name: "月棱引光 · 露娜",
+    role: "法师 · 贯通光柱",
+    desc: "用光柱贯穿成列的敌人，掌控蓄力、落点和强化时机。",
+    color: "#b3a9fd",
+    weapon: "ember",
+    power: 54,
+    hp: 540,
+    reduction: 0.02,
+    speed: 215,
+    attackFrequency: 0.76,
+    regen: 0.7,
+    attackRange: 490,
+  },
+  ranger: {
+    id: "ranger",
+    name: "逐星游侠 · 莉芙",
+    role: "弓箭手 · 扇形箭岚",
+    desc: "七支箭扫过扇面，疾风助你侧移；包围中可以用环天齐射反击。",
+    color: "#a9eccb",
+    weapon: "bow",
+    power: 58,
+    hp: 580,
+    reduction: 0.04,
+    speed: 235,
+    attackFrequency: 1.05,
+    regen: 0.8,
+    attackRange: 520,
+  },
+  warrior: {
+    id: "warrior",
+    name: "星锋勇者 · 艾琳",
+    role: "战士 · 强化横斩",
+    desc: "用扇形斩击清出侧翼，护盾穿越怪潮，最后以剑刃风暴席卷周身。",
+    color: "#ffc18c",
+    weapon: "blade",
+    power: 70,
+    hp: 680,
+    reduction: 0.1,
+    speed: 210,
+    attackFrequency: 0.9,
+    regen: 1.5,
+    attackRange: 155,
+  },
+} as const;
+export type ForestCharacterId = keyof typeof FOREST_CHARACTERS;
+export const forestCharacter = (id: string) =>
+  Object.hasOwn(FOREST_CHARACTERS, id)
+    ? FOREST_CHARACTERS[id as ForestCharacterId]
+    : undefined;

@@ -20,6 +20,7 @@ export function move(
   dy: number,
   r: number,
   rocks: Rock[],
+  observeStep?: (x: number, y: number) => void,
 ) {
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
   dx = clamp(dx, -LIMITS.world, LIMITS.world);
@@ -44,6 +45,7 @@ export function move(
     }
     body.x = clamp(body.x, r, LIMITS.world - r);
     body.y = clamp(body.y, r, LIMITS.world - r);
+    observeStep?.(body.x, body.y);
   }
 }
 export class SpatialHash<T extends Vec> {

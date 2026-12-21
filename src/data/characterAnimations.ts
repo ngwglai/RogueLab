@@ -32,3 +32,14 @@ export const CHARACTER_SHEETS = Object.fromEntries(
 export function animationId(character: string, action: CharacterAction) {
   return `animation.${character}.${action}`;
 }
+
+/** Generated forest sheets use the same foot as the authored single poses. */
+export const FOREST_MOTION_SHEETS: Readonly<Record<string,{frameWidth:number; frameHeight:number; frames:number}>> =
+  Object.fromEntries(["ranger","warrior"].flatMap(character =>
+    ([["run",6],["hurt",3],["defeat",4]] as const).map(([action,frames])=>[
+      forestMotionId(character,action),{frameWidth:256,frameHeight:256,frames}
+    ])
+  ));
+export function forestMotionId(character:string,action:CharacterAction) {
+  return "forest.player."+character+"."+action;
+}

@@ -1,7 +1,8 @@
+import { ROGUELAB_AI_HISTORY } from "../services/saveNamespace";
 import type { LabSession, LabConfig } from "./session";
 import type { ChoiceEvent } from "./controller";
 import type { SkillEvent } from "./diagnostics";
-export const HISTORY_KEY = "rogue-survivor-ai-lab:v1";
+export const HISTORY_KEY = ROGUELAB_AI_HISTORY;
 export const HISTORY_LIMIT = 12;
 export const HISTORY_BYTES = 1024 * 1024;
 export interface RunRecord {

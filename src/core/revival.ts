@@ -1,6 +1,12 @@
 import { actionDuration } from "../data/characterAnimations";
 import type { Enemy, Run } from "./types";
+import { reviveForestOneLifeShield } from "./forestShieldCards";
+import { interruptForestDashCards } from "./forestMobilityCards";
 import { ENEMIES } from "../data/content";
+import {
+  applyForestSoulCooldownReset, forestDeathRefusesSpark,
+  hasForestFreeRevivalReceipt, hasForestSoulReturn,
+} from "./forestRevivalCards";
 export const REVIVAL_RULES = {
   defeatDuration: actionDuration("defeat"),
   defeatHold: 0.25,
@@ -16,6 +22,7 @@ export interface RevivalState {
   rewardedBoss: number;
   elapsed: number;
   deaths: number;
+  freeForDeath?: number;
 }
 export function initialRevival(rewardedBoss = 0): RevivalState {
   return {
@@ -41,11 +48,14 @@ export function migrateRevival(s: Run) {
 export const ensureRevival = (s: Run) => (s.revival ??= migrateRevival(s));
 export const inPresentation = (s: Run) =>
   ["dying", "revive", "reviving"].includes(s.phase);
+export const revivalHealth = (s: Run) => hasForestSoulReturn(s) ? 1 : REVIVAL_RULES.health;
 export function beginDefeat(s: Run) {
   if (s.phase !== "playing" || s.player.hp > 0) return false;
   const r = ensureRevival(s);
   r.elapsed = 0;
   r.deaths++;
+  if (forestDeathRefusesSpark(s, r.deaths)) r.freeForDeath = r.deaths;
+  else delete r.freeForDeath;
   s.phase = "dying";
   return true;
 }
@@ -100,14 +110,24 @@ export function tickRevival(s: Run, dt: number) {
     s.phase === "dying" &&
     r.elapsed >= REVIVAL_RULES.defeatDuration + REVIVAL_RULES.defeatHold
   ) {
+    if (hasForestFreeRevivalReceipt(s)) {
+      r.elapsed = 0;
+      s.phase = "reviving";
+      return true;
+    }
     r.elapsed = REVIVAL_RULES.defeatDuration + REVIVAL_RULES.defeatHold;
     s.phase = r.remaining > 0 ? "revive" : "dead";
     return true;
   }
   if (s.phase === "reviving" && r.elapsed >= REVIVAL_RULES.reviveDuration) {
-    s.player.hp = s.player.maxHp * REVIVAL_RULES.health;
+    const fraction=revivalHealth(s);
+    s.player.hp = s.player.maxHp * fraction;
+    reviveForestOneLifeShield(s,fraction);
+    applyForestSoulCooldownReset(s);
+    delete r.freeForDeath;
     s.player.invincible = REVIVAL_RULES.invincible;
     s.player.dash = 0;
+    interruptForestDashCards(s);
     r.elapsed = 0;
     s.phase = "playing";
     return true;

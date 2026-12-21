@@ -1,9 +1,20 @@
+import type { GardenTravel } from "./gardenClockwork";
+import { cavern25OwnForestActor } from "./cavern25Context";
+import { stepCastleWorldBoss } from "./castleBossWorld";
+import { gardenPlayerTick,gardenWorldTick } from "./gardenWorld";
+import { cavernQueenTick } from "./cavernQueen";
+import { cavernTwinTick } from "./cavernTwins";
+import { cavernWorldTick, expireCavernTerrain, hasCavernBossContext, usesCavernWorld } from "./cavernWorld";
 import { stage } from "./campaign";
 import { tickWaves } from "./waves";
+import { forestBossAI, forestTargetAI } from "./forestBoss";
 import { bossPatterns } from "./bossPatterns";
 import { advancedAI, tickDefense } from "./creatureAI";
 import { environment } from "./environment";
-import { MAPS } from "../data/maps";
+import { mapDefinition } from "../data/maps";
+import { CASTLE_MAP_ID } from "../data/castleMap";
+import { CASTLE_BELL_BALANCE } from "../data/castleBells";
+import { castleBellSeconds } from "./castleBells";
 import { ENEMY_RULES } from "../data/enemies";
 import type { EnemyId, Vec } from "./types";
 import {
@@ -16,6 +27,7 @@ import {
 } from "../data/content";
 import { clamp, distance, move, random, unit } from "./math";
 import { Combat } from "./combat";
+import { fleeFeiyeFear } from "./forestFeiye";
 export function spawn(c: Combat, kind: EnemyId, position?: Vec, elite = false) {
   const s = c.s,
     def = ENEMIES[kind];
@@ -37,7 +49,7 @@ export function spawn(c: Combat, kind: EnemyId, position?: Vec, elite = false) {
   const d = difficulty(s.time);
   const hp =
     def.hp *
-    MAPS[environment(s).mapId].difficulty *
+    mapDefinition(environment(s).mapId).difficulty *
     (1 + 0.24 * stage(s)) *
     (def.boss ? bossHpMultiplier(s.time) : d.hp) *
     (elite ? ENEMY_RULES.elite.hp : 1);
@@ -76,8 +88,10 @@ export function spawn(c: Combat, kind: EnemyId, position?: Vec, elite = false) {
 export function director(c: Combat, dt: number) {
   const s = c.s,
     d = difficulty(s.time);
+  expireCavernTerrain(s);
+  gardenPlayerTick(c,dt);
   tickWaves(c, dt, spawn);
-  if (s.phase !== "playing") return;
+  if (s.phase !== "playing" || s.chapterFence || environment(s).mapId === CASTLE_MAP_ID) return;
   if (s.wave?.status === "resting") {
     // Freeze the event schedule, rather than accumulating a burst after rest.
     s.nextEvent = Math.min(LIMITS.number, s.nextEvent + dt);
@@ -133,9 +147,12 @@ export function director(c: Combat, dt: number) {
     }
   }
 }
-export function ai(c: Combat, dt: number) {
+export function ai(c: Combat, dt: number, travel?:GardenTravel) {
   const s = c.s,
     p = s.player;
+  const ordinaryActionDt = Math.max(0, dt - castleBellSeconds(s, "timeStasis", dt));
+  const moveScale = dt > 0
+    ? 1 + castleBellSeconds(s, "bloodMoon", dt) / dt * (CASTLE_BELL_BALANCE.bloodMoonMove - 1) : 1;
   for (const e of s.enemies) {
     if (s.phase !== "playing") break;
     if (e.hp <= 0) continue;
@@ -150,17 +167,25 @@ export function ai(c: Combat, dt: number) {
       });
     }
     if (e.hp <= 0 || e.freeze > 0) continue;
+    const actionDt = e.elite || ENEMIES[e.kind].boss ? dt : ordinaryActionDt;
+    if (ordinaryActionDt !== dt && actionDt <= 1e-8) continue;
+    if (s.forestedCombat?.feiye&&fleeFeiyeFear(s,e,dt))continue;
+    if (((s.ruleset === "forest-sample-v1" && environment(s).mapId === "forest")||cavern25OwnForestActor(s,e)) &&
+        (forestTargetAI(c, e, dt) || forestBossAI(c, e, dt, spawn))) continue;
+    if (stepCastleWorldBoss(c,e,dt,spawn)) continue;
+    if (gardenWorldTick(c,e,dt,spawn,travel)) continue;
+    if (cavernWorldTick(c,e,dt) || cavernTwinTick(c,e,dt) || (hasCavernBossContext(s,e.id)&&e.kind==="crystalQueen"&&cavernQueenTick(c,e,dt))) continue;
     if (["warden", "witch", "titan"].includes(e.kind)) {
       bossPatterns(c, e, dt);
       continue;
     }
-    if (advancedAI(c, e, dt)) continue;
+    if (advancedAI(c, e, actionDt, moveScale)) continue;
     const def = ENEMIES[e.kind];
     const d = distance(e, p),
       n = unit(p.x - e.x, p.y - e.y);
     let vx = n.x,
       vy = n.y;
-    e.timer -= dt;
+    e.timer -= actionDt;
     if (e.charge) {
       if (e.timer > 0) {
         vx = 0;
@@ -240,13 +265,13 @@ export function ai(c: Combat, dt: number) {
         }
       }
     }
-    const speed = e.speed * (e.slow > 0 ? 0.48 : 1);
+    const speed = e.speed * (e.slow > 0 ? 0.48 : 1) * moveScale;
     if (!e.charge) {
       const norm = unit(vx, vy);
       vx = norm.x;
       vy = norm.y;
     }
-    move(e, vx * speed * dt, vy * speed * dt, e.r, s.rocks);
+    move(e, vx * speed * actionDt, vy * speed * actionDt, e.r, s.rocks);
     if (distance(e, p) < e.r + 16) c.hurt(e.damage);
   }
 }
