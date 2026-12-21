@@ -8,6 +8,7 @@ import { chapterAvailable, chapterBest } from "../src/core/chapterProgress";
 import { selectEncounter, type EncounterSchedule } from "../src/core/endlessEncounterSchedule";
 import { CAVERN_25_FENCE, CAVERN_MULTI_MODE, CAVERN_MULTI_MAX_WAVE, CAVERN_MULTI_STOP, GARDEN_25_FENCE, GARDEN_MULTI_MODE, GARDEN_MULTI_MAX_WAVE, GARDEN_MULTI_STOP, CASTLE_25_FENCE, chapterCrossState, chapterRecurringState, chapterTerminal, PRIVATE_CHAPTERS, CHAPTER_ENCOUNTERS, type ChapterId } from "../src/core/chapterRules";
 import { decodeChapterRun, decodeChapterSlot, emptyChapterSlot, nextChapterSlot, type ChapterSlot } from "../src/services/chapterQaStorage";
+import { decodeForestLedger, emptyForestLedger, forestDust, transitionForestWithCampaign } from "../src/services/chapterForestContinuation";
 import { buy, forge, price, type MarketWeapon } from "../src/core/market";
 import { growthStats } from "../src/core/forestGrowth";
 import { equippedWeaponRank } from "../src/core/forestRewards";
@@ -23,6 +24,9 @@ import type { Input, Mode, Run, Vec } from "../src/core/types";
 
 const stem=process.argv[2];
 if(!stem || existsSync(stem+".tour.json")) throw new Error("Use a new private output stem.");
+const forestTalentProof=process.argv[3]==="--forest-talents";
+const lane=forestTalentProof?"chapters-v2":"chapters";
+let forestLedger=emptyForestLedger();
 const caveProof=process.argv[3]==="--cave-wave25";
 const gardenProof=process.argv[3]==="--garden-wave25";
 const castleProof=process.argv[3]==="--castle-wave25";
@@ -45,14 +49,15 @@ function playCampaignChapter(slot:ChapterSlot, chapter:ChapterId, seed:number, i
 const role="ranger";
 const key=(index+1).toString(16).padStart(32,"0");
 const recurring=recurringProof&&mode==="endless"&&chapter===crossChapter;
-let indexSlot=nextChapterSlot(slot,slot.revision,{kind:"start",chapter,hero:role,seed,id:key,mode,...(recurring?{roundMode}:{})});
-let world=new World(decodeChapterRun(indexSlot.current!));
+let indexSlot=nextChapterSlot(slot,slot.revision,{kind:"start",chapter,hero:role,seed,id:key,mode,...(recurring?{roundMode}:{})},lane);
+if(forestTalentProof)forestLedger=transitionForestWithCampaign(slot,indexSlot,forestLedger,"start");
+let world=new World(decodeChapterRun(indexSlot.current!,lane));
 let s=world.s;
-const outputName=recurring?chapter+"-recurring":mode==="endless"?chapter+"-endless":chapter;
+const outputName=forestTalentProof?"forest-"+seed:recurring?chapter+"-recurring":mode==="endless"?chapter+"-endless":chapter;
 const cross=mode==="endless"&&chapter===crossChapter;
-const hunt=crossProof&&chapter==="cavern"||gardenRecurring&&recurring;
+const hunt=forestTalentProof||crossProof&&chapter==="cavern"||gardenRecurring&&recurring;
 const policy=new CombatPolicy(COMBAT_V3);
-const initial=hash(decodeChapterRun(s));
+const initial=hash(decodeChapterRun(s,lane));
 write(outputName+".new",s);
 const shops:unknown[] = [], cardChoices:unknown[] = [], transitions:unknown[] = [], skippedBadSaves:unknown[] = [];
 const bossEntries:Record<string,{kind:string;wave:number;ordinal:number;at:number;id:number}> = {};
@@ -70,7 +75,7 @@ let boundary24=false, active25=false, prelimit=false;
 const multiCheckpoints=new Set<string>();
 function reopen(label:string) {
   const raw=JSON.parse(JSON.stringify(s)) as Run, time=s.time;
-  const canonical=decodeChapterRun(raw);
+  const canonical=decodeChapterRun(raw,lane);
   const before=hash(raw);
   const projection=hash(canonical);
   let derivedBossAttack:{before:number;after:number}|undefined;
@@ -93,7 +98,7 @@ function reopen(label:string) {
       assert.equal(canonical.player.attack,growthStats(raw)?.allDamage);
       derivedBossAttack={before:raw.player.attack,after:canonical.player.attack};
     }
-    assert.equal(hash(decodeChapterRun(canonical)),projection);
+    assert.equal(hash(decodeChapterRun(canonical,lane)),projection);
   } else assert.equal(projection,before);
   indexSlot=decodeChapterSlot(JSON.parse(JSON.stringify(nextChapterSlot(indexSlot,indexSlot.revision,{kind:"save",run:s}))));
   world=new World(decodeChapterRun(indexSlot.current!));s=world.s;
@@ -169,7 +174,7 @@ function buyFromShop() {
     shops.push({action:"forge",id:best.id,layers:best.layers,spent:bank-a.gold,at:s.time});
 }
 function snapshotValid(at:number, wave:number) {
-  try { decodeChapterRun(s); }
+  try { decodeChapterRun(s,lane); }
   catch (error) { skippedBadSaves.push({at,wave,error:String(error)}); }
 }
 function eye(): Input {
@@ -314,10 +319,14 @@ while (!chapterTerminal(s) && frames < cap) {
   }
 }
 try {
-  const terminal=decodeChapterRun(s);
+  const terminal=decodeChapterRun(s,lane);
   if (!chapterTerminal(terminal))throw new Error("No natural terminal in a bounded run.");
   if(Math.abs(frames/hz-s.time)>1e-6)throw new Error("Real step count differs from time.");
-  const next=decodeChapterSlot(nextChapterSlot(indexSlot,indexSlot.revision,{kind:"settle",run:terminal}));
+  const next=decodeChapterSlot(nextChapterSlot(indexSlot,indexSlot.revision,{kind:"settle",run:terminal},lane),lane);
+  if(forestTalentProof){
+    forestLedger=decodeForestLedger(next,transitionForestWithCampaign(indexSlot,next,forestLedger,"settle"),v=>decodeChapterRun(v,lane));
+    write(outputName+".earned",{campaign:next,continuation:forestLedger});
+  }
   const result=next.progress.results.at(-1)!;
   const expected=CHAPTER_ENCOUNTERS[chapter].slice(0,Math.floor(s.wave!.number/5)).flatMap(row=>[row.leader,...(row.partner?[row.partner]:[])]);
   const observed=Object.values(bossEntries).map(row=>row.kind);
@@ -376,6 +385,17 @@ try {
 }
 }
 let slot=emptyChapterSlot();
+if(forestTalentProof){
+  const seeds=process.argv.slice(4).map(Number);
+  assert.ok(seeds.length&&seeds.every(seed=>Number.isSafeInteger(seed)&&seed>=0&&seed<=0xffffffff));
+  for(const [i,seed] of seeds.entries()){
+    slot=playCampaignChapter(slot,"forest",seed,i);
+    console.log(JSON.stringify({proof:"same-version settled Forest economy",seed,stars:slot.progress.results.at(-1)?.stars,earned:forestDust(forestLedger)}));
+    if(forestDust(forestLedger)>=480)break;
+  }
+  write("tour",{results:slot.progress.results,earned:forestDust(forestLedger),noInjectedResources:true,framesPerSecond:hz});
+  process.exit(0);
+}
 const attempted:ChapterId[]=[];
 const scoped = gardenProof||gardenRecurring ? PRIVATE_CHAPTERS.slice(0,3) : caveProof||caveRecurring ? PRIVATE_CHAPTERS.slice(0,2) : PRIVATE_CHAPTERS;
 for(const [index,chapter] of scoped.entries()){

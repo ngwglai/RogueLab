@@ -4,6 +4,8 @@ import { validMeiluState, type ForestMeiluState } from "./forestMeiluState";
 import { validFeiyeState, type ForestFeiyeState } from "./forestFeiyeState";
 import { isExperimentalForestCharacter } from "./rulesets";
 import { CASTLE_RULESET } from "../data/castleMap";
+import { validForestSoloArrow, type ForestSoloArrow } from "./forestAnnihilationCard";
+import { sameDuetArrowFormation, validForestDuetArrow, type ForestDuetArrow } from "./forestDuetProof";
 import { validMirrorProjectile } from "./forestMirrorCard";
 import { finiteOwnedShield } from "./forestShieldCards";
 import type { Bullet, Effect, Enemy, Run } from "./types";
@@ -54,6 +56,9 @@ export interface ForestProjectile {
   attackId: number;
   credit: string;
   mirror?: {ordinal:number;originalDamage:number};
+  soloTarget?: number;
+  solo?: ForestSoloArrow;
+  duet?: ForestDuetArrow;
 }
 export type ForestBullet = Bullet & { forestProjectile?: ForestProjectile };
 export type ForestShape = {
@@ -153,6 +158,7 @@ const credits = new Set([
   "eirin:r",
   "feiye:auto",
   "double_music",
+  "duet",
   "forest_split",
   "reflection",
 ]);
@@ -229,12 +235,32 @@ export function validForestCombatState(s: Run) {
     groups.add(g.id);
   }
   const reflected=new Set<number>();
+  let duets:Map<number,{proof:ForestDuetArrow;slots:Set<number>}>|undefined;
+  let soloGroups:Map<number,{claim:ForestSoloArrow["claim"];origin:ForestSoloArrow["origin"];range:number;count:number}>|undefined;
   return s.bullets.every((b) => {
     const x = forestProjectile(b);
-    if(!validMirrorProjectile(s,b,x))return false;
+    if(!validMirrorProjectile(s,b,x)||!validForestSoloArrow(s,b,x)||!validForestDuetArrow(s,b,x))return false;
+    if(x?.duet){
+      duets??=new Map();
+      const first=duets.get(x.attackId);
+      if(first){
+        if(first.slots.has(x.duet.slot)||!sameDuetArrowFormation(first.proof,x.duet))return false;
+        first.slots.add(x.duet.slot);
+      }else duets.set(x.attackId,{proof:x.duet,slots:new Set([x.duet.slot])});
+    }
     if(x?.mirror){
       if(reflected.has(x.mirror.ordinal))return false;
       reflected.add(x.mirror.ordinal);
+    }
+    if(x?.solo){
+      const q=x.solo;
+      soloGroups??=new Map();
+      const first=soloGroups.get(x.attackId);
+      if(first){
+        const a=first.claim.body,b=q.claim.body;
+        if(++first.count>11||first.claim.at!==q.claim.at||a.id!==b.id||a.kind!==b.kind||a.x!==b.x||a.y!==b.y||a.r!==b.r||
+          first.origin.x!==q.origin.x||first.origin.y!==q.origin.y||first.range!==q.range)return false;
+      }else soloGroups.set(x.attackId,{claim:q.claim,origin:q.origin,range:q.range,count:1});
     }
     return (
       x === undefined ||

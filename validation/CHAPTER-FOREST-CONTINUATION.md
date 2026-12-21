@@ -1,0 +1,22 @@
+# C22 Forest continuation: local transaction prototype
+
+Base: public main 98dfecb457f00a6844a5e60731c2631e27859fc0. Production Pages runs `npm run build` / tools/pages-build.mjs; the observed homepage redirected to `./chapters/chapters-qa.html` (served JS: `chaptersQa-B-ka9aLP.js`). This local work does not change either entry or the public deployment.
+
+The future C22 UI must route all of its commands through `readChapterForestPair` / `updateChapterForestPair`, while non-C22 and legacy retain their current methods. The atomic transaction uses the existing C22 database and chapters store, no version bump. The original key keeps its existing field layout and authoritative standard terminal/checkpoints/star records. Only after a supported newly started Forest standard run settles as an earned three-star does the adjacent key become eligible. Covered history is append-only within the existing thousand-result envelope. Standard dust is earned kill/boss score +45 plus 90 per newly earned star; a genuine endless death only pays positive delta relative to the standard watermark. The C22 UI should only display this new ledger, not imply import/spending or change preexisting rank unlocks.
+
+After explicit resume, the new key owns the actual endless World; active commands must use the same latest campaign revision; the main slot's revision advances but its frames and progress are not replaced by the endless frame. The user can return to camp with a saved active state and select it again; first UI iteration should only treat native death through the original revival flow as completion. New start and restore stay fenced while active; an independently confirmed no-reward forfeit is a separate proposal, not in this patch.
+
+Rollback: reverting this diff does not modify browser storage. Prior Pages can read its unchanged campaign envelope/events and play without recognizing the adjacent key or dust. A malformed or externally detached auxiliary key stays untouched and fails closed for continuation while ordinary campaign works. Older concurrent app builds do not participate in the new fence; if one replaces the original current frame a new build will disable the detached continuation rather than attach it to a different run. Never silently delete or automatically repair such data. Existing save export/import does not include the new optional ledger in this prototype.
+
+Verification: controlled World naturally ticks from wave 1 to standard victory, same World resumes at max HP and reaches wave 25 then real terminal death. Tests use exactly the two-key transaction adapter with modeled in-memory IndexedDB, concurrent stale requests and aborted writes. This is not browser UI or IndexedDB-in-Chromium evidence.
+
+## C22 user-interface candidate
+
+The tested build command is the production Pages build (`GITHUB_WORKFLOW='RogueLab Pages' npm run build`), but this candidate is for local testing only. Use the redirected four-chapter homepage, not legacy and not F2. No audio sets, entry routes, original roster, existing map unlocks or AI tooling are modified.
+
+- Start a new Forest **standard** expedition on the existing camp. Arriving with an old complete or in-progress save does not enroll it. Only a genuinely settled new three-star shows **同一局继续挑战** in camp.
+- Explicitly choose it after returning to camp. The existing Phaser world adopts the committed same-run state. **保存并回营** preserves the running challenge without paying it; **继续森林无尽** reopens its checkpoint. New start/restore are disabled and rejected at the transaction layer while this challenge is active.
+- A genuine death proceeds through the original revive presentation and its existing **结束远征** choice. Only after a real terminal commit does the additional dust appear; settlement failure offers **重试保存结算**. No feature action ends a living player, adds stars or pays an abandoned unfinished run.
+- A damaged auxiliary record shows a persistent camp warning, leaves the original key readable and the bad bytes unchanged, and does not offer a continuation. Legacy reads and writes its original storage. Rollback still follows the note above.
+
+The controlled offline World regression additionally saves after actual wave 21, reopens the modeled same two-key transaction with the exact checkpoint and original campaign frames, then continues to a later death. Browser keyboard, touch layout and Chromium IndexedDB remain separate live checks; no automated browser was opened for this commit.

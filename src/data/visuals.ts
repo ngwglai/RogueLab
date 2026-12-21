@@ -1,4 +1,4 @@
-import { CHAPTER_C22_BUILD_MODE } from "../core/chapterCardEdition";
+import { CHAPTER_V2_BUILD_MODE } from "../core/chapterCardEdition";
 import { resourceUrl } from "../services/resourceUrl";
 import { EFFECT_VISUALS } from "./effects";
 import { FOREST_LUNA_ID, FOREST_MEILU_ID, FOREST_FEIYE_ID } from "./characters";
@@ -157,7 +157,7 @@ export const CASTLE_QA_VISUALS: Record<string, string> = {
 export const preparedArt = new Map<string, string>();
 export const artUrl = (id:string)=>{
   const mode = import.meta.env?.MODE;
-  const chapterArt=mode==="private-qa"||mode==="chapter-audio-qa"||mode===CHAPTER_C22_BUILD_MODE;
+  const chapterArt=mode==="private-qa"||mode==="chapter-audio-qa"||mode===CHAPTER_V2_BUILD_MODE;
   const path = VISUALS[id] ??
     (chapterArt ? EXPERIMENTAL_VISUALS[id] : undefined) ??
     (chapterArt || mode === "cavern-qa" ? CAVERN_QA_VISUALS[id] : undefined) ??

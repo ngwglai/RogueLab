@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import type { Effect, Run } from "../core/types";
-import { forestCombat, forestShape } from "../core/forestCombatState";
+import { forestCombat, forestProjectile, forestShape } from "../core/forestCombatState";
+import { hasForestDuet } from "../core/forestAttackCards";
 import { meiluState } from "../core/forestMeiluState";
 import { paintFeiyeField } from "./forestFeiyeVfx";
 import { paintLunaStrip } from "./forestLunaVfx";
@@ -9,7 +10,7 @@ const TAU = Math.PI * 2,
   mint = 0x8ff5db,
   cream = 0xf6fff2,
   teal = 0x42bdc1;
-const prismLight=0xe3fff8;
+const prismLight=0xe3fff8, duetViolet=0xc895ff;
 const gold = 0xffc987,
   butter = 0xfff4d4,
   coral = 0xef987e;
@@ -135,6 +136,19 @@ export function paintForestPlayerVfx(
       if(high)for(let i=0;i<4;i++){
         const a=-t*1.3+i*TAU/4;spark(g,X(x0,45,a),Y(y0,45,a),3,prismLight,.85);
       }
+    }
+  }
+  if(hasForestDuet(s)){
+    let arrows=0;
+    for(let i=s.bullets.length-1;i>=0&&arrows<(high?16:9);i--){
+      const b=s.bullets[i];
+      if(!forestProjectile(b)?.duet)continue;
+      const x=sx(b.x),y=sy(b.y);
+      if(screen&&(x< -20||x>screen.width+20||y< -20||y>screen.height+20))continue;
+      const theta=Math.atan2(b.vy,b.vx);
+      g.lineStyle(high?2:1.5,duetViolet,.83).lineBetween(X(x,-13,theta),Y(y,-13,theta),X(x,8,theta),Y(y,8,theta));
+      if(high)spark(g,x,y,3.2,duetViolet,.74);
+      arrows++;
     }
   }
   let count = 0;
@@ -278,6 +292,13 @@ export function paintForestPlayerVfx(
           }
         }
         break;
+      case "forestDuetEcho": {
+        const reached=r*(.50+.50*k);
+        g.lineStyle(high?3:2,duetViolet,.64*fade);
+        if(shape.angle!==undefined&&shape.halfAngle!==undefined)arc(g,x,y,reached,from,to);
+        else g.strokeCircle(x,y,reached);
+        break;
+      }
       case "lunaAmp":
       case "forestEcho":
       case "forestStarfall":

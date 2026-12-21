@@ -1,5 +1,5 @@
-import { PRIVATE_CHAPTER_VERSION, ownsChapterC22Pool, supportsChapterCombat } from "./chapterRules";
-import { isChapterC22Card } from "./chapterCardEdition";
+import { PRIVATE_CHAPTER_VERSION, ownsChapterForestPool, supportsChapterCombat } from "./chapterRules";
+import { isChapterLifeCard } from "./chapterCardEdition";
 import type { Run } from "./types";
 import { FOREST_LUNA_ID, FOREST_MEILU_ID, FOREST_FEIYE_ID } from "../data/characters";
 
@@ -21,7 +21,7 @@ export const supportsForestCardTimeline = (character:unknown,id:string) =>
   (id !== "soul_return" && id !== "taboo_chant") || isForestSampleCharacter(character);
 /** Authorize both the card draw and every persisted/active effect against its admitted run. */
 export const supportsForestCardInRun = (s:Run,id:string) =>
-  isChapterC22Card(id) ? ownsChapterC22Pool(s) : supportsForestCardTimeline(s.character,id);
+  id==="duet" || id==="annihilation" || isChapterLifeCard(id) ? ownsChapterForestPool(s) : supportsForestCardTimeline(s.character,id);
 
 // Valid for code-driven previews/stored fixtures only. The two published sample options stay exact.
 export const FOREST_PRIVATE_ROLE = Object.freeze({

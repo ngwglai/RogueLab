@@ -6,20 +6,20 @@ import {grantForestCard,receiveForgeLayers} from "../src/core/forestRewards";
 import {eligibleForest} from "../src/core/forestCards";
 import {placeDrop} from "../src/core/drops";
 import {forestCombat} from "../src/core/forestCombatState";
-import {CHAPTER_C22_CARD_POOL} from "../src/core/chapterCardEdition";
+import {CHAPTER_V2_CARD_POOL} from "../src/core/chapterCardEdition";
 import {createChapterRun,freshChapterProgress} from "../src/core/chapterProgress";
 import {decodeChapterRun} from "../src/services/chapterQaStorage";
 import {DEFAULT_PROFILE,validateRun as validateDefault} from "../src/services/storage";
 import type {Run} from "../src/core/types";
 
 const runId=(seed:number)=>(seed+1).toString(16).padStart(32,"0");
-const validateRun=(s:Run)=>s.chapterQa===1?decodeChapterRun(s,"chapters-c22"):validateDefault(s);
+const validateRun=(s:Run)=>s.chapterQa===1?decodeChapterRun(s,"chapters-v2"):validateDefault(s);
 
 const dt=1/20,aim={x:2250,y:1800},idle={x:0,y:0,aim};
 function make(seed=8,role:"ranger"|"warrior"="warrior",old=false){
   const w=new World(old
     ? begin(createRun("standard",role,seed,undefined,"ward","forest"),DEFAULT_PROFILE)
-    : createChapterRun(freshChapterProgress(),"forest",role,"standard",seed,runId(seed),undefined,CHAPTER_C22_CARD_POOL));
+    : createChapterRun(freshChapterProgress(),"forest",role,"standard",seed,runId(seed),undefined,CHAPTER_V2_CARD_POOL));
   const wave=w.s.wave!;
   wave.processed=wave.spawned=wave.budget;wave.status="active";wave.announced=true;
   w.s.player.weaponTimers.bow=w.s.player.weaponTimers.blade=999;

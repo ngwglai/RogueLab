@@ -45,6 +45,7 @@ import { mapDefinition } from "../data/maps";
 import { CASTLE_MAP_ID } from "../data/castleMap";
 import { castleVisualState, paintCastleBackdrop, paintCastleEnemyOutline } from "./castleScene";
 import Phaser from "phaser";
+import { makeChapterEdgeDanger } from "./chapterEdgeDanger";
 import type { Settings, Input, Vec, Zone } from "../core/types";
 import { World } from "../core/world";
 import { ASSET_IDS, assetPack, decodeImage } from "../services/assets";
@@ -84,6 +85,7 @@ export class GameScene extends Phaser.Scene {
   private textUsed = 0;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private accumulator = 0;
+  declare private chapterEdgeDanger?: ReturnType<typeof makeChapterEdgeDanger>;
   private cx = 1800;
   private cy = 1800;
   private queued = { dash: false, skills: [false, false, false] };
@@ -118,6 +120,8 @@ export class GameScene extends Phaser.Scene {
     super("expedition");
   }
   create() {
+    if(import.meta.env.MODE==="chapter-forest-v2")
+      this.chapterEdgeDanger=makeChapterEdgeDanger(this.game.canvas);
     // Keep only the two safety textures needed before any world is painted.
     // Other legacy vectors are created lazily if their generated image is absent.
     for (const id of ["ui.gem", "map.ground"])
@@ -158,6 +162,10 @@ export class GameScene extends Phaser.Scene {
     this.game.canvas.addEventListener("contextmenu", this.cancelForestCast);
     this.game.canvas.addEventListener("pointermove",this.noteLunaPointer);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      if(import.meta.env.MODE==="chapter-forest-v2"){
+        this.chapterEdgeDanger?.destroy();
+        this.chapterEdgeDanger=undefined;
+      }
       this.game.canvas.removeEventListener("contextmenu", this.cancelForestCast);
       this.game.canvas.removeEventListener("pointermove",this.noteLunaPointer);
       this.forestCast.reset();
@@ -497,6 +505,10 @@ export class GameScene extends Phaser.Scene {
       this.needsPaint = false;
     }
     this.onFrame?.(dt);
+    if(import.meta.env.MODE==="chapter-forest-v2")
+      this.chapterEdgeDanger?.refresh(this.world?.s,this.paused||!this.showWorld,{
+        center:{x:this.cx,y:this.cy},width:this.scale.width,height:this.scale.height,
+      });
   }
   private zonePath(
     g: Phaser.GameObjects.Graphics,

@@ -16,13 +16,127 @@ button[aria-pressed=true]{background:#525b35;border-color:#e3e6ad}button:disable
 .touch-controls:not(.touch-input-inactive) #chapter-joy{display:grid;place-items:center}
 #chapter-skills button{display:flex;align-items:center;gap:.3rem;touch-action:none}#chapter-skills img{width:26px;height:26px}#chapter-skills b{color:#e3e6ad}
 #chapter-notice{display:block;min-height:1.2rem;color:#d8e3b8}#chapter-runtime{min-height:1.2rem;margin:.4rem 0}
+.chapter-universal-shelf{flex:1 1 100%;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.35rem}
+.chapter-universal-shelf h3{grid-column:1/-1;font-size:.9rem;margin:.15rem 0}
+.chapter-universal-shelf button{min-width:0;min-height:44px;text-align:left;overflow-wrap:anywhere}
+.chapter-universal-shelf button span{display:block;font-size:.82rem;margin-top:.12rem}
+
+.chapter-mobile-only{display:none}
+@media (max-width:720px), (max-width:980px) and (max-height:560px) and (orientation:landscape){
+  html.touch-controls body:has(main > #chapter-play:not([hidden])){margin:0}
+  html.touch-controls main:has(> #chapter-play:not([hidden])){
+    --battle-top:max(.4rem,env(safe-area-inset-top,0px));
+    --battle-bottom:max(.4rem,env(safe-area-inset-bottom,0px));
+    --battle-notice:2rem;
+    position:fixed;inset:0;max-width:none;overflow:auto;overscroll-behavior:contain;
+    box-sizing:border-box;display:flex;flex-direction:column;
+    padding:var(--battle-top) max(.4rem,env(safe-area-inset-right,0px)) var(--battle-bottom) max(.4rem,env(safe-area-inset-left,0px));
+  }
+  html.touch-controls main:has(> #chapter-play:not([hidden])) > h1{display:none}
+  html.touch-controls main:has(> #chapter-play:not([hidden])) > label{
+    order:1;display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;min-height:44px;margin:.15rem 0;
+  }
+  html.touch-controls main:has(> #chapter-play:not([hidden])) > .chapter-mobile-only{
+    display:block;order:0;color:#d0def4;scroll-margin-block-start:var(--battle-top);
+  }
+  html.touch-controls main:has(> #chapter-play:not([hidden])) > #chapter-mobile-back{
+    order:2;display:inline-flex;align-items:center;align-self:flex-start;min-height:44px;color:#afd7ff;
+  }
+  html.touch-controls main:has(> #chapter-play:not([hidden])) > #chapter-notice{
+    order:-2;box-sizing:border-box;min-height:0;height:var(--battle-notice);
+    padding:.15rem .25rem;overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain;font-size:.88rem;
+  }
+  html.touch-controls #chapter-play:not([hidden]){
+    order:-1;box-sizing:border-box;flex:none;display:grid;gap:.3rem;align-items:stretch;
+    height:calc(100vh - var(--battle-notice) - var(--battle-top) - var(--battle-bottom));
+    height:calc(100svh - var(--battle-notice) - var(--battle-top) - var(--battle-bottom));
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr) auto auto;
+    grid-template-areas:"runtime" "toolbar" "field" "skills" "hint";
+  }
+  html.touch-controls #chapter-play:not([hidden]) > #chapter-runtime{
+    grid-area:runtime;min-height:0;max-height:3.1em;margin:0;overflow:auto;overflow-wrap:anywhere;
+    overscroll-behavior:contain;font-size:.85rem;
+  }
+  html.touch-controls #chapter-play:not([hidden]) > .row{
+    grid-area:toolbar;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.25rem;margin:0;
+  }
+  html.touch-controls #chapter-play:not([hidden]) > .row button,
+  html.touch-controls #chapter-play:not([hidden]) > .row select,
+  html.touch-controls #chapter-play:not([hidden]) .chapter-mobile-audio-link{
+    min-height:44px;min-width:0;padding:.22rem .18rem;font-size:.83rem;overflow-wrap:anywhere;
+  }
+  html.touch-controls #chapter-play:not([hidden]) > .row label{
+    grid-column:span 2;display:flex;align-items:center;gap:.3rem;padding:0 .15rem;font-size:.83rem;
+  }
+  html.touch-controls #chapter-play:not([hidden]) > .row label select{flex:1}
+  html.touch-controls #chapter-play:not([hidden]) .chapter-mobile-audio-link{
+    grid-column:span 2;box-sizing:border-box;display:grid;place-items:center;color:#afd7ff;
+  }
+  html.touch-controls #chapter-play:not([hidden]) > #chapter-field{grid-area:field;min-height:0;min-width:0}
+  html.touch-controls #chapter-play:not([hidden]) #chapter-game{box-sizing:border-box;height:100%;min-height:0}
+  html.touch-controls #chapter-play:not([hidden]) > #chapter-skills{
+    grid-area:skills;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.25rem;margin:0;
+  }
+  html.touch-controls #chapter-play:not([hidden]) #chapter-skills button{
+    min-height:48px;min-width:0;padding:.25rem .2rem;font-size:.82rem;gap:.2rem;overflow-wrap:anywhere;
+  }
+  html.touch-controls #chapter-play:not([hidden]) #chapter-skills img{flex:none}
+  html.touch-controls #chapter-play:not([hidden]) > [data-clear-aim]{
+    grid-area:hint;justify-self:center;padding:0 .2rem;text-align:center;line-height:1.1;
+  }
+  html.touch-controls #chapter-play:not([hidden]) > :is(#chapter-choice,#chapter-shop){
+    grid-area:field;align-self:start;z-index:2;min-height:0;max-height:min(42svh,12rem);margin:.3rem;
+    padding:.35rem;overflow:auto;align-content:start;overscroll-behavior:contain;
+    border:1px solid #798cbe;border-radius:.55rem;background:#15182bf2;
+  }
+  html.touch-controls #chapter-play:not([hidden]) > #chapter-choice:empty{display:none}
+  html.touch-controls #chapter-play:not([hidden]) > :is(#chapter-choice,#chapter-shop) button{
+    min-height:44px;max-width:100%;overflow-wrap:anywhere;
+  }
+}
+@media (min-width:470px) and (max-width:720px) and (orientation:portrait){
+  html.touch-controls #chapter-play:not([hidden]) > #chapter-skills{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:980px) and (max-height:560px) and (orientation:landscape){
+  html.touch-controls #chapter-play:not([hidden]){
+    grid-template-columns:minmax(0,1fr) clamp(13.75rem,34vw,17rem);
+    grid-template-rows:auto auto auto minmax(0,1fr);
+    grid-template-areas:"runtime runtime" "field toolbar" "field skills" "field hint";
+  }
+  html.touch-controls #chapter-play:not([hidden]) > #chapter-skills{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:980px) and (max-height:360px) and (orientation:landscape){
+  html.touch-controls #chapter-play:not([hidden]) > [data-clear-aim]{visibility:hidden}
+}
+/* Only the extreme landscape needs a non-interactive mirror of the HUD. */
+#chapter-short-hud{display:none}
+@media (max-width:980px) and (max-height:260px) and (orientation:landscape){
+  html.touch-controls #chapter-play:not([hidden]) #chapter-short-hud{
+    display:block;position:absolute;z-index:1;inset-block-start:.38rem;inset-inline-start:.38rem;
+    padding:.22rem .42rem;border-radius:.35rem;background:#15182be8;color:#edf3ff;
+    font-size:.8rem;font-weight:600;line-height:1.15;white-space:nowrap;pointer-events:none;user-select:none;
+  }
+  html.touch-controls #chapter-play:not([hidden]):has(> #chapter-shop:not([hidden])) #chapter-short-hud,
+  html.touch-controls #chapter-play:not([hidden]):has(> #chapter-choice:not(:empty)) #chapter-short-hud{display:none}
+}
+/* First Forest talent route and independent card controls. */
+#chapter-talents{max-inline-size:42rem;border:1px solid #55658b;padding:.3rem .6rem;border-radius:.55rem}
+#chapter-talents summary{cursor:pointer;display:list-item;min-block-size:44px;align-content:center}
+#chapter-talent-list{display:grid;gap:.45rem;padding-inline-start:1.3rem}
+#chapter-talent-list li button,#chapter-talent-confirmation button,.chapter-reroll-option button{min-block-size:44px}
+#chapter-talent-list li small{display:block}
+#chapter-talent-confirmation:not([hidden]){border-block-start:1px solid #55658b;padding-block:.35rem}
+#chapter-talent-confirmation button+button{margin-inline-start:.4rem}
+.chapter-reroll-option{display:flex;gap:.3rem;flex-wrap:wrap;min-inline-size:0;max-inline-size:100%;align-items:center}
+.chapter-reroll-option button{overflow-wrap:anywhere}
 </style>
 </head>
 <body><main>
 <h1>星夜少女弹幕录 · 四关远征</h1>
 <section id="startup" aria-label="启动资源加载"><div><p role="status">正在准备远征资源…</p><progress aria-label="就绪进度"></progress><output></output><button hidden>重试</button></div></section>
 <section id="chapter-camp" aria-label="远征营地">
-  <p>每关有限模式一星解锁下一关，三星解锁本关无尽。从第 1 波新开，所有成绩写入独立存档。 <a style="color:#afd7ff" href="../legacy.html">返回旧版</a></p>
+  <p>每关有限模式一星解锁下一关，三星解锁本关无尽。从第 1 波新开，所有成绩写入独立存档。 <a style="color:#afd7ff" href="../legacy.html">返回经典模式</a></p>
   <p id="chapter-mode-scope" aria-live="polite"></p>
   <h2>关卡</h2><nav id="chapter-maps"></nav><h2>角色</h2><nav id="chapter-heroes"></nav>
   <div class="row"><button id="chapter-standard" type="button" aria-pressed="true">有限</button><button id="chapter-endless" type="button" aria-pressed="false">无尽</button>
@@ -30,17 +144,26 @@ button[aria-pressed=true]{background:#525b35;border-color:#e3e6ad}button:disable
     <button id="chapter-garden-multi" type="button" aria-pressed="false" aria-describedby="chapter-mode-scope" hidden>庭院多轮无尽（新局）</button>
     <button id="chapter-castle-multi" type="button" aria-pressed="false" aria-describedby="chapter-mode-scope" hidden>城堡多轮无尽（新局）</button></div>
   <div class="row"><button id="chapter-start" type="button" disabled>从第1波新开</button><button id="chapter-continue" type="button" disabled>继续当前对局</button><button id="chapter-restore" type="button" disabled>恢复备份并继续</button></div>
-  <section><h2>本档远征记录</h2><ul id="chapter-records"></ul></section>
+  <details id="chapter-talents" hidden>
+  <summary>森林星轨 · 命运改写路线</summary>
+  <p id="chapter-talent-balance" role="status"></p><p id="chapter-talent-scope"></p>
+  <ol id="chapter-talent-list"></ol>
+  <div id="chapter-talent-confirmation" hidden aria-label="星轨购买确认"></div>
+</details>
+<section><h2>本档远征记录</h2><ul id="chapter-records"></ul></section>
 </section>
 <output id="chapter-notice" role="status" aria-live="polite">正在开营…</output>
+<p id="chapter-mobile-settings" class="chapter-mobile-only" tabindex="-1">音效与音乐设置（可先暂停战斗）</p>
 <section id="chapter-play" hidden>
   <div id="chapter-runtime"></div>
   <div class="row"><button id="chapter-pause" type="button">暂停 / 继续</button><button id="chapter-save" type="button">保存</button>
     <button id="chapter-shop-toggle" type="button">星铺</button><button id="chapter-home" type="button">保存并回营</button>
-    <label>施法<select id="chapter-cast"><option value="instant">按下施法</option><option value="indicator">预瞄松手</option></select></label></div>
+    <label>施法<select id="chapter-cast"><option value="instant">按下施法</option><option value="indicator">预瞄松手</option></select></label>
+    <a class="chapter-mobile-only chapter-mobile-audio-link" href="#chapter-mobile-settings">音频设置</a></div>
   <div id="chapter-choice" aria-label="当前卡牌"></div><div id="chapter-shop" aria-label="星铺商品" hidden></div>
   <div id="chapter-skills" aria-label="角色技能"></div><small data-clear-aim></small>
-  <section id="chapter-field"><div id="chapter-game"></div><button type="button" id="chapter-joy" data-joystick aria-label="移动摇杆"><i></i></button></section>
+  <section id="chapter-field"><div id="chapter-game"></div><span id="chapter-short-hud" aria-hidden="true"></span><button type="button" id="chapter-joy" data-joystick aria-label="移动摇杆"><i></i></button></section>
 </section>
+<a id="chapter-mobile-back" class="chapter-mobile-only" href="#chapter-notice">返回战斗区</a>
 </main><script type="module" src="./src/chapterQaMain.ts"></script></body>
 </html>

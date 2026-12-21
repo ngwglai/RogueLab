@@ -5,6 +5,7 @@ import { castleWorldDamage,onCastlePropDamage,usesCastleBossWorld } from "./cast
 import { queenDamage } from "./cavernQueen";
 import { cavernTwinDamage } from "./cavernTwins";
 import { applyCavernWallHit, cavernWorldDamage, hasCavernBossContext, usesCavernWorld } from "./cavernWorld";
+import { useForestSoloHit } from "./forestAnnihilationCard";
 import { tryForestReflect } from "./forestMirrorCard";
 import { rewardForestDodge } from "./forestMobilityCards";
 import { awakenMimic } from "./mimics";
@@ -102,6 +103,7 @@ export class Combat {
       id,
       damageMultiplier: a?.damageMultiplier ?? 1,
       duplicate: !!a?.duplicate,
+      duetOrdinal: a?.duetOrdinal,
     };
   }
   effect(p: Vec, kind: string, r = 30, text?: string) {
@@ -159,6 +161,7 @@ export class Combat {
             charged,
             origin,
             kind === "hit",
+            type==="attack"&&kind==="hit"?useForestSoloHit(this.s,context.attackId,e,context.soloApproval):undefined,
           )
         : damageBreakdown(
             this.s,
@@ -384,11 +387,19 @@ export class Combat {
     delete b.status;
     delete b.reflected;
     delete (b as ForestBullet).forestProjectile;
+    const allocatedId = this.s.nextId++;
+    // Some actor origins previously overrode the allocated ID through the spread.
+    // Reflection references this ID; only the unrelated actor payload is omitted.
+    const origin = p as Vec & { id?: number };
+    const id = Object.prototype.propertyIsEnumerable.call(origin, "id")
+      ? origin.id
+      : allocatedId;
     Object.assign(
       b,
       {
-        id: this.s.nextId++,
-        ...p,
+        id,
+        x: p.x,
+        y: p.y,
         vx: n.x * (enemy ? 190 : 490),
         vy: n.y * (enemy ? 190 : 490),
         r: enemy ? 7 : 6,
