@@ -1,3 +1,5 @@
+import { attachForestSoloArrow, confirmForestSoloHit, forestSoloArrowReach, FOREST_ANNIHILATION_BOW_SPEED, hasForestAnnihilation, uniqueForestBattleTarget } from "./forestAnnihilationCard";
+import { forestDuetAngle, forestDuetReceipt } from "./forestDuetProof";
 import { forestBarrageExtraElapsed } from "./forestAttackCards";
 import { forestRRecastLocked } from "./forestCooldownCards";
 import { forestDodgeAttackRate, noteForestOtherInvulnerability } from "./forestMobilityCards";
@@ -35,7 +37,7 @@ import {
   type ForestNumbers,
 } from "./forestCombatGrowth";
 const DEG = Math.PI / 180,
-  BOW_SPEED = 660,
+  BOW_SPEED = FOREST_ANNIHILATION_BOW_SPEED,
   GALE_SPEED = 920,
   Q = 1e-8;
 const FACTOR = [0, 1, 1.1, 1.2] as const;
@@ -75,6 +77,24 @@ function nearest(c: Combat, range: number) {
   }
   return best;
 }
+/** Legal auto-aim uses the actual hit sweep: wall ties block and props cost pierce.
+ * A spread ray can also graze a target that cannot itself be centered. */
+function soleBowTarget(c:Combat,range:number,aimed:Enemy,angle:number,count:number){
+  if(!hasForestAnnihilation(c.s))return;
+  const p=c.s.player,nearby=forestSearch(c,p,range),pierce=p.upgrades.pierce||0;
+  const props=nearby.filter(e=>e.hp>0&&e.forestTarget);
+  const rays=Array.from({length:count},(_,i)=>{
+    const a=angle+(i-(count-1)/2)*.09;return {x:Math.cos(a),y:Math.sin(a)};
+  });
+  const target=uniqueForestBattleTarget(c.s,nearby,e=>{
+    if(rays.some(d=>forestSoloArrowReach(c.s,p,d,range,e,props,pierce)!==undefined))return true;
+    if(distance(p,e)>range+e.r||!clear(c.s,p,e))return false;
+    const a=Math.atan2(e.y-p.y,e.x-p.x),direction={x:Math.cos(a),y:Math.sin(a)};
+    return forestSoloArrowReach(c.s,p,direction,range,e,props,pierce)!==undefined;
+  });
+  if(target===aimed)return {target,props};
+}
+
 function fx(
   c: Combat,
   kind: string,
@@ -98,12 +118,14 @@ function context(
   k: ForestDamageType,
   attackId: number,
   credit: string,
+  soloApproval?: DamageContext["soloApproval"],
 ): DamageContext {
   return {
     kind: k === "card" ? "proc" : "hit",
     damageType: k,
     attackId,
     credit,
+    ...(soloApproval===undefined?{}:{soloApproval}),
   };
 }
 function launch(
@@ -120,6 +142,7 @@ function launch(
   pierce = 0,
   homing = false,
   split = false,
+  solo?: {target:Enemy;props:Enemy[]},
 ) {
   const x = Math.cos(a),
     y = Math.sin(a);
@@ -139,7 +162,7 @@ function launch(
       ...(group !== undefined ? { group } : {}),
     },
   };
-  return c.shoot(
+  const fired=c.shoot(
     xy(p),
     { x, y },
     raw,
@@ -148,6 +171,11 @@ function launch(
     false,
     options,
   );
+  if(fired&&solo){
+    const b=c.s.bullets.at(-1)!;
+    attachForestSoloArrow(c.s,b,forestProjectile(b)!,solo.target,{x,y},solo.props,pierce);
+  }
+  return fired;
 }
 function strike(
   c: Combat,
@@ -168,6 +196,10 @@ function strike(
         ? distance(p, e) <= r + e.r
         : fanContains(p, r, a, half!, e, e.r) && clear(c.s, p, e)),
   );
+  const solo=uniqueForestBattleTarget(c.s,candidates,e=>clear(c.s,p,e));
+  // A circular attack's stock damage may reach behind obstacles. It cannot
+  // get the isolation bonus when the same action hits a second live combatant.
+  const uniqueHit=solo&&candidates.every(e=>e.id===solo.id||e.forestTarget)?solo.id:undefined;
   fx(c, kind, p, r, a, half, kind === "liefVolley" ? 0.56 : 0.34);
   if(kind==="forestCleave"||kind==="eirinStorm")c.chapterFeedback?.add("attackBlade");
   for (const e of candidates)
@@ -177,10 +209,10 @@ function strike(
       source,
       true,
       p,
-      context("attack", shot.id, credit),
+      context("attack", shot.id, credit,uniqueHit===e.id?confirmForestSoloHit(c.s,shot.id,uniqueHit):undefined),
     );
   if (shot.duplicate) {
-    fx(c, "forestEcho", p, r, a, half, 0.22);
+    fx(c, shot.duetOrdinal===undefined?"forestEcho":"forestDuetEcho", p, r, a, half, 0.22);
     for (const e of candidates)
       if (e.hp > 0)
         c.damage(
@@ -189,7 +221,7 @@ function strike(
           source,
           false,
           p,
-          context("card", shot.id, "double_music"),
+          context("card", shot.id, shot.duetOrdinal===undefined?"double_music":"duet"),
         );
   }
 }
@@ -401,9 +433,11 @@ export function stepForestAttack(c: Combat, dt: number, qPreview?: Vec) {
       a0 = Math.atan2(e.y - p.y, e.x - p.x);
     const count = Math.min(11, (f.advanced ? 2 : 1) + (p.upgrades.fork || 0)),
       raw = FACTOR[tier(p.weapons.bow)] * n.power;
+    const solo=soleBowTarget(c,r,e,a0,count);
+    let available=0;
     for (let i = 0; i < count; i++) {
-      const a = a0 + (i - (count - 1) / 2) * 0.09;
-      launch(
+      const a = forestDuetAngle(a0,i,count);
+      const issued=launch(
         c,
         p,
         a,
@@ -417,9 +451,21 @@ export function stepForestAttack(c: Combat, dt: number, qPreview?: Vec) {
         p.upgrades.pierce || 0,
         !!p.upgrades.homing,
         !!p.upgrades.split,
+        solo,
       );
-      if (job.duplicate)
+      if(issued)available++;
+      if (job.duplicate&&job.duetOrdinal===undefined)
         launch(c, p, a, raw, r, BOW_SPEED, "double_music", job.id, "card");
+    }
+    if(job.duetOrdinal!==undefined&&available&&s.bullets.length+available<=LIMITS.bullets){
+      const receipt=forestDuetReceipt(s,job.id,job.duetOrdinal),origin=xy(p),pierce=p.upgrades.pierce||0,homing=!!p.upgrades.homing;
+      for(let slot=0;slot<available;slot++){
+        const angle=forestDuetAngle(a0,slot,count);
+        if(launch(c,p,angle,raw,r,BOW_SPEED,"duet",job.id,"card",undefined,pierce,homing)){
+          const b=s.bullets.at(-1)!;
+          forestProjectile(b)!.duet={...receipt,carrier:b.id,slot,count,available,origin,angle:a0,range:r,raw,pierce,homing};
+        }
+      }
     }
   } else {
     const { r, half, raw } = cleave(c, n, false),
@@ -504,13 +550,17 @@ export function stepForestProjectile(c: Combat, b: Bullet, dt: number) {
     if (e.hp <= 0 || group?.hits.includes(e.id)) continue;
     b.hits.push(e.id);
     group?.hits.push(e.id);
+    const stamped=m.solo;
+    const solo=stamped&&!stamped.paid&&m.soloTarget===stamped.claim.body.id&&m.soloTarget===e.id
+      ?confirmForestSoloHit(s,m.attackId,e.id):undefined;
+    if(solo)stamped!.paid=true;
     c.damage(
       e,
       b.damage,
       b.source,
       true,
       before,
-      context(m.kind, m.attackId, m.credit),
+      context(m.kind, m.attackId, m.credit,solo),
     );
     if (b.split && m.kind === "attack") {
       b.split = false;
@@ -569,6 +619,7 @@ export function forestDamagePreview(
   charged: boolean,
   origin?: Vec,
   direct = true,
+  soloTarget?:number,
 ) {
   const s = c.s;
   const mul =
@@ -583,7 +634,8 @@ export function forestDamagePreview(
         controlled: e.freeze > 0 || e.slow > 0 || feiyeFearUntil(s,e.id)>s.time,
         direct: direct && k !== "card",
         distance: distance(e, origin ?? s.player),
-        solo: Object.keys(s.player.weapons).length === 1,
+        solo: hasForestAnnihilation(s)?direct&&k==="attack"&&!e.forestTarget&&soloTarget===e.id:
+          Object.keys(s.player.weapons).length===1,
       },
       e,
       origin,

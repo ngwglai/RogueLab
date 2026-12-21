@@ -1,4 +1,5 @@
 import { resourceUrl } from "./resourceUrl";
+import { LEGACY_MUSIC_AVAILABLE } from "./legacyMusicAvailability";
 import type { Preparation } from "./preload";
 import {
   MAP_PLAYLISTS,
@@ -18,7 +19,7 @@ export class AudioEngine {
   private track = 0;
   private map?: MapId;
   private mixer?: SfxMixer;
-  private ids: readonly MusicTrackId[] = MAP_PLAYLISTS.forest;
+  private ids: readonly MusicTrackId[] = LEGACY_MUSIC_AVAILABLE ? MAP_PLAYLISTS.forest : [];
   private duck = 1;
   private appliedVolume?: number;
   private inactiveState?: "paused" | "stopped";
@@ -26,9 +27,9 @@ export class AudioEngine {
   private bank = new SfxBank(
     () => (this.decoder ??= new OfflineAudioContext(1, 1, 44100)),
   );
-  private tracks = this.ids.map((id) =>
+  private tracks = LEGACY_MUSIC_AVAILABLE ? this.ids.map((id) =>
     resourceUrl("audio/battle-" + id + ".mp3"),
-  );
+  ) : [];
   private unlocked = false;
   private failed = new Set<number>();
   private pending = false;
@@ -36,8 +37,9 @@ export class AudioEngine {
   setMap(map: MapId, reset = false) {
     if (this.map === map && !reset) return;
     this.map = map;
-    this.ids = map === "castle" ? CASTLE_BGM_TRACKS : MAP_PLAYLISTS[map];
     if (map === "castle" && SFX[CASTLE_BELL_SFX]) void this.bank.load(CASTLE_BELL_SFX);
+    if (!LEGACY_MUSIC_AVAILABLE) return;
+    this.ids = map === "castle" ? CASTLE_BGM_TRACKS : MAP_PLAYLISTS[map];
     this.tracks = this.ids.map((id) =>
       resourceUrl("audio/battle-" + id + ".mp3"),
     );
@@ -116,6 +118,7 @@ export class AudioEngine {
   update(_dt: number, state: boolean | MusicState, duck = 1) {
     this.duck = Math.max(0, Math.min(1, duck));
     this.mixer?.setVolume(this.settings.sfx);
+    if (!LEGACY_MUSIC_AVAILABLE) return;
     const playing = state === true || state === "playing";
     this.active =
       playing &&

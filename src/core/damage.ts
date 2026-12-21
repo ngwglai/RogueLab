@@ -9,6 +9,7 @@ import { buildState } from "./buildState";
 export interface DamageContext {
   damageType?: import("./forestCombatState").ForestDamageType;
   attackId?: number;
+  soloApproval?: import("./forestAnnihilationCard").ForestSoloApproval;
   kind?: "hit" | "burn" | "proc";
   credit?: string;
   /** Hit attribution is independent of the damage type and player cast event. */

@@ -5,7 +5,7 @@ import {spawn} from "../src/core/director";
 import {forgeForest,grantForestCard} from "../src/core/forestRewards";
 import {growthStats} from "../src/core/forestGrowth";
 import {tickRevival} from "../src/core/revival";
-import {CHAPTER_C22_DATABASE,CHAPTER_QA_DATABASE} from "../src/services/chapterQaStorage";
+import {CHAPTER_V2_DATABASE,CHAPTER_QA_DATABASE} from "../src/services/chapterQaStorage";
 import {ROGUELAB_DB_NAME} from "../src/services/saveNamespace";
 import {FOREST_CONTINUATION_DB,decodeForestContinuation,emptyForestContinuation,
  nextForestContinuation,readForestContinuation,updateForestContinuation,type ForestContinuationSlot} from "../src/services/forestContinuationTrial";
@@ -80,7 +80,7 @@ it("refuses an unearned three-star assertion and malformed prior receipts",()=>{
  expect(()=>decodeForestContinuation({...f,dust:314})).toThrow();
 });
 it("isolated IDB transaction serializes one start, rolls back a simulated write failure and never opens old DBs",async()=>{
- const protectedNames=[ROGUELAB_DB_NAME,CHAPTER_QA_DATABASE,CHAPTER_C22_DATABASE],opens:string[]=[];
+ const protectedNames=[ROGUELAB_DB_NAME,CHAPTER_QA_DATABASE,CHAPTER_V2_DATABASE,"roguelab-private-four-chapters-c22-v1"],opens:string[]=[];
  const old=new Map(protectedNames.map(name=>[name,{sentinel:name}]));
  let stored:ForestContinuationSlot|undefined,fail=false,created=false;
  let tail=Promise.resolve();

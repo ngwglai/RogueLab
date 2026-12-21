@@ -1,0 +1,61 @@
+{
+  "contract": "e3-projectile-origin-v1",
+  "control": "e3c77399879a7b0e6f752ed3cff23a826915279c",
+  "candidateCombatBlob": "c07356b728ffc07d6b361f41c359273952f74068",
+  "historicalFixture": "ai-v52-replay.json",
+  "input": {
+    "map": "forest",
+    "mode": "standard",
+    "seed": 11
+  },
+  "rows": [
+    {
+      "id": "legacy",
+      "character": "ranger",
+      "ticks": 12000,
+      "pr52Raw": "5dbb7b67c65cba2a957e6b8906045f844693ec099630c23c90363e07f01b6b9b",
+      "raw": "00fe27a854c4eb1ba316ff401fce65826a43ff83d5d3b666476f2c6a0aee0bd9",
+      "declaredState": "0c8d65d55f9068e48296ad8cb22d7e851b4675dacf4ce3b8eb6dab32dddff75e"
+    },
+    {
+      "id": "legacy",
+      "character": "knight",
+      "ticks": 12000,
+      "pr52Raw": "e12638220ab4ede4a244df733f46b21d62af2e125cc736ebd2a02b847c2ba126",
+      "raw": "269af77664689d39d6e207cb7e4a634a973133ca13ba9d00fefa7377a1f669e6",
+      "declaredState": "f5aa5d268e71ebd2fd3ac3306fb1e086cd458fd9e57f9b0d9867ee4732d95dc6"
+    },
+    {
+      "id": "combat",
+      "character": "ranger",
+      "ticks": 12000,
+      "pr52Raw": "6910afaa4aa363b8afb73fd0590a64a88001e15cfe77258eb681b7407f034ec3",
+      "raw": "00721ed3e2f6668748a98c1d92351a6d2bddc14012fb4e3c0112e9ec18a0fefa",
+      "declaredState": "8839152750cba06d326283db33ea5dc5b80e5b17418102c56937d93199a2e5a5"
+    },
+    {
+      "id": "combat",
+      "character": "knight",
+      "ticks": 12000,
+      "pr52Raw": "af1d6b08a1ec6b18289aed3420c5580ab147b2f376349770cc886a04f6b0dbde",
+      "raw": "77ba8945c46fcb32828fffb110609c50db32739eef73a312258660fb7d960b0d",
+      "declaredState": "b9568a1713d174714f9774ab4061901083bd0578764041c376ea863ea3818fd3"
+    },
+    {
+      "id": "build",
+      "character": "ranger",
+      "ticks": 12000,
+      "pr52Raw": "c21f0aa3321cfd68a4f38d4aef639b53d05a83d4ef193f9c4fc1b3850176b62e",
+      "raw": "5b5f8eb9290c656f4ef8a221bd1300f8ac8f99fe6de65ab0dd8c2062abf4e7bf",
+      "declaredState": "d8ad52ae7f1c136b998c6334df1526d12a9a0c5c4c202c1d18f4ad0c14b597dd"
+    },
+    {
+      "id": "build",
+      "character": "knight",
+      "ticks": 12000,
+      "pr52Raw": "4150308615856d35b7ad221435f6aca9d8838b185c01bb0da7acd03d4e782628",
+      "raw": "c43712a8cdad4f447f045ae238cfa710a7b48d7b78ee20ab39f092aa4553daef",
+      "declaredState": "87cf38c8b0e534c61e21df2049595804d8f3e67c246f796e5f8a576347e9be24"
+    }
+  ]
+}

@@ -9,20 +9,20 @@ import {eligibleForest} from "../src/core/forestCards";
 import {placeDrop} from "../src/core/drops";
 import {forestCombat} from "../src/core/forestCombatState";
 import {forestDeathRefusesSpark} from "../src/core/forestRevivalCards";
-import {CHAPTER_C22_CARD_POOL} from "../src/core/chapterCardEdition";
+import {CHAPTER_V2_CARD_POOL} from "../src/core/chapterCardEdition";
 import {createChapterRun,freshChapterProgress} from "../src/core/chapterProgress";
 import {decodeChapterRun} from "../src/services/chapterQaStorage";
 import {DEFAULT_PROFILE,validateRun as validateDefault} from "../src/services/storage";
 import type {Run} from "../src/core/types";
 
 const runId=(seed:number)=>(seed+1).toString(16).padStart(32,"0");
-const validateRun=(s:Run)=>s.chapterQa===1?decodeChapterRun(s,"chapters-c22"):validateDefault(s);
+const validateRun=(s:Run)=>s.chapterQa===1?decodeChapterRun(s,"chapters-v2"):validateDefault(s);
 
 const dt=1/20,aim={x:2300,y:1800},idle={x:0,y:0,aim};
 function make(seed=7,rescue=false,ordinary=false){
   const w=new World(ordinary
     ? begin(createRun("standard","ranger",seed,undefined,"ward","forest"),DEFAULT_PROFILE)
-    : createChapterRun(freshChapterProgress(),"forest","warrior","standard",seed,runId(seed),undefined,CHAPTER_C22_CARD_POOL));
+    : createChapterRun(freshChapterProgress(),"forest","warrior","standard",seed,runId(seed),undefined,CHAPTER_V2_CARD_POOL));
   if(rescue){
     // Actual wave director and boss reward; the private chapter UI never injects a talent.
     w.s.wave=newWave(5,w.s.time);

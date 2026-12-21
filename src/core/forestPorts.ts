@@ -1,7 +1,7 @@
 // This port connects the optional forest growth owner to the typed battle transactions;
 // neither owner imports World, and ordinary encounters never receive this port.
 import { spendForestShields } from "./forestShieldCards";
-import { confirmForestOrdinaryAttack } from "./forestAttackCards";
+import { settleForestOrdinaryAttack } from "./forestAttackCards";
 import { confirmForestFocusContact } from "./forestFocusCard";
 import { baselineForestNumbers, type ForestGrowthHooks } from "./forestCombatGrowth";
 import { forestGrowth } from "./forestGrowthState";
@@ -45,14 +45,15 @@ export const playableForestGrowth: ForestGrowthHooks = {
     };
   },
   conditional(s, hit, enemy, origin) {
-    return conditionalDamageMultiplier(s, enemy, hit.kind, origin,hit.direct);
+    return conditionalDamageMultiplier(s, enemy, hit.kind, origin,hit.direct,hit.solo);
   },
   onHit(s, hit) {
     onGrowthHit(s, hit);
     return { criticalWave: 0, starfall: 0, pull: false };
   },
   startAttack(s, action) {
-    return {damageMultiplier:confirmForestOrdinaryAttack(s,action),duplicate:false,starfall:false};
+    const result=settleForestOrdinaryAttack(s,action);
+    return {damageMultiplier:result.factor,duplicate:result.duetOrdinal!==undefined,starfall:false,duetOrdinal:result.duetOrdinal};
   },
   onCast: onGrowthCast,
   onDirectContact: confirmForestFocusContact,

@@ -1,11 +1,12 @@
 import { defineConfig, type Plugin } from "vite";
 import { createHash } from "node:crypto";
-import { CHAPTER_C22_BUILD_MODE } from "./src/core/chapterCardEdition";
+import { CHAPTER_V2_BUILD_MODE } from "./src/core/chapterCardEdition";
 import { CHAPTER_ORIGINAL_ART } from "./src/data/chapterOriginalArt";
 import { CHAPTER_ORIGINAL_LOOPS } from "./src/data/chapterOriginalLoops";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isLegacyTrack, isRogueLabPagesBuild } from "./tools/pages-media.mjs";
 
 const root = fileURLToPath(new URL("./public/", import.meta.url));
 const qaRoot = fileURLToPath(new URL("./qa/", import.meta.url));
@@ -18,10 +19,11 @@ function assetFiles(dir: string): string[] {
     return entry.isDirectory() ? assetFiles(path) : entry.isFile() ? [path] : [];
   });
 }
-function publicFingerprints(): [string, string][] {
+const publicPath = (path: string) => relative(root, path).split(sep).join("/");
+function publicFingerprints(withoutLegacyMusic: boolean): [string, string][] {
   return assetFiles(root)
-    .filter(path => /\.(webp|mp3)$/.test(path))
-    .map(path => [relative(root, path).split(sep).join("/"), fingerprint(readFileSync(path))]);
+    .filter(path => /\.(webp|mp3)$/.test(path) && !(withoutLegacyMusic && isLegacyTrack(publicPath(path))))
+    .map(path => [publicPath(path), fingerprint(readFileSync(path))]);
 }
 function privateBuildAssets(files: Map<string, Buffer>): Plugin {
   return {
@@ -42,14 +44,23 @@ function privateBuildAssets(files: Map<string, Buffer>): Plugin {
     },
   };
 }
-export default defineConfig(({ mode }) => {
-  const chapterAudio=mode==="chapter-audio-qa"||mode===CHAPTER_C22_BUILD_MODE;
+export default defineConfig(({ command, mode }) => {
+  const chapterAudio=mode==="chapter-audio-qa"||mode===CHAPTER_V2_BUILD_MODE;
   const allPrivateArt=mode==="private-qa"||chapterAudio;
   const cavern = mode === "cavern-qa" || allPrivateArt;
   const luna = allPrivateArt;
   const garden = mode === "garden-qa" || allPrivateArt;
   const castle = mode === "castle-boss-qa" || allPrivateArt;
   const art = new Map<string, Buffer>();
+  const pagesRoot = command === "build" && mode === "production" && isRogueLabPagesBuild();
+  const pagesPublic = new Map<string, Buffer>();
+  if (pagesRoot) {
+    for (const file of assetFiles(root)) {
+      const name = publicPath(file);
+      if (!isLegacyTrack(name) && name !== "music-cache-sw.js") pagesPublic.set(name, readFileSync(file));
+    }
+    pagesPublic.set("music-cache-sw.js", readFileSync(new URL("./release/pages/music-cache-sw.js", import.meta.url)));
+  }
   if(chapterAudio){
     // Strict physical inventory. The ordinary site, its old audio and worker
     // are not copied into this new, independent Vite output at all.
@@ -89,11 +100,16 @@ export default defineConfig(({ mode }) => {
     if (file.endsWith(".mp3")) art.set(relative(qaRoot,file).split(sep).join("/"),readFileSync(file));
   }
   return {
-    ...(chapterAudio ? {publicDir:false as const} : {}),
-    plugins: art.size ? [privateBuildAssets(art)] : [],
+    ...(chapterAudio || pagesRoot ? {publicDir:false as const} : {}),
+    ...(pagesRoot ? {resolve:{alias:[{
+      find:/^\.{1,2}\/services\/musicPack$/,
+      replacement:fileURLToPath(new URL("./src/services/pagesMusicNotice.ts", import.meta.url)),
+    }]}} : {}),
+    plugins: [...(pagesRoot ? [privateBuildAssets(pagesPublic)] : []), ...(art.size ? [privateBuildAssets(art)] : [])],
     define: {
+      __ROGUELAB_PAGES_WITHOUT_LEGACY_MUSIC__: JSON.stringify(pagesRoot),
       __RESOURCE_HASHES__: JSON.stringify(Object.fromEntries([
-        ...(chapterAudio ? [] : publicFingerprints()), ...Array.from(art, ([path, data]) => [path, fingerprint(data)]),
+        ...(chapterAudio ? [] : publicFingerprints(pagesRoot)), ...Array.from(art, ([path, data]) => [path, fingerprint(data)]),
       ])),
     },
     base: "./",

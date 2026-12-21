@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
-import fixture from "./fixtures/ai-v52-replay.json";
+import legacyFixture from "./fixtures/ai-v52-replay.json";
+import fixture from "./fixtures/ai-e3-projectile-replay-v1.json";
+import type { Run } from "../src/core/types";
 import { LabSession } from "../src/ai/session";
 import { SimulationClock, FIXED_DT, SPEEDS } from "../src/ai/clock";
 import {
@@ -23,20 +25,53 @@ function session(policy: PolicyId = "build") {
 }
 const hash = (value: unknown) =>
   createHash("sha256").update(JSON.stringify(value)).digest("hex");
+// Closed test contract: ordinary Bullet fields and ForestBullet's typed extension.
+const projectileFields = new Set(
+  "x y id vx vy r damage life enemy pierce hits kind source homing split reflected status forestFlight motion forestProjectile".split(" "),
+);
+const declaredHash = (s: Run) =>
+  createHash("sha256")
+    .update(JSON.stringify({
+      ...s,
+      bullets: s.bullets.map((b) =>
+        Object.fromEntries(Object.entries(b).filter(([key]) => projectileFields.has(key))),
+      ),
+    }, (_key, value) =>
+      value && typeof value === "object" && !Array.isArray(value)
+        ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))
+        : value,
+    ))
+    .digest("hex");
 describe("visual telemetry is observational", () => {
+  it("binds all six e3 rows to the unchanged historical raw SHA evidence", () => {
+    expect(fixture.contract).toBe("e3-projectile-origin-v1");
+    expect(fixture.historicalFixture).toBe("ai-v52-replay.json");
+    expect(fixture.rows).toHaveLength(6);
+    expect(fixture.rows.map(({ id, character, ticks, pr52Raw }) =>
+      ({ id, character, ticks, hash: pr52Raw }))).toEqual(
+      legacyFixture.rows.map(({ id, character, ticks, hash }) => ({ id, character, ticks, hash })),
+    );
+  });
   for (const row of fixture.rows)
-    it(`${row.id}/${row.character}: debug on and off match PR #52 through 200 seconds`, () => {
+    it(`${row.id}/${row.character}: debug on and off match e3 candidate raw and PR #52 declared state`, () => {
+      const rawByDebug = [];
       for (const enabled of [false, true]) {
         const s = new LabSession({
           policy: row.id as PolicyId,
           character: row.character,
-          map: "forest",
-          mode: "standard",
-          seed: 11,
+          map: fixture.input.map as "forest",
+          mode: fixture.input.mode as "standard",
+          seed: fixture.input.seed,
         });
         s.controller.setDebug(enabled);
         for (let n = 0; n < row.ticks; n++) s.step();
-        expect(hash(s.world.s)).toBe(row.hash);
+        const raw = hash(s.world.s);
+        rawByDebug.push(raw);
+        expect(raw).toBe(row.raw);
+        expect(declaredHash(s.world.s)).toBe(row.declaredState);
+        expect(s.world.s.bullets.flatMap((b) =>
+          Object.keys(b).filter((key) => !projectileFields.has(key)),
+        )).toEqual([]);
         if (enabled) {
           const d = s.controller.policy.debug!;
           expect(d.candidates[d.selected].direction.x).toBe(
@@ -54,6 +89,7 @@ describe("visual telemetry is observational", () => {
             }
         }
       }
+      expect(rawByDebug).toEqual([row.raw, row.raw]);
     }, 120000);
   it("card logs retain the exact scores returned by the actual policy", () => {
     const s = session(),

@@ -1,18 +1,21 @@
+import { keepsChapterRerolls, rerollChapterOption, sameChapterTalentRanks, trainChapterTalent, validateChapterTalentSnapshot,
+  type ChapterForestTalent, type ChapterRerollQuote, type ChapterTalentRanks } from "../core/chapterForestTalents";
+import { CHAPTER_FOREST_KEY, applyForestAction, decodeForestLedger, forestDust, transitionForestWithCampaign, type ForestAction, type ForestLedger } from "./chapterForestContinuation";
 import type { Mode, Run } from "../core/types";
 import {
   chapterAvailable, createChapterRun, freshChapterProgress, readChapterProgress,
   recordChapterTerminal, type ChapterProgress,
 } from "../core/chapterProgress";
-import { chapterCrossState, chapterRecurringState, chapterCrossStop, chapterTerminal, isChapterCrossStop, isChapterId, PRIVATE_CHAPTER_VERSION, type ChapterRoundMode } from "../core/chapterRules";
-import type { ChapterCardPool } from "../core/chapterCardEdition";
+import { chapterCrossState, chapterRecurringState, chapterCrossStop, chapterTerminal, isChapterCrossStop, isChapterId, PRIVATE_CHAPTER_VERSION, supportsChapterForestPool, type ChapterRoundMode } from "../core/chapterRules";
+import { CHAPTER_V2_CARD_POOL, type ChapterCardPool } from "../core/chapterCardEdition";
 import { validateRun } from "./storage";
 
 export const CHAPTER_QA_DATABASE = "roguelab-private-four-chapters-v1";
-export const CHAPTER_C22_DATABASE = "roguelab-private-four-chapters-c22-v1";
-export type ChapterStorageLane = "chapters" | "chapters-c22";
+export const CHAPTER_V2_DATABASE = "roguelab-four-chapters-forest-cards-v2";
+export type ChapterStorageLane = "chapters" | "chapters-v2";
 export function chapterDatabaseName(lane:ChapterStorageLane){
   if(lane==="chapters")return CHAPTER_QA_DATABASE;
-  if(lane==="chapters-c22")return CHAPTER_C22_DATABASE;
+  if(lane==="chapters-v2")return CHAPTER_V2_DATABASE;
   throw Error("未知的四关存档隔离区。");
 }
 export interface ChapterSlot {
@@ -22,7 +25,11 @@ export interface ChapterSlot {
   current?: Run;
   backup?: Run;
 }
-export const decodeChapterRun = (input:unknown,lane:ChapterStorageLane="chapters") => validateRun(input,lane);
+export const decodeChapterRun = (input:unknown,lane:ChapterStorageLane="chapters") => {
+  const s=validateRun(input,lane);
+  validateChapterTalentSnapshot(s,lane==="chapters-v2");
+  return s;
+};
 export const cappedChapterRecord = (slot:ChapterSlot|undefined,run:Run|undefined) =>
    !!run && !!slot?.progress.results.some(row=>row.id===run.recordId&&isChapterCrossStop(row.supportedStop));
 export const emptyChapterSlot = ():ChapterSlot => ({version:PRIVATE_CHAPTER_VERSION,revision:0,progress:freshChapterProgress()});
@@ -50,17 +57,20 @@ export function nextChapterSlot(
   index:ChapterSlot, version:number,
   command: {kind:"start"; chapter:unknown; hero:unknown; mode:Mode; seed:number; id:string; roundMode?:ChapterRoundMode; cardPool?:ChapterCardPool} |
     {kind:"save"|"settle"; run:Run} | {kind:"restore-backup"},
-  lane:ChapterStorageLane="chapters",
+  lane:ChapterStorageLane="chapters",talents?:ChapterTalentRanks,
 ):ChapterSlot {
   chapterDatabaseName(lane);
   if (index.revision!==version) throw new Error("四关档已在另一页面变化，请重新读取后继续。");
-  if(lane==="chapters"&&(index.current?.chapterCardPool!==undefined||index.backup?.chapterCardPool!==undefined||
-    (command.kind==="start"&&command.cardPool!==undefined)))throw Error("C22 对局须使用独立牌池档。");
+  if(lane==="chapters"&&(index.current?.chapterCardPool!==undefined||index.backup?.chapterCardPool!==undefined))
+    throw Error("这不是当前版本的远征档。");
+  if(index.revision>=Number.MAX_SAFE_INTEGER)throw Error("存档版本超限，不会覆盖当前对局。");
   const next={...index,revision:index.revision+1};
   if (command.kind==="start") {
     if (index.current?.recordId===command.id || index.backup?.recordId===command.id) throw new Error("新局标识已经用过。");
+    const edition=lane==="chapters-v2"&&supportsChapterForestPool(command.chapter,command.hero)?CHAPTER_V2_CARD_POOL:undefined;
+    if(command.cardPool!==undefined&&command.cardPool!==edition)throw Error("这不是当前版本的牌池。");
     next.current=decodeChapterRun(createChapterRun(index.progress,command.chapter,command.hero,command.mode,
-      command.seed,command.id,command.roundMode,command.cardPool),lane);
+      command.seed,command.id,command.roundMode,edition,lane==="chapters-v2"?talents:undefined),lane);
     if (index.current) next.backup=index.current;
   } else if (command.kind==="restore-backup") {
     if (!index.backup) throw new Error("没有四关备份。");
@@ -74,6 +84,7 @@ export function nextChapterSlot(
     if (!current || current.recordId!==run.recordId || current.mode!==run.mode ||
         current.seed!==run.seed || current.character!==run.character || current.environment?.mapId!==run.environment?.mapId ||
         current.chapterRoundMode!==run.chapterRoundMode || current.chapterCardPool!==run.chapterCardPool ||
+        (lane==="chapters-v2"&&(!sameChapterTalentRanks(current.journey!.ranks,run.journey!.ranks)||!keepsChapterRerolls(current,run))) ||
         run.time+1e-7 < current.time)
       throw new Error("本次进度不属于当前已认领的四关对局。");
     if (!(current.chapterRoundMode===undefined?advancesCrossClaim(current,run):advancesRecurringClaim(current,run)))
@@ -156,6 +167,7 @@ function database(lane:ChapterStorageLane) {
   return opening;
 }
 export async function readChapterSlot(lane:ChapterStorageLane="chapters"):Promise<ChapterSlot> {
+  if(lane==="chapters-v2")return (await readChapterForestPair()).campaign;
   const db=await database(lane);
   return new Promise((ok,fail)=>{
     const tx=db.transaction("chapters","readonly");
@@ -166,6 +178,7 @@ export async function readChapterSlot(lane:ChapterStorageLane="chapters"):Promis
 }
 export async function updateChapterSlot(revision:number, command:Parameters<typeof nextChapterSlot>[2],
   lane:ChapterStorageLane="chapters"):Promise<ChapterSlot> {
+  if(lane==="chapters-v2")return (await updateChapterForestPair(revision,command)).campaign;
   const db=await database(lane);
   return new Promise((ok,fail)=>{
     const tx=db.transaction("chapters","readwrite"), store=tx.objectStore("chapters");
@@ -180,5 +193,89 @@ export async function updateChapterSlot(revision:number, command:Parameters<type
     };
     tx.oncomplete=()=>{if(last)ok(last);else fail(new Error("案卷未写入。"));};
     tx.onabort=()=>fail(error??new Error("私有四关存档写入失败。"));
+  });
+}
+
+/** Both current-edition keys are created and replaced together; no former database is consulted. */
+export interface ChapterForestSnapshot {
+  campaign: ChapterSlot;
+  continuation:ForestLedger;
+}
+const decodeV2=(v:unknown)=>decodeChapterRun(v,"chapters-v2");
+function openForestPair(c:unknown,raw:unknown):ChapterForestSnapshot {
+  if((c===undefined)!==(raw===undefined))throw Error("本版远征存档不完整，未覆盖任何记录。");
+  const campaign=c===undefined?emptyChapterSlot():decodeChapterSlot(c,"chapters-v2");
+  return {campaign,continuation:decodeForestLedger(campaign,raw,decodeV2)};
+}
+export function readChapterForestPair(){
+  return chapterForestTransaction();
+}
+export type ChapterForestReroll = {kind:"reroll-forest";run:Run;quote:ChapterRerollQuote;carrying:boolean};
+type ForestPairCommand=Parameters<typeof nextChapterSlot>[2]|ForestAction|ChapterForestReroll|
+  {kind:"train-forest-talent";talent:ChapterForestTalent};
+
+/** Both actions are one compare-and-swap across the actual same-version pair. */
+export function changeChapterForestGrowth(before:ChapterForestSnapshot,command:
+    ChapterForestReroll|{kind:"train-forest-talent";talent:ChapterForestTalent}):ChapterForestSnapshot {
+  const c=before.campaign,l=before.continuation;
+  const campaign={...c,revision:c.revision+1};
+  if(command.kind==="train-forest-talent"){
+    const talents=trainChapterTalent(l.talents??{},forestDust(l),command.talent);
+    return {campaign,continuation:decodeForestLedger(campaign,{...l,talents},decodeV2)};
+  }
+  const r=decodeV2(command.run),stored=command.carrying?l.current:c.current;
+  if(!stored||stored.recordId!==r.recordId||!keepsChapterRerolls(stored,r))throw Error("这组重抽已保存，原位置不可重抽。");
+  if(!rerollChapterOption(r,command.quote))throw Error("当前卡位不可重抽，进度未改动。");
+  const changed=decodeV2(r);
+  if(command.carrying)
+    return {campaign,continuation:decodeForestLedger(campaign,
+      applyForestAction(c,l,{kind:"save-forest",run:changed},decodeV2),decodeV2)};
+  const saved=nextChapterSlot(c,c.revision,{kind:"save",run:changed},"chapters-v2");
+  // Restore of the same-run backup cannot undo a spent slot. Other runs are untouched.
+  delete saved.backup;
+  if(c.backup)saved.backup=c.backup.recordId===changed.recordId?saved.current:c.backup;
+  return {campaign:saved,continuation:transitionForestWithCampaign(c,saved,l,"save")};
+}
+export function updateChapterForestPair(revision:number,command:ForestPairCommand){
+  return chapterForestTransaction(revision,command);
+}
+async function chapterForestTransaction(revision?:number,command?:ForestPairCommand){
+  const db=await database("chapters-v2");
+  return new Promise<ChapterForestSnapshot>((resolve,reject)=>{
+    const tx=db.transaction("chapters",command?"readwrite":"readonly"), store=tx.objectStore("chapters");
+    const ordinary=store.get("campaign"), auxiliary=store.get(CHAPTER_FOREST_KEY);
+    let next:ChapterForestSnapshot|undefined, fault:unknown;
+    auxiliary.onsuccess=()=>{
+      try {
+        const before=openForestPair(ordinary.result,auxiliary.result);
+        next=before;
+        if(!command)return;
+        const c=before.campaign,l=before.continuation;
+        if(c.revision!==revision)throw Error("四关档已在另一页面变化，请重新读取后继续。");
+        if(c.revision>=Number.MAX_SAFE_INTEGER)throw Error("存档版本超限，不会覆盖当前对局。");
+        if(command.kind==="train-forest-talent"||command.kind==="reroll-forest"){
+          next=changeChapterForestGrowth(before,command);
+          store.put(next.campaign,"campaign");
+          store.put(next.continuation,CHAPTER_FOREST_KEY);
+        }else if(command.kind==="continue-forest"||command.kind==="save-forest"||command.kind==="settle-forest"){
+          // Advance the original revision to serialize cross-tab actions without changing its actual frames/results.
+          const campaign={...c,revision:c.revision+1};
+          const continuation=decodeForestLedger(campaign,applyForestAction(c,l,command,decodeV2),decodeV2);
+          store.put(campaign,"campaign");
+          store.put(continuation,CHAPTER_FOREST_KEY);
+          next={campaign,continuation};
+        }else{
+          const campaign=nextChapterSlot(c,c.revision,command,"chapters-v2",l.talents);
+          if(campaign===c)return;
+          const changed=transitionForestWithCampaign(c,campaign,l,command.kind);
+          const continuation=changed===l?l:decodeForestLedger(campaign,changed,decodeV2);
+          store.put(campaign,"campaign");
+          store.put(continuation,CHAPTER_FOREST_KEY);
+          next={campaign,continuation};
+        }
+      } catch(e){fault=e;tx.abort();}
+    };
+    tx.oncomplete=()=>next?resolve(next):reject(Error("森林接续事务未完成。"));
+    tx.onabort=()=>reject(fault??Error("森林接续事务失败，未写入存档。"));
   });
 }

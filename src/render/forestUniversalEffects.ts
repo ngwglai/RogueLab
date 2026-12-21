@@ -14,9 +14,9 @@ function ellipseRect(g:G,x:number,y:number,r:number,column:number,color:number,a
    g.fillStyle(color,a).fillRect(x-column/2,y-r,column,2*r);
 }
 function draw(g:G,e:WeaponEffect){
-  const q=e.point,o=e.origin,fade=Math.min(1,Math.max(.05,e.life/.20)),d=e.direction;
+  const q=e.point,o=e.origin,fade=Math.min(1,Math.max(.05,e.life/.20)),d=e.direction,echo=e.duet!==undefined;
   if(e.tag==="satellite") {
-    stroke(g,o,q,23,c.blue,.19*fade);stroke(g,o,q,9,c.mint,.65*fade);stroke(g,o,q,3,c.white,.95*fade);
+    stroke(g,o,q,echo?29:23,echo?c.violet:c.blue,.19*fade);stroke(g,o,q,9,echo?c.violet:c.mint,.65*fade);stroke(g,o,q,3,c.white,.95*fade);
     diamond(g,q.x,q.y,17,.75,c.blue,fade*.8);return;
   }
   if(e.tag==="smite"||e.tag==="meteor"){
@@ -41,7 +41,7 @@ function draw(g:G,e:WeaponEffect){
   }
   if(e.tag==="sword"){
     const a={x:q.x-d.x*39,y:q.y-d.y*39},b={x:q.x+d.x*18,y:q.y+d.y*18};
-    stroke(g,a,b,8,c.blue,.35*fade);stroke(g,a,b,3,c.white,.93*fade);
+    stroke(g,a,b,echo?10:8,echo?c.violet:c.blue,.35*fade);stroke(g,a,b,3,c.white,.93*fade);
     diamond(g,q.x,q.y,7,1.28,c.blue,.80*fade);return;
   }
   if(e.tag==="curtain"){
@@ -65,10 +65,11 @@ export function paintForestUniversals(s:Run,g:G,visible?:(p:Vec,r:number)=>boole
   const r=f.universalRuntime;
   if(f.universals.orbGuard?.enabled&&(!visible||visible(s.player,130))) {
     const reach=growthStats(s)?.attackRadiusMultiplier??1;
-    const q=orbPoints(s,r?.clocks.orbGuard?.angle??0,reach);
+    const clock=r?.clocks.orbGuard,q=orbPoints(s,clock?.angle??0,reach);
     for(const x of q){
       g.fillStyle(c.blue,.19).fillCircle(x.x,x.y,19).fillStyle(c.mint,.40).fillCircle(x.x,x.y,11);
       diamond(g,x.x,x.y,9,1.1,c.white,.94);g.lineStyle(2,c.blue,.84).strokeCircle(x.x,x.y,15);
+      if(clock?.cycleAction?.duet)g.lineStyle(2,c.violet,.72).strokeCircle(x.x,x.y,20);
     }
   }
   if(f.universals.orbitalSatellite?.enabled&&(!visible||visible(s.player,58))){

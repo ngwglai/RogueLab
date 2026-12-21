@@ -57,7 +57,7 @@ export interface ForestGrowthHooks {
   startAttack?(
     s: Run,
     c: ForestAction,
-  ): { damageMultiplier: number; duplicate: boolean; starfall: boolean };
+  ): { damageMultiplier: number; duplicate: boolean; starfall: boolean; duetOrdinal?:number };
   onCast?(s: Run, c: { slot: 0 | 1 | 2; id?: number }): void;
   /** Actual non-card direct contact with real HP or enemy shield settlement. */
   onDirectContact?(s: Run,target: Enemy):void;

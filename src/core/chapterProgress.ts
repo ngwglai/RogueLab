@@ -1,10 +1,11 @@
-import { CHAPTER_C22_CARD_POOL, type ChapterCardPool } from "./chapterCardEdition";
+import { CHAPTER_V2_CARD_POOL, type ChapterCardPool } from "./chapterCardEdition";
 import { blank, rating } from "./campaign";
+import { readChapterTalentRanks, type ChapterTalentRanks } from "./chapterForestTalents";
 import { createRun } from "./create";
 import { begin } from "./market";
 import { FOREST_SAMPLE_RULESET } from "./rulesets";
 import {
-  recurringCapForStop, recurringModeFor, supportsChapterC22Pool, matchesChapterCrossStop, type ChapterRoundMode, chapterCrossStop, chapterTerminal, type ChapterCrossStop, isChapterCrossStop, isChapterHero, isChapterId, isPrivateChapterRun, PRIVATE_CHAPTERS, PRIVATE_CHAPTER_VERSION,
+  recurringCapForStop, recurringModeFor, supportsChapterForestPool, matchesChapterCrossStop, type ChapterRoundMode, chapterCrossStop, chapterTerminal, type ChapterCrossStop, isChapterCrossStop, isChapterHero, isChapterId, isPrivateChapterRun, PRIVATE_CHAPTERS, PRIVATE_CHAPTER_VERSION,
   type ChapterHero, type ChapterId,
 } from "./chapterRules";
 import type { Mode, Profile, Run } from "./types";
@@ -37,10 +38,10 @@ const ordinaryBase = (progress:ChapterProgress):Profile => {
   }
   return {version:1,records:[],unlocks:[],best:0,progress:p};
 };
-export function createChapterRun(progress:ChapterProgress,chapter:unknown,hero:unknown,mode:Mode,seed:number,id:string,roundMode?:ChapterRoundMode,cardPool?:ChapterCardPool) {
+export function createChapterRun(progress:ChapterProgress,chapter:unknown,hero:unknown,mode:Mode,seed:number,id:string,roundMode?:ChapterRoundMode,cardPool?:ChapterCardPool,talents?:ChapterTalentRanks) {
   if (!isChapterId(chapter) || !isChapterHero(hero) || !chapterAvailable(progress,chapter,mode) ||
       (roundMode!==undefined&&roundMode!==recurringModeFor(chapter,hero,mode)) ||
-      (cardPool!==undefined&&(cardPool!==CHAPTER_C22_CARD_POOL||!supportsChapterC22Pool(chapter,hero))) ||
+      (cardPool!==undefined&&(cardPool!==CHAPTER_V2_CARD_POOL||!supportsChapterForestPool(chapter,hero))) ||
       !chapterRecordId(id) || progress.results.some(record=>record.id===id) ||
       !Number.isSafeInteger(seed) || seed<0 || seed>0xffffffff)
     throw new Error("尚未解锁此远征，或新局参数无效。");
@@ -48,7 +49,9 @@ export function createChapterRun(progress:ChapterProgress,chapter:unknown,hero:u
   run.recordId=id;
   if(roundMode!==undefined)run.chapterRoundMode=roundMode;
   if(cardPool!==undefined)run.chapterCardPool=cardPool;
-  begin(run,ordinaryBase(progress));
+  const profile=ordinaryBase(progress);
+  if(chapter==="forest"&&talents)profile.progress!.ranks=readChapterTalentRanks(talents);
+  begin(run,profile);
   return run;
 }
 export function chapterResult(s:Run):ChapterResult|undefined {

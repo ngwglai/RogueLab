@@ -1,5 +1,6 @@
 import { validateCavern25 } from "../core/cavern25World";
-import { chapterFightFlagsValid, isPrivateChapterRun } from "../core/chapterRules";
+import { chapterFightFlagsValid, isPrivateChapterRun, supportsChapterForestPool } from "../core/chapterRules";
+import { CHAPTER_V2_CARD_POOL } from "../core/chapterCardEdition";
 import {
   BACKUP_SLOTS, backupFields, backupJson, checkBackupSize, hasExistingProgress, invalidBackup, makeBackupEnvelope,
   noBackup, occupiedBackup, type BackupRuns, type BackupSlot, type SaveBackup,
@@ -123,7 +124,7 @@ export function migrateRun(value: unknown): unknown {
   }
   return value;
 }
-export type QaRunLane = "cavern" | "garden" | "castle" | "castle-base" | "chapters" | "chapters-c22" | QaRoleLane;
+export type QaRunLane = "cavern" | "garden" | "castle" | "castle-base" | "chapters" | "chapters-v2" | QaRoleLane;
 export function validateRun(input: unknown, qaLane?: QaRunLane): Run {
   const value = migrateRun(input);
   assert(obj(value) && (value.version === 4 || value.version === 5));
@@ -137,9 +138,10 @@ export function validateRun(input: unknown, qaLane?: QaRunLane): Run {
   const cavern = s.cavernQa !== undefined;
   const garden = s.gardenQa !== undefined;
   const castle = s.environment?.mapId===CASTLE_MAP_ID || s.ruleset===CASTLE_RULESET || s.castleBossQa!==undefined;
-  if (qaLane === "chapters" || qaLane === "chapters-c22") {
+  if (qaLane === "chapters" || qaLane === "chapters-v2") {
     assert(isPrivateChapterRun(s));
-    assert(qaLane === "chapters-c22" || s.chapterCardPool === undefined);
+    const edition=qaLane==="chapters-v2"&&supportsChapterForestPool(s.environment?.mapId,s.character)?CHAPTER_V2_CARD_POOL:undefined;
+    assert(s.chapterCardPool===edition);
   } else {
   assert(s.chapterQa===undefined && s.chapterFence===undefined && s.chapterCardPool===undefined);
   assert(Number(experimental) + Number(cavern) + Number(garden) + Number(castle) <= 1);

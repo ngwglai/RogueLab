@@ -1,6 +1,6 @@
 import { FOREST_FEIYE_ID, FOREST_LUNA_ID, FOREST_MEILU_ID } from "../data/characters";
 import type { EnemyId, Mode, Run } from "./types";
-import { CHAPTER_C22_CARD_POOL } from "./chapterCardEdition";
+import { CHAPTER_V2_CARD_POOL } from "./chapterCardEdition";
 
 export const PRIVATE_CHAPTER_VERSION = 1 as const;
 export const PRIVATE_CHAPTERS = ["forest", "cavern", "garden", "castle"] as const;
@@ -63,11 +63,11 @@ export function isPrivateChapterRun(s: Run) {
 }
 export const inPrivateChapter = (s: Run, chapter: ChapterId) =>
   s.chapterQa === PRIVATE_CHAPTER_VERSION && s.environment?.mapId === chapter && isPrivateChapterRun(s);
-export const supportsChapterC22Pool = (map:unknown,role:unknown) =>
+export const supportsChapterForestPool = (map:unknown,role:unknown) =>
   map==="forest" && (role==="ranger" || role==="warrior");
-export const ownsChapterC22Pool = (s:Run) =>
-  s.chapterCardPool===CHAPTER_C22_CARD_POOL && inPrivateChapter(s,"forest") &&
-  supportsChapterC22Pool(s.environment?.mapId,s.character);
+export const ownsChapterForestPool = (s:Run) =>
+  s.chapterCardPool===CHAPTER_V2_CARD_POOL && inPrivateChapter(s,"forest") &&
+  supportsChapterForestPool(s.environment?.mapId,s.character);
 
 export type ChapterEncounter = Readonly<{ map: ChapterId; leader: EnemyId; partner?: EnemyId }>;
 export const CHAPTER_ENCOUNTERS: Readonly<Record<ChapterId,readonly ChapterEncounter[]>> = {
@@ -140,7 +140,7 @@ export const chapterTerminal = (s:Run|undefined) => !!s &&
 
 export function chapterFightFlagsValid(s:Run) {
   if (s.chapterQa===undefined) return s.chapterFence===undefined && s.chapterRoundMode===undefined && s.chapterCardPool===undefined && chapterCrossState(s)===undefined;
-  if (s.chapterCardPool!==undefined && !ownsChapterC22Pool(s)) return false;
+  if (s.chapterCardPool!==undefined && !ownsChapterForestPool(s)) return false;
   if (!isPrivateChapterRun(s) || !s.journey || !s.wave || !/^[0-9a-f]{32}$/.test(s.recordId??"")) return false;
   const map=s.environment?.mapId;
   if (!isChapterId(map)) return false;

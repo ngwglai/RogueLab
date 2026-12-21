@@ -7,7 +7,7 @@ const compatible=new Set([
   "life_harvest","immortal","after_e","steady_fight","strong_body",
   "long_dash","distant_pickup","star_dash","dodge_response","shadowstep","perfect_dodge",
   "mana_return","echo_q","extreme_focus","final_overture","ultimate_hunter","taboo_chant",
-  "one_life","life_overflow","reflection","blood_hunt","blood_opportunity","debuff_resistance","talisman","focus_stars","triple_beat","barrage",
+  "one_life","life_overflow","reflection","blood_hunt","blood_opportunity","debuff_resistance","talisman","focus_stars","triple_beat","barrage","annihilation","duet",
   "soul_return","death_refusal",
   "last_stars","final_verdict","close_combat","silver_chest","gold_chest","forbidden_book","cleanse_light","star_baptism",
   "golden_rule","lucky_forge","fate_favor","spell_crit","unhurt","boss_dominion","life_barrier","grit","low_hp_fury",

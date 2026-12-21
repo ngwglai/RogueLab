@@ -1,10 +1,10 @@
 import {describe,expect,it} from "vitest";
 import {World} from "../src/core/world";
 import {createChapterRun,readChapterProgress,type ChapterResult} from "../src/core/chapterProgress";
-import {PRIVATE_CHAPTERS,PRIVATE_CHAPTER_HEROES,supportsChapterC22Pool} from "../src/core/chapterRules";
+import {PRIVATE_CHAPTERS,PRIVATE_CHAPTER_HEROES,supportsChapterForestPool} from "../src/core/chapterRules";
 import {grantForestCard} from "../src/core/forestRewards";
 import {FOREST_CARDS} from "../src/data/cards/starlight";
-import {CHAPTER_C22_CARD_POOL} from "../src/core/chapterCardEdition";
+import {CHAPTER_V2_CARD_POOL} from "../src/core/chapterCardEdition";
 import {supportsForestCardInRun} from "../src/core/rulesets";
 import {eligibleForest,implementedForestCard} from "../src/core/forestCards";
 import {forestProjectile,forestCombat} from "../src/core/forestCombatState";
@@ -17,18 +17,18 @@ import {decodeCavernQa} from "../src/services/cavernQaStorage";
 import {validateRun} from "../src/services/storage";
 import type {Bullet,Run} from "../src/core/types";
 
-const lane="chapters-c22" as const;
+const lane="chapters-v2" as const;
 const decodeChapterRun=(value:unknown)=>readRun(value,lane);
 const decodeChapterSlot=(value:unknown)=>readSlot(value,lane);
 const nextChapterSlot=(slot:ChapterSlot,version:number,command:Parameters<typeof transact>[2])=>transact(slot,version,command,lane);
-const ids=["life_overflow","reflection","one_life"] as const;
+const ids=["life_overflow","reflection","one_life","annihilation","duet"] as const;
 const id=(n:number)=>n.toString(16).padStart(32,"0");
 const idle={x:0,y:0},dt=.05;
 const slots=()=>readChapterProgress({version:1,results:PRIVATE_CHAPTERS.map((chapter,i):ChapterResult=>({
   id:id(i+1000),chapter,hero:"ranger",mode:"standard",victory:true,stars:3,bosses:4,deaths:0,seconds:797,
 }))});
 const start=(seed:number,hero:"ranger"|"warrior")=>nextChapterSlot(emptyChapterSlot(),0,
-  {kind:"start",chapter:"forest",hero,mode:"standard",seed,id:id(10+seed),cardPool:CHAPTER_C22_CARD_POOL});
+  {kind:"start",chapter:"forest",hero,mode:"standard",seed,id:id(10+seed),cardPool:CHAPTER_V2_CARD_POOL});
 function loaded(slot:ChapterSlot){
   return new World(decodeChapterRun(slot.current!));
 }
@@ -54,22 +54,22 @@ function incoming(w:World,options:Partial<Bullet>={}){
 }
 const seed=Array.from({length:100},(_,i)=>i+1).find(n=>forestMirrorRoll(n,1))!;
 
-describe("three narrow body-card backfills in the private chapter save lane",()=>{
+describe("Forest v2 edition and the five admitted catalogue additions",()=>{
   it("admits only the explicit two Forest roles in both genuine modes, retaining the old catalogue everywhere else",()=>{
     for(const mode of ["standard","endless"] as const){
       for(const [m,map] of PRIVATE_CHAPTERS.entries())for(const [r,role] of PRIVATE_CHAPTER_HEROES.entries()){
         const progress=slots(), seed=4101+m*10+r, record=id(20+m*10+r);
         const ordinaryChapter=createChapterRun(progress,map,role,mode,seed,record);
         const allowed=map==="forest"&&(role==="ranger"||role==="warrior");
-        expect(supportsChapterC22Pool(map,role)).toBe(allowed);
-        if(!allowed)expect(()=>createChapterRun(progress,map,role,mode,seed,record,undefined,CHAPTER_C22_CARD_POOL)).toThrow();
+        expect(supportsChapterForestPool(map,role)).toBe(allowed);
+        if(!allowed)expect(()=>createChapterRun(progress,map,role,mode,seed,record,undefined,CHAPTER_V2_CARD_POOL)).toThrow();
         const active=allowed
-          ? createChapterRun(progress,map,role,mode,seed,record,undefined,CHAPTER_C22_CARD_POOL)
+          ? createChapterRun(progress,map,role,mode,seed,record,undefined,CHAPTER_V2_CARD_POOL)
           : ordinaryChapter;
         const count=(s:Run)=>[...FOREST_CARDS.keys()].filter(id=>implementedForestCard(id)&&supportsForestCardInRun(s,id)).length;
         const baseline=role==="ranger"||role==="warrior"?98:96;
         expect(count(ordinaryChapter)).toBe(baseline);
-        expect(count(active)).toBe(baseline+(allowed?3:0));
+        expect(count(active)).toBe(baseline+(allowed?5:0));
         for(const key of ids){
           expect(eligibleForest(ordinaryChapter,"positive").some(c=>c.id===key)).toBe(false);
           expect(eligibleForest(active,"positive").some(c=>c.id===key)).toBe(allowed);
@@ -89,17 +89,22 @@ describe("three narrow body-card backfills in the private chapter save lane",()=
   });
 
   it("cannot widen a started old run, remove the marked epoch, or export it to other save lanes",()=>{
-    const old=nextChapterSlot(emptyChapterSlot(),0,{kind:"start",chapter:"forest",hero:"ranger",seed:19,mode:"standard",id:id(1)});
+    const old=transact(emptyChapterSlot(),0,{kind:"start",chapter:"forest",hero:"ranger",seed:19,mode:"standard",id:id(1)});
     expect(old.current?.chapterCardPool).toBeUndefined();
-    const marked=structuredClone(old.current!);marked.chapterCardPool=CHAPTER_C22_CARD_POOL;
+    const marked=structuredClone(old.current!);marked.chapterCardPool=CHAPTER_V2_CARD_POOL;
     expect(()=>nextChapterSlot(old,old.revision,{kind:"save",run:marked})).toThrow();
     const own=start(75,"ranger"),missing=structuredClone(own.current!);delete missing.chapterCardPool;
     expect(()=>nextChapterSlot(own,own.revision,{kind:"save",run:missing})).toThrow();
     expect(()=>transact(own,own.revision,{kind:"save",run:own.current!})).toThrow();
     expect(()=>readSlot({...old,backup:own.current})).toThrow();
+    for(const prior of ["forest-life-c22-v1","forest-annihilation-c23a-v1","forest-duet-c23b-v1"]){
+      const foreign={...own.current!,chapterCardPool:prior};
+      expect(()=>decodeChapterRun(foreign)).toThrow();
+    }
     expect(()=>validateRun(own.current!)).toThrow();
     expect(()=>decodeCavernQa(own.current!)).toThrow();
-    expect(decodeChapterSlot(old)).toEqual(old);
+    expect(()=>decodeChapterSlot(old)).toThrow();
+    expect(readSlot(old)).toEqual(old);
   });
 
   it("keeps paid HP, E reserve and separate overflow ownership through actual JSON save and restore",()=>{
@@ -172,12 +177,13 @@ describe("three narrow body-card backfills in the private chapter save lane",()=
     expect(boss.kind).toBe("warden");
     quiet(w);w.damage(boss,1e8,"test-native",false,s.player,{kind:"hit",damageType:"skill",attackId:s.nextId++});
     w.step(dt,idle);
-    while(s.phase==="upgrade")expect(w.choose(s.choices.find(key=>!ids.includes(key as typeof ids[number])&&key!=="soul_return")??s.choices[0])).toBe(true);
+    while(s.phase==="upgrade")expect(w.choose(s.choices.find(key=>!ids.includes(key as typeof ids[number])&&key!=="soul_return"&&key!=="immortal")??s.choices[0])).toBe(true);
+    expect(s.player.upgrades.immortal).toBeUndefined(); // This arm isolates revival, not the damage-cap card.
     expect(s.revival).toMatchObject({remaining:1,earned:1,used:0});
     give(w,"one_life");if(soul)give(w,"soul_return");
     expect(s.player.hp).toBe(1);
     const basis=s.journey!.growth!.oneLifeShield!.basis,cap=basis*3;
-    tick(w,22);w.hurt(1e8);expect(s.phase).toBe("dying");
+    tick(w,22);s.player.invincible=0;w.hurt(1e8);expect(s.phase).toBe("dying");
     expect(s.player.shield).toBe(0);expect(s.player.hp).toBe(0);
     slot=checkpoint(slot,w);w=loaded(slot);s=w.s;
     until(w,"dying");expect(s.phase).toBe("revive");

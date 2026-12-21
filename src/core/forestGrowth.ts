@@ -1,3 +1,4 @@
+import { FOREST_ANNIHILATION_POINTS, hasForestAnnihilation } from "./forestAnnihilationCard";
 import { creditOneLifeShield, creditOverflowShield, forestOneLifeBasis, trimOverflowShield } from "./forestShieldCards";
 import { forestFocusBonus } from "./forestFocusCard";
 import { ENEMIES } from "../data/content";
@@ -99,11 +100,14 @@ export function growthStats(s:Run){
     universalCapacity:capacity,
   };
 }
-export function conditionalDamageMultiplier(s:Run,e:Enemy,type:HitKind,origin?:Vec,direct=false){
+export function conditionalDamageMultiplier(s:Run,e:Enemy,type:HitKind,origin?:Vec,direct=false,solo=false){
   if(!forestGrowth(s)||type==="card")return 1;
   const u=(id:string)=>layer(s,id), eHp=e.hp/Math.max(1,e.maxHp), boss=!!ENEMIES[e.kind]?.boss;
   let bonus=(boss?soft(.25*u("boss_damage"),2):e.elite?u("elite_hunter")*.50:u("bully")*.20);
-  if(direct&&!e.forestTarget)bonus+=forestFocusBonus(s,e.id);
+  if(direct&&!e.forestTarget){
+    bonus+=forestFocusBonus(s,e.id);
+    if(type==="attack"&&solo&&hasForestAnnihilation(s))bonus+=FOREST_ANNIHILATION_POINTS;
+  }
   if(u("last_stars")&&eHp<.25)bonus+=.40;
   if(u("final_verdict")&&eHp<.50)bonus+=.60*(1-Math.max(0,eHp)*2);
   if(u("low_hp_fury"))bonus+=1-Math.min(1,s.player.hp/Math.max(Number.EPSILON,s.player.maxHp));
