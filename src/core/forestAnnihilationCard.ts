@@ -1,13 +1,15 @@
 import { ENEMIES, LIMITS } from "../data/content";
 import { segmentCircleTime } from "./attackGeometry";
-import { ownsChapterForestPool } from "./chapterRules";
+import { supportsForestAnnihilation } from "./rulesets";
+import { FOREST_FEIYE_ID } from "../data/characters";
 import type { Bullet, Enemy, EnemyId, Run, Vec } from "./types";
 import type { ForestProjectile } from "./forestCombatState";
 import type { WeaponClock, WeaponEffect } from "./forestUniversalState";
 
 export const FOREST_ANNIHILATION_POINTS=2;
 export const FOREST_ANNIHILATION_BOW_SPEED=660;
-export const hasForestAnnihilation=(s:Run)=>ownsChapterForestPool(s)&&!!s.journey?.growth&&s.player.upgrades.annihilation===1;
+export const FOREST_FIREBALL_SPEED=640;
+export const hasForestAnnihilation=(s:Run)=>supportsForestAnnihilation(s)&&!!s.journey?.growth&&s.player.upgrades.annihilation===1;
 
 const EPS=1e-6;
 const obj=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==="object"&&!Array.isArray(x);
@@ -93,24 +95,24 @@ function makeRay(s:Run,action:number,target:Enemy|undefined,origin:Vec,direction
 }
 
 /** The same wall/prop priority as the straight ordinary arrow. No damage or retargeting here. */
-export function forestSoloArrowReach(s:Run,origin:Vec,direction:Vec,range:number,target:Enemy,props:readonly Enemy[],pierce:number){
-  const tip=end(origin,direction,range),hit=segmentCircleTime(origin,tip,target,target.r+5);
+export function forestSoloArrowReach(s:Run,origin:Vec,direction:Vec,range:number,target:Enemy,props:readonly Enemy[],pierce:number,pad=5){
+  const tip=end(origin,direction,range),hit=segmentCircleTime(origin,tip,target,target.r+pad);
   if(hit===undefined)return;
   let clearThrough=1+EPS;
   for(const r of s.rocks){
-    const t=segmentCircleTime(origin,tip,r,r.r+5);
+    const t=segmentCircleTime(origin,tip,r,r.r+pad);
     if(t!==undefined)clearThrough=Math.min(clearThrough,t);
   }
   if(hit>=clearThrough)return;
   for(const prop of props){
-    const t=segmentCircleTime(origin,tip,prop,prop.r+5);
+    const t=segmentCircleTime(origin,tip,prop,prop.r+pad);
     if(t!==undefined&&(t<hit||(t===hit&&prop.id<target.id))&&--pierce<0)return;
   }
   return clearThrough;
 }
 export function attachForestSoloArrow(s:Run,b:Bullet,m:ForestProjectile,target:Enemy,
     direction:Vec,props:readonly Enemy[],pierce:number){
-  const cap=forestSoloArrowReach(s,b,direction,m.left,target,props,pierce);
+  const cap=forestSoloArrowReach(s,b,direction,m.left,target,props,pierce,b.r);
   if(cap===undefined)return;
   const r=makeRay(s,m.attackId,target,b,direction,m.left,cap);
   if(!r)return;
@@ -120,17 +122,23 @@ export function attachForestSoloArrow(s:Run,b:Bullet,m:ForestProjectile,target:E
 export function validForestSoloArrow(s:Run,b:Bullet,m:ForestProjectile|undefined){
   if(m?.solo===undefined&&m?.soloTarget===undefined)return true;
   const q=m?.solo;
+  const fire=s.character===FOREST_FEIYE_ID;
   if(!m||!q||!keys(q,["claim","origin","direction","range","clearThrough","bullet","launchPierce","launchHoming","launchSplit",...(q.paid===true?["paid"]:[])])||
-    !validRay(s,q,m.attackId,5)||m.kind!=="attack"||m.credit!=="lief:auto"||m.group!==undefined||
-    m.mirror!==undefined||b.reflected!==undefined||b.enemy||b.kind!=="bow"||b.source!=="bow"||s.character!=="ranger"||
-    q.bullet!==b.id||!integer(q.bullet,m.attackId+1,s.nextId-1)||m.soloTarget!==q.claim.body.id||b.r!==5||
+    !validRay(s,q,m.attackId,fire?7:5)||m.kind!=="attack"||m.group!==undefined||
+    m.mirror!==undefined||m.duet!==undefined||m.duetFireball!==undefined||b.reflected!==undefined||b.enemy||
+    (fire
+      ? m.credit!=="feiye:auto"||b.kind!=="ember"||b.source!=="ember"||b.r!==7||
+        b.id!==m.attackId+1||q.launchPierce!==0||q.launchHoming||q.launchSplit||b.hits.length!==0
+      : m.credit!=="lief:auto"||b.kind!=="bow"||b.source!=="bow"||s.character!=="ranger"||b.r!==5)||
+    q.bullet!==b.id||!integer(q.bullet,m.attackId+1,s.nextId-1)||m.soloTarget!==q.claim.body.id||
     (q.paid===true)!==b.hits.includes(q.claim.body.id)||
     !integer(q.launchPierce,0,LIMITS.enemies)||q.launchPierce-b.hits.length!==b.pierce||
     typeof q.launchHoming!=="boolean"||q.launchHoming!==b.homing||typeof q.launchSplit!=="boolean"||
     b.split!==(q.launchSplit&&!b.hits.length))return false;
   const speed=Math.hypot(b.vx,b.vy),travel=q.range-m.left,age=s.time-q.claim.at;
-  const initialLife=Math.min(9.5,q.range/FOREST_ANNIHILATION_BOW_SPEED+.04);
-  if(!eq(speed,FOREST_ANNIHILATION_BOW_SPEED)||!number(travel,0,q.range)||dist(q.origin,b)>travel+EPS||
+  const expectedSpeed=fire?FOREST_FIREBALL_SPEED:FOREST_ANNIHILATION_BOW_SPEED;
+  const initialLife=fire?q.range/expectedSpeed+.04:Math.min(9.5,q.range/expectedSpeed+.04);
+  if(!eq(speed,expectedSpeed)||!number(travel,0,q.range)||dist(q.origin,b)>travel+EPS||
     !eq(b.life,initialLife-travel/speed,5*EPS)||travel/speed>age+.251||age>initialLife+.251)return false;
   return b.homing||(pv(end(q.origin,q.direction,travel),b)&&eq(b.vx,q.direction.x*speed)&&eq(b.vy,q.direction.y*speed));
 }

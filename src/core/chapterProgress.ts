@@ -1,3 +1,6 @@
+import {FRESH_ROLE_ENDLESS_UNIFIED, ROLE_ENDLESS_MAX_WAVE} from "./chapterRules";
+import {COMPLETE_CHAPTER_EDITION,completeChapterEdition} from "./chapterEdition";
+import { forestImpactTrialEnabled } from "./forestImpactCards";
 import { CHAPTER_V2_CARD_POOL, type ChapterCardPool } from "./chapterCardEdition";
 import { blank, rating } from "./campaign";
 import { readChapterTalentRanks, type ChapterTalentRanks } from "./chapterForestTalents";
@@ -38,7 +41,7 @@ const ordinaryBase = (progress:ChapterProgress):Profile => {
   }
   return {version:1,records:[],unlocks:[],best:0,progress:p};
 };
-export function createChapterRun(progress:ChapterProgress,chapter:unknown,hero:unknown,mode:Mode,seed:number,id:string,roundMode?:ChapterRoundMode,cardPool?:ChapterCardPool,talents?:ChapterTalentRanks) {
+export function createChapterRun(progress:ChapterProgress,chapter:unknown,hero:unknown,mode:Mode,seed:number,id:string,roundMode?:ChapterRoundMode,cardPool?:ChapterCardPool,talents?:ChapterTalentRanks,impactEdition=false) {
   if (!isChapterId(chapter) || !isChapterHero(hero) || !chapterAvailable(progress,chapter,mode) ||
       (roundMode!==undefined&&roundMode!==recurringModeFor(chapter,hero,mode)) ||
       (cardPool!==undefined&&(cardPool!==CHAPTER_V2_CARD_POOL||!supportsChapterForestPool(chapter,hero))) ||
@@ -47,10 +50,15 @@ export function createChapterRun(progress:ChapterProgress,chapter:unknown,hero:u
     throw new Error("尚未解锁此远征，或新局参数无效。");
   const run = createRun(mode,hero,seed,undefined,"ward",chapter,FOREST_SAMPLE_RULESET,PRIVATE_CHAPTER_VERSION);
   run.recordId=id;
+  if(impactEdition&&completeChapterEdition()){
+    run.chapterEdition=COMPLETE_CHAPTER_EDITION;
+    if(chapter!=="forest"&&mode==="endless")run.chapterRoleEndlessTrial=FRESH_ROLE_ENDLESS_UNIFIED;
+  }
+  if(impactEdition&&forestImpactTrialEnabled())run.chapterImpactTrial=1;
   if(roundMode!==undefined)run.chapterRoundMode=roundMode;
   if(cardPool!==undefined)run.chapterCardPool=cardPool;
   const profile=ordinaryBase(progress);
-  if(chapter==="forest"&&talents)profile.progress!.ranks=readChapterTalentRanks(talents);
+  if(talents)profile.progress!.ranks=readChapterTalentRanks(talents);
   begin(run,profile);
   return run;
 }
@@ -83,13 +91,14 @@ export function readChapterProgress(value:unknown):ChapterProgress {
     const stop=row?.supportedStop;
     const crossStop=isChapterCrossStop(stop);
     const cap=recurringCapForStop(row?.chapter,stop);
+    const unifiedCap=completeChapterEdition()&&cap===ROLE_ENDLESS_MAX_WAVE;
     if (!row || Object.keys(row).length!==recordFields.length+(crossStop?1:0) ||
       !Object.keys(row).every(key=>recordFields.includes(key)||(key==="supportedStop"&&crossStop)) ||
-      (crossStop&&(!matchesChapterCrossStop(row.chapter,stop)||row.mode!=="endless"||row.hero!=="ranger"||row.victory||
+      (crossStop&&(!matchesChapterCrossStop(row.chapter,stop)||row.mode!=="endless"||!unifiedCap&&row.hero!=="ranger"||row.victory||
         row.stars!==0||(cap===undefined?row.bosses<1:row.bosses!==cap/5)||row.seconds+1e-6<90)) ||
       !chapterRecordId(row.id) || seen.has(row.id) || !isChapterHero(row.hero) ||
       !isChapterId(row.chapter) || !chapterAvailable(valid,row.chapter,row.mode) || typeof row.victory!=="boolean" ||
-      !Number.isInteger(row.bosses) || row.bosses<0 || row.bosses>100000 ||
+      !Number.isInteger(row.bosses) || row.bosses<0 || row.bosses>(completeChapterEdition()&&row.mode==="endless"?ROLE_ENDLESS_MAX_WAVE/5:100000) ||
       !Number.isInteger(row.deaths) || row.deaths<0 || row.deaths>100000 ||
       !Number.isFinite(row.seconds) || row.seconds<0 || row.seconds>1e12 ||
       (row.victory && (row.mode!=="standard" || row.seconds+1e-6<16*36+4*55)) ||

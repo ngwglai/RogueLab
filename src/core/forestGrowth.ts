@@ -2,6 +2,8 @@ import { FOREST_ANNIHILATION_POINTS, hasForestAnnihilation } from "./forestAnnih
 import { creditOneLifeShield, creditOverflowShield, forestOneLifeBasis, trimOverflowShield } from "./forestShieldCards";
 import { forestFocusBonus } from "./forestFocusCard";
 import { ENEMIES } from "../data/content";
+import { isPrivateChapterRun } from "./chapterRules";
+import { studyMultiplier } from "./chapterExperience";
 import { forestCharacter } from "../data/characters";
 import { feiyeFearUntil } from "./forestFeiyeState";
 import { forestCooldownAfterQ, forestTabooAfterRStart } from "./forestCooldownCards";
@@ -66,6 +68,10 @@ export function growthStats(s:Run){
   const critOver=soft(u("crit_damage")*.30,2);
   const critBase=2+rank(s,"precision")*.08;
   const normalCritMultiplier=Math.min(6,critBase+critOver);
+  // Sharpening changes ordinary attacks, not the crit multiplier of a native skill.
+  // Keep classic/isolated rank consumers and shared overflow calculation unchanged.
+  const skillCritMultiplier=rank(s,"precision")&&isPrivateChapterRun(s)?
+    Math.min(6,2+critOver):normalCritMultiplier;
   const overflow=Math.max(0,red-.60)/.10+Math.max(0,critBase+critOver-6);
   const collector=u("collector")?Array.from(FOREST_CARDS.values()).reduce((n,c)=>n+Number(!["forge","instant"].includes(c.category)&&u(c.id)>0),0):0;
   const allDamage=Math.min(1e6,(soft(1+.20*u("power")+.03*rank(s,"power"),3)+Math.log1p(overflow)*FOREST_GROWTH_TUNING.damageOverflow)/(1+.06*u("dim_light"))*
@@ -90,11 +96,11 @@ export function growthStats(s:Run){
   const pickupRadius=100+85*u("pickup")+60*Number(!!rank(s,"magnet"));
   return {
     power,rawPower,maxHp,hp:maxHp,speed,regen,pickupRadius,magnet:pickupRadius,
-    reduction,critChance,normalCritMultiplier,skillCritMultiplier:normalCritMultiplier,canSkillCrit:!!u("spell_crit"),
+    reduction,critChance,normalCritMultiplier,skillCritMultiplier,canSkillCrit:!!u("spell_crit"),
     attackMultiplier:u("storm_freq")?.60:1,skillMultiplier:1+.05*rank(s,"draw"),allDamage,
     attackRange,attackRadius:attackRange,rangeMultiplier:attackRadiusMultiplier,attackRadiusMultiplier,
     attackFrequency:b.attackFrequency*regularFrequency,weaponFrequency:regularFrequency,cooldownMultiplier,
-    experienceMultiplier:(1+soft(.16*u("experience"),2))*(1+.04*rank(s,"study"))/(1+.08*u("perplexity")),
+    experienceMultiplier:(1+soft(.16*u("experience"),2))*studyMultiplier(s)/(1+.08*u("perplexity")),
     incomingMultiplier:1+.15*u("fragile"),
     endlessMultiplier:s.mode==="endless"?1+(s.journey!.rolls/25)**2:1,
     universalCapacity:capacity,

@@ -5,7 +5,7 @@ import { validFeiyeState, type ForestFeiyeState } from "./forestFeiyeState";
 import { isExperimentalForestCharacter } from "./rulesets";
 import { CASTLE_RULESET } from "../data/castleMap";
 import { validForestSoloArrow, type ForestSoloArrow } from "./forestAnnihilationCard";
-import { sameDuetArrowFormation, validForestDuetArrow, type ForestDuetArrow } from "./forestDuetProof";
+import { sameDuetArrowFormation, validForestDuetArrow, type ForestDuetArrow, type ForestDuetFireball, validForestDuetFireball } from "./forestDuetProof";
 import { validMirrorProjectile } from "./forestMirrorCard";
 import { finiteOwnedShield } from "./forestShieldCards";
 import type { Bullet, Effect, Enemy, Run } from "./types";
@@ -59,6 +59,7 @@ export interface ForestProjectile {
   soloTarget?: number;
   solo?: ForestSoloArrow;
   duet?: ForestDuetArrow;
+  duetFireball?: ForestDuetFireball;
 }
 export type ForestBullet = Bullet & { forestProjectile?: ForestProjectile };
 export type ForestShape = {
@@ -236,10 +237,16 @@ export function validForestCombatState(s: Run) {
   }
   const reflected=new Set<number>();
   let duets:Map<number,{proof:ForestDuetArrow;slots:Set<number>}>|undefined;
+  const fireballDuets=new Set<number>();
   let soloGroups:Map<number,{claim:ForestSoloArrow["claim"];origin:ForestSoloArrow["origin"];range:number;count:number}>|undefined;
   return s.bullets.every((b) => {
     const x = forestProjectile(b);
     if(!validMirrorProjectile(s,b,x)||!validForestSoloArrow(s,b,x)||!validForestDuetArrow(s,b,x))return false;
+    if(!validForestDuetFireball(s,b,x))return false;
+    if(x?.duetFireball){
+      if(fireballDuets.has(x.attackId))return false;
+      fireballDuets.add(x.attackId);
+    }
     if(x?.duet){
       duets??=new Map();
       const first=duets.get(x.attackId);

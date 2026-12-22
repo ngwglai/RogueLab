@@ -1,5 +1,5 @@
 import type { Enemy, Run, Vec } from "./types";
-import { supportsCastle25, supportsCavern25, supportsGarden25, isCavernRecurring, isGardenRecurring, isCastleRecurring, CASTLE_MULTI_MAX_WAVE, CAVERN_MULTI_MAX_WAVE, GARDEN_MULTI_MAX_WAVE } from "./chapterRules";
+import { supportsCastle25, supportsCavern25, supportsGarden25, isCavernRecurring, isGardenRecurring, isCastleRecurring, recurringChapter } from "./chapterRules";
 import type { EncounterTerminal, EncounterWatermark } from "./encounterReceiptWindow";
 import type { EncounterSchedule } from "./endlessEncounterSchedule";
 
@@ -18,21 +18,21 @@ export type CavernMultiState = Omit<Cavern25State,"cleared"> & {
   cleared?:never;
 };
 export function cavernMultiRoute(s:Run){
-  const n=s.wave?.number??0;
-  return s.version===5&&isCavernRecurring(s)&&n>=25&&n<=CAVERN_MULTI_MAX_WAVE&&
+  const n=s.wave?.number??0, series=recurringChapter(s);
+  return s.version===5&&series?.host==="cavern"&&n>=25&&n<=series.cap&&
     !!s.cavernMulti&&s.castleMulti===undefined&&s.gardenMulti===undefined&&s.cavern25===undefined&&s.garden25===undefined&&s.castle25===undefined;
 }
 export type GardenMultiState = CavernMultiState;
 export function gardenMultiRoute(s:Run){
-  const n=s.wave?.number??0;
-  return s.version===5&&isGardenRecurring(s)&&n>=25&&n<=GARDEN_MULTI_MAX_WAVE&&
+  const n=s.wave?.number??0, series=recurringChapter(s);
+  return s.version===5&&series?.host==="garden"&&n>=25&&n<=series.cap&&
     !!s.gardenMulti&&s.castleMulti===undefined&&s.cavernMulti===undefined&&s.cavern25===undefined&&s.garden25===undefined&&s.castle25===undefined;
 }
 
 export type CastleMultiState=CavernMultiState&{sweets?:HostedSweet[]};
 export function castleMultiRoute(s:Run){
-  const n=s.wave?.number??0;
-  return s.version===5&&isCastleRecurring(s)&&n>=25&&n<=CASTLE_MULTI_MAX_WAVE&&!!s.castleMulti&&
+  const n=s.wave?.number??0, series=recurringChapter(s);
+  return s.version===5&&series?.host==="castle"&&n>=25&&n<=series.cap&&!!s.castleMulti&&
     s.cavernMulti===undefined&&s.gardenMulti===undefined&&s.cavern25===undefined&&s.garden25===undefined&&s.castle25===undefined;
 }
 export function cavern25Route(s:Run) {

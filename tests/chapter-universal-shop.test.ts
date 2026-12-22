@@ -160,3 +160,33 @@ it("one persisted tier-two debit wins against a competing same-revision tab; bot
   expect(forestGrowth(restored.campaign.backup!)?.universals.smite?.tier).toBe(1);
  }finally{vi.unstubAllGlobals();}
 });
+
+it("gear toggle frees only its real slot and stops damage; restoring keeps its existing tier",async()=>{
+  const {applyChapterShopQuote,chapterWeaponToggles}=await import("../src/core/chapterShopActions");
+  let w=hydrate(create().current),s=w.s;
+  s.rocks=[];
+  s.journey!.gold=1000;
+  const quote=paid(w,"smite");
+  expect(buyChapterWeapon(s,quote)).toBe(true);
+  for(const id of ["orbitalSatellite","meteorRain"] as const)
+    expect(grantForestCard(s,FOREST_WEAPONS[id].card,"positive")).toBe(true);
+  const toggle=()=>chapterWeaponToggles(s).find(x=>x.quote.id==="smite")!;
+  expect(applyChapterShopQuote(s,toggle().quote)).toBe(true);
+  expect(forestGrowth(s)!.universals.smite).toEqual({tier:2,enabled:false});
+  expect(grantForestCard(s,FOREST_WEAPONS.ironHammer.card,"positive")).toBe(true);
+  expect(toggle().ready).toBe(false);
+  const before=structuredClone(s);
+  expect(applyChapterShopQuote(s,toggle().quote)).toBe(false);
+  expect(s).toEqual(before);
+  w=hydrate(s);s=w.s;
+  const damage=()=>s.stats.bySource[FOREST_WEAPONS.smite.card]??0;
+  const e=spawn(w,"crawler",{x:s.player.x+80,y:s.player.y})!;
+  Object.assign(e,{hp:100000,maxHp:100000,speed:0});
+  for(let i=0;i<32;i++)w.step(1/60,{x:0,y:0});
+  expect(damage()).toBe(0);
+  expect(applyChapterShopQuote(s,chapterWeaponToggles(s).find(x=>x.quote.id==="ironHammer")!.quote)).toBe(true);
+  expect(applyChapterShopQuote(s,toggle().quote)).toBe(true);
+  for(let i=0;i<32;i++)w.step(1/60,{x:0,y:0});
+  expect(damage()).toBeGreaterThan(0);
+  expect(forestGrowth(s)!.universals.smite).toEqual({tier:2,enabled:true});
+});

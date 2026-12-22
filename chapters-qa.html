@@ -120,16 +120,100 @@ button[aria-pressed=true]{background:#525b35;border-color:#e3e6ad}button:disable
   html.touch-controls #chapter-play:not([hidden]):has(> #chapter-shop:not([hidden])) #chapter-short-hud,
   html.touch-controls #chapter-play:not([hidden]):has(> #chapter-choice:not(:empty)) #chapter-short-hud{display:none}
 }
-/* First Forest talent route and independent card controls. */
+/* Keep the same real DOM targets; skills stay in the existing dock */
+html.touch-controls #chapter-field.chapter-custom-stick #chapter-joy{
+  inset:auto auto var(--chapter-stick-bottom) var(--chapter-stick-left);
+  width:var(--chapter-stick-size);height:var(--chapter-stick-size);box-sizing:border-box;
+}
+html.touch-controls #chapter-play:not([hidden]) #chapter-skills.chapter-touch-compact button{min-height:44px}
+html.touch-controls #chapter-play:not([hidden]) #chapter-skills.chapter-touch-large button{min-height:60px}
+@media (max-width:980px) and (max-height:300px) and (orientation:landscape){
+  html.touch-controls #chapter-play:not([hidden]) #chapter-skills.chapter-touch-large button{min-height:50px}
+}
+/* Forest talents and independent card controls. */
 #chapter-talents{max-inline-size:42rem;border:1px solid #55658b;padding:.3rem .6rem;border-radius:.55rem}
 #chapter-talents summary{cursor:pointer;display:list-item;min-block-size:44px;align-content:center}
-#chapter-talent-list{display:grid;gap:.45rem;padding-inline-start:1.3rem}
-#chapter-talent-list li button,#chapter-talent-confirmation button,.chapter-reroll-option button{min-block-size:44px}
-#chapter-talent-list li small{display:block}
+:is(#chapter-talent-list,#chapter-talent-armament-list,#chapter-talent-guardian-list){display:grid;gap:.45rem;padding-inline-start:1.3rem}
+:is(#chapter-talent-list,#chapter-talent-armament-list,#chapter-talent-guardian-list) li button,#chapter-talent-confirmation button,#chapter-talent-reset,.chapter-reroll-option button{min-block-size:44px}
+:is(#chapter-talent-list,#chapter-talent-armament-list,#chapter-talent-guardian-list) li small{display:block}
 #chapter-talent-confirmation:not([hidden]){border-block-start:1px solid #55658b;padding-block:.35rem}
 #chapter-talent-confirmation button+button{margin-inline-start:.4rem}
 .chapter-reroll-option{display:flex;gap:.3rem;flex-wrap:wrap;min-inline-size:0;max-inline-size:100%;align-items:center}
 .chapter-reroll-option button{overflow-wrap:anywhere}
+/* Keep actual choose/purchase and reroll as separate, existing touch targets. */
+.chapter-offer-pick{min-inline-size:0;max-inline-size:100%;min-block-size:44px;text-align:start}
+.chapter-offer-pick .chapter-offer-description{display:block;max-inline-size:24em;margin-block-start:.18rem;
+  font-size:.83rem;line-height:1.35;color:#d0def4;overflow-wrap:anywhere}
+
+/* Read-only result details: the toolbar remains outside the scroll area. */
+#chapter-camp-result{max-inline-size:42rem;margin-block:.5rem}
+#chapter-camp-result summary{cursor:pointer;min-block-size:44px;align-content:center}
+.chapter-result-panel{max-inline-size:42rem;box-sizing:border-box;margin-block:.45rem;
+  padding:.48rem .65rem;border:1px solid #798cbe;border-radius:.55rem;background:#15182bf5;overflow-wrap:anywhere}
+.chapter-result-panel h2{font-size:1rem;margin:.1rem 0 .3rem}
+.chapter-result-panel p,.chapter-result-panel ul{margin:.3rem 0}
+.chapter-result-panel ul{padding-inline-start:1.2rem}
+.chapter-result-panel li{margin-block:.26rem}
+.chapter-result-tally{font-weight:700}
+#chapter-live-result #chapter-cavern-result button{min-block-size:44px;max-inline-size:100%;overflow-wrap:anywhere}
+#chapter-live-result #chapter-garden-result button{min-block-size:44px;max-inline-size:100%;overflow-wrap:anywhere}
+#chapter-live-result #chapter-castle-result button{min-block-size:44px;max-inline-size:100%;overflow-wrap:anywhere}
+@media (max-width:720px), (max-width:980px) and (max-height:560px) and (orientation:landscape){
+  html.touch-controls #chapter-play:not([hidden]) > #chapter-live-result:not([hidden]){
+    grid-area:field;align-self:start;z-index:2;min-height:0;max-block-size:calc(100% - .5rem);
+    margin:.25rem;overflow:auto;overscroll-behavior:contain;font-size:.85rem;
+  }
+}
+/* In extreme landscape the battle HUD occupies the top of the field.
+   Its 1.74rem bottom (.38 + .8 * 1.15 + .22 * 2) leaves .51rem of air. */
+@media (max-width:980px) and (max-height:260px) and (orientation:landscape){
+  html.touch-controls #chapter-play:not([hidden]):has(> #chapter-field > #chapter-short-hud:not(:empty)):not(:has(
+    > #chapter-shop:not([hidden]), > #chapter-choice:not(:empty)
+  )) > #chapter-live-result:not([hidden]){
+    --chapter-result-hud-reserve:2.25rem;
+    margin-block-start:var(--chapter-result-hud-reserve);
+    max-block-size:calc(100% - var(--chapter-result-hud-reserve) - .25rem);
+  }
+}
+/* Complete edition only: mastery is a fifth battle action, not a third toolbar row.
+   Explicit tracks bound both the canvas and live controls to the visual viewport. */
+html.touch-controls.chapter-complete-short main:has(> #chapter-play:not([hidden])){
+  --battle-notice:1rem;
+}
+html.touch-controls.chapter-complete-short main:has(> #chapter-play:not([hidden])) > #chapter-notice{flex:0 0 var(--battle-notice);line-height:1}
+html.touch-controls.chapter-complete-short #chapter-play:not([hidden]){
+  --short-side:clamp(14.6rem,42vw,17rem);
+  height:max(0px,calc(var(--chapter-short-height,100svh) - var(--battle-notice) - var(--battle-top) - var(--battle-bottom)));
+  grid-template-columns:minmax(0,1fr) var(--short-side);
+  grid-template-rows:1rem 5.7rem minmax(0,1fr);
+  grid-template-areas:"runtime runtime" "field toolbar" "field skills";
+  gap:.2rem;
+}
+html.touch-controls.chapter-complete-short #chapter-play:not([hidden]) > #chapter-runtime{
+  line-height:1;white-space:nowrap;overflow:auto;
+}
+html.touch-controls.chapter-complete-short #chapter-play:not([hidden]) > .row{
+  min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(44px,1fr));
+  gap:.15rem;
+}
+html.touch-controls.chapter-complete-short #chapter-play:not([hidden]) > .row > button{
+  padding:.10rem .05rem;font-size:.73rem;line-height:1.10;box-sizing:border-box;
+}
+html.touch-controls.chapter-complete-short #chapter-play:not([hidden]) > .row label{grid-column:span 3;min-width:0}
+html.touch-controls.chapter-complete-short #chapter-play:not([hidden]) > .row label select{min-width:0;box-sizing:border-box}
+html.touch-controls.chapter-complete-short #chapter-play:not([hidden]) > [data-clear-aim]{
+  position:absolute;inset:auto;block-size:0;overflow:hidden;
+}
+html.touch-controls.chapter-complete-short #chapter-play:not([hidden]) > #chapter-skills{
+  grid-area:skills;min-height:0;grid-template-rows:repeat(2,minmax(0,1fr));
+  align-content:start;align-items:start;gap:.2rem;
+}
+html.touch-controls.chapter-complete-short #chapter-play:not([hidden]) #chapter-skills button{
+  box-sizing:border-box;min-height:44px;block-size:100%;max-height:48px;line-height:1.15;
+}
+html.touch-controls.chapter-complete-short #chapter-play:not([hidden]) #chapter-skills.chapter-touch-compact button{max-height:44px}
+html.touch-controls.chapter-complete-short #chapter-play:not([hidden]) #chapter-skills.chapter-touch-large button{max-height:50px}
+html.touch-controls.chapter-complete-short #chapter-play:not([hidden]) > #chapter-field{overflow:hidden}
 </style>
 </head>
 <body><main>
@@ -145,12 +229,35 @@ button[aria-pressed=true]{background:#525b35;border-color:#e3e6ad}button:disable
     <button id="chapter-castle-multi" type="button" aria-pressed="false" aria-describedby="chapter-mode-scope" hidden>城堡多轮无尽（新局）</button></div>
   <div class="row"><button id="chapter-start" type="button" disabled>从第1波新开</button><button id="chapter-continue" type="button" disabled>继续当前对局</button><button id="chapter-restore" type="button" disabled>恢复备份并继续</button></div>
   <details id="chapter-talents" hidden>
-  <summary>森林星轨 · 命运改写路线</summary>
+  <summary>星轨天赋 · 远征、武装与守护</summary>
   <p id="chapter-talent-balance" role="status"></p><p id="chapter-talent-scope"></p>
-  <ol id="chapter-talent-list"></ol>
-  <div id="chapter-talent-confirmation" hidden aria-label="星轨购买确认"></div>
+  <h3>远征</h3><ol id="chapter-talent-list"></ol>
+  <h3>武装</h3><ol id="chapter-talent-armament-list"></ol>
+  <h3>守护</h3><ol id="chapter-talent-guardian-list"></ol>
+  <div class="row"><button id="chapter-talent-reset" type="button" disabled>免费洗点</button></div>
+  <div id="chapter-talent-confirmation" hidden aria-label="星轨操作确认"></div>
 </details>
+<details id="chapter-desktop-keyboard" hidden><summary>操作设置</summary><h3>桌面改键</h3><div class="row" id="chapter-key-bindings"></div><button type="button" id="chapter-key-reset">恢复默认键位</button>
+<section id="chapter-touch-settings" hidden><h3>触屏布局</h3>
+<div class="row"><label>按钮大小 <select id="chapter-touch-size"><option value="compact">紧凑</option><option value="normal">标准</option><option value="large">加大</option></select></label>
+<label>摇杆位置 <select id="chapter-touch-stick"><option value="near">左下</option><option value="wide">左下内移</option><option value="right">右下</option></select></label></div>
+<p>技能键换位会与原位置互换；窄横屏限制大小，不盖住战场与工具栏。</p>
+<div class="row" id="chapter-touch-order"></div><button type="button" id="chapter-touch-reset">恢复默认触屏布局</button></section>
+<section id="chapter-display-settings" hidden><h3>画面与辅助</h3><div class="row">
+<label><input id="chapter-display-shake" type="checkbox"> 命中震动</label>
+<label><input id="chapter-display-auto-pause" type="checkbox"> 离开窗口自动暂停</label>
+<label>己方招式特效 <input id="chapter-display-opacity" type="range" min="0" max="100" step="5"> <output id="chapter-display-opacity-value"></output></label>
+<label><input id="chapter-display-damage" type="checkbox"> 伤害数字</label>
+<label><input id="chapter-display-flash" type="checkbox"> 受击无敌闪烁</label>
+<label><input id="chapter-display-particles" type="checkbox"> 装饰粒子</label>
+<label><input id="chapter-display-bullets" type="checkbox"> 高对比敌弹</label>
+<label><input id="chapter-display-hitpoint" type="checkbox"> 显示弹幕受击点</label>
+</div><button type="button" id="chapter-display-reset">恢复默认画面与辅助</button></section></details>
 <section><h2>本档远征记录</h2><ul id="chapter-records"></ul></section>
+<details id="chapter-camp-result" hidden>
+  <summary>最近已保存的结算</summary>
+  <section id="chapter-camp-result-body" class="chapter-result-panel" aria-label="最近结算详情" hidden></section>
+</details>
 </section>
 <output id="chapter-notice" role="status" aria-live="polite">正在开营…</output>
 <p id="chapter-mobile-settings" class="chapter-mobile-only" tabindex="-1">音效与音乐设置（可先暂停战斗）</p>
@@ -161,6 +268,7 @@ button[aria-pressed=true]{background:#525b35;border-color:#e3e6ad}button:disable
     <label>施法<select id="chapter-cast"><option value="instant">按下施法</option><option value="indicator">预瞄松手</option></select></label>
     <a class="chapter-mobile-only chapter-mobile-audio-link" href="#chapter-mobile-settings">音频设置</a></div>
   <div id="chapter-choice" aria-label="当前卡牌"></div><div id="chapter-shop" aria-label="星铺商品" hidden></div>
+  <section id="chapter-live-result" class="chapter-result-panel" aria-label="此局结算详情" tabindex="0" hidden></section>
   <div id="chapter-skills" aria-label="角色技能"></div><small data-clear-aim></small>
   <section id="chapter-field"><div id="chapter-game"></div><span id="chapter-short-hud" aria-hidden="true"></span><button type="button" id="chapter-joy" data-joystick aria-label="移动摇杆"><i></i></button></section>
 </section>

@@ -1,3 +1,4 @@
+import { confirmForestSoloHit, hasForestAnnihilation, uniqueForestBattleTarget } from "./forestAnnihilationCard";
 import { forestBarrageExtraElapsed } from "./forestAttackCards";
 import type { Combat } from "./combat";
 import type { Enemy, Run, Vec } from "./types";
@@ -177,6 +178,13 @@ function beamShot(
     shape,
     qRank ? 0.29 : 0.21,
   );
+  let solo: Enemy|undefined;
+  if(hasForestAnnihilation(c.s)){
+    const range=forestAttackRadius(c.s,qRank?skills[0].range:role.attackRange,n);
+    const direct=new Set(targets.map(e=>e.id));
+    solo=uniqueForestBattleTarget(c.s,near(c,beam.origin,range),e=>
+      direct.has(e.id)||beamContains(lunaBeamAt(c.s,facing(c.s.player,e),qRank>0,n),e,e.r));
+  }
   const hits = new Set<number>();
   for (const enemy of targets) {
     if (hits.has(enemy.id)) continue;
@@ -185,6 +193,7 @@ function beamShot(
       damageType: "attack",
       attackId: shot.id,
       credit,
+      ...(enemy===solo?{soloApproval:confirmForestSoloHit(c.s,shot.id,enemy.id)}:{}),
       ...(qRank ? { skillSlot: 0 as const } : {}),
     });
   }
@@ -197,7 +206,7 @@ function beamShot(
           kind: "proc",
           damageType: "card",
           attackId: shot.id,
-          credit: "double_music",
+          credit: shot.duetOrdinal===undefined?"double_music":"duet",
         });
   }
   if (qRank) c.sound("attackStrong");

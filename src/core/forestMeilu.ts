@@ -1,3 +1,6 @@
+import { confirmForestSoloHit, uniqueForestBattleTarget } from "./forestAnnihilationCard";
+import { segmentCircleTime } from "./attackGeometry";
+import { activeForestSolids } from "./forestGeometry";
 import { forestBarrageExtraElapsed } from "./forestAttackCards";
 import type { Combat } from "./combat";
 import { FOREST_CHARACTERS, FOREST_MEILU_ID } from "../data/characters";
@@ -50,6 +53,12 @@ function ring(
       (e) => e.hp > 0 && Math.hypot(e.x - p.x, e.y - p.y) <= r + e.r + EPS,
     )
     .sort((a, b) => a.id - b.id);
+  // Preserve the stock through-wall ring; only the solitude award needs a
+  // clear strike and no second combatant taking the same action.
+  const solo=!skill&&uniqueForestBattleTarget(s,candidates,e=>
+    !s.rocks.some(o=>segmentCircleTime(p,e,o,o.r+3)!==undefined)&&
+    !activeForestSolids(s).some(o=>segmentCircleTime(p,e,o,o.r+3)!==undefined));
+  const single=solo&&candidates.every(e=>e===solo||e.forestTarget)?solo:undefined;
   cue(c, skill ? "bloom" : "ring", skill ? 4 : reason === "counter" ? 2 : 1);
   effect(
     c,
@@ -65,6 +74,7 @@ function ring(
       damageType: type,
       attackId: shot.id,
       credit,
+      ...(e===single?{soloApproval:confirmForestSoloHit(s,shot.id,e.id)}:{}),
       ...(skill ? { skillSlot: 1 as const } : {}),
     });
   }
@@ -75,7 +85,7 @@ function ring(
           damageType: "card",
           kind: "proc",
           attackId: shot.id,
-          credit: "double_music",
+          credit: shot.duetOrdinal===undefined?"double_music":"duet",
         });
 }
 const rawAttack = (c: Combat, n: ForestNumbers) =>

@@ -128,6 +128,7 @@ export interface Enemy extends Vec {
   charge: Vec | null;
 }
 export interface Bullet extends Vec {
+  forestTimeOwner?: import("./forestImpactClocks").TimedEnemyShot;
   forestFlight?: import("./forestGeometry").ForestFlightState;
   motion?: {
     wait: number;
@@ -206,8 +207,11 @@ export interface Stats {
 export interface Run {
   chapterQa?:1;
   chapterCardPool?: import("./chapterCardEdition").ChapterCardPool;
+  chapterImpactTrial?: 1;
+  chapterEdition?: "chapters-complete-v1";
   chapterFence?: import("./chapterRules").ChapterFence;
   cavern25?: import("./cavern25Context").Cavern25State;
+  chapterRoleEndlessTrial?: import("./chapterRules").RoleEndlessTrial;
   chapterRoundMode?: import("./chapterRules").ChapterRoundMode;
   cavernMulti?: import("./cavern25Context").CavernMultiState;
   castleMulti?:import("./cavern25Context").CastleMultiState;

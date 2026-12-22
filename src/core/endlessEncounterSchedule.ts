@@ -1,7 +1,8 @@
 import type {EnemyId,Mode} from "./types";
 import {ENDLESS_CHAPTERS, ENDLESS_ROSTER, encounterPool, type Encounter, type EncounterId, type EndlessChapter} from "../data/endlessEncounterRoster";
 
-const VERSION = "chapter-encounters-v1" as const, MAX_ORDINAL = 1_000_000, U32 = 0x100000000;
+export const MAX_ENCOUNTER_ORDINAL = 1_000_000;
+const VERSION = "chapter-encounters-v1" as const, MAX_ORDINAL = MAX_ENCOUNTER_ORDINAL, U32 = 0x100000000;
 type Selection = {chapter:EndlessChapter; ordinal:number; wave:number; encounter:Encounter};
 type Actor = {id:number; kind:EnemyId};
 type Receipt = {ordinal:number; encounter:EncounterId; actors:Actor[]};

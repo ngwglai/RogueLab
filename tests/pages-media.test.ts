@@ -5,6 +5,7 @@ import { runInNewContext } from "node:vm";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { isLegacyTrack, verifyPagesMedia } from "../tools/pages-media.mjs";
+import { readPagesRuntimeNotices, writePagesRuntimeNotices } from "../tools/pages-runtime-notices.mjs";
 
 const scope = "https://example.invalid/RogueLab/";
 const sibling = "https://example.invalid/GPT/RogueSurvivor/";
@@ -122,7 +123,22 @@ it("rejects old tracks, aliases, fingerprints and downloader code anywhere in th
     expect(isLegacyTrack("nested/audio/BATTLE-12.MP3")).toBe(true);
     for(const keep of ["audio/sfx/boss.mp3","chapters/audio/loops/forest.ogg","assets/audio.webp"])
       expect(isLegacyTrack(keep)).toBe(false);
-    expect(await verifyPagesMedia(dist,old)).toEqual({filesChecked:1,excludedSourceTracks:1});
+    await expect(verifyPagesMedia(dist,old)).rejects.toThrow(/copyright notice is absent/);
+    await writePagesRuntimeNotices(dist);
+    const notices=await readPagesRuntimeNotices();
+    expect([...notices.keys()].sort()).toEqual(["earcut.txt","eventemitter3.txt","matter-js.txt","phaser.txt","simplify-js.txt"]);
+    expect(await readFile(join(dist,"licenses","phaser.txt"))).toEqual(await readFile("node_modules/phaser/LICENSE.md"));
+    expect(await readFile(join(dist,"licenses","eventemitter3.txt"))).toEqual(await readFile("node_modules/eventemitter3/LICENSE"));
+    for(const [name,raw] of notices){
+      const dst=join(dist,"licenses",name);
+      expect(await readFile(dst)).toEqual(raw);
+      await writeFile(dst,"");
+      await expect(verifyPagesMedia(dist,old)).rejects.toThrow(/copyright notice is absent or byte-mismatched/);
+      await writeFile(dst,Buffer.concat([raw,Buffer.from(" ") ]));
+      await expect(verifyPagesMedia(dist,old)).rejects.toThrow(/copyright notice is absent or byte-mismatched/);
+      await writeFile(dst,raw);
+    }
+    expect(await verifyPagesMedia(dist,old)).toEqual({filesChecked:6,excludedSourceTracks:1});
     for(const [path,bytes] of [
       ["nested/audio/battle-9.mp3","invalid stub"],
       ["nested/repack.ogg",retired],

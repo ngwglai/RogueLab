@@ -76,7 +76,7 @@ export function stepNicole(n:Nicole,a:GardenArena,dt:number,travel?:GardenTravel
   const v=dist(n,p),target=after?134:111;
   const slow=n.power<24?.57:1;
   if(v>98){
-   const x=n.x+(p.x-n.x)/v*target*t*slow,y=n.y+(p.y-n.y)/v*target*t*slow;
+   const travel=target*t*slow*(a.walkRatio??1),x=n.x+(p.x-n.x)/v*travel,y=n.y+(p.y-n.y)/v*travel;
    if(!a.rocks.some(r=>dist(r,{x,y})<r.r+36)){n.x=x;n.y=y;n.power=Math.max(0,n.power-t*(after?6:4));}
   }
   if(n.clock<=0){n.mode="telltale";n.clock=after?.54:.72;n.aim={

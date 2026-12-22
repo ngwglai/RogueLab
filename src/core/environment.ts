@@ -14,6 +14,7 @@ import { MIMIC_RULES } from "../data/mimics";
 import { LIMITS } from "../data/content";
 import { clamp, distance, random } from "./math";
 import { forestStatusDuration } from "./forestStatusCards";
+import { chapterFieldExperience } from "./chapterExperience";
 import { ignoresForestDebuffs, isTemporaryDebuff } from "./forestCombatState";
 export function environment(s: Run) {
   return (s.environment ??= emptyEnvironment());
@@ -104,7 +105,7 @@ export function hitCrystals(c: Combat, p: Vec, r: number, damage: number) {
     s.zones = s.zones.filter((z) => z.life > 0);
     s.rocks = s.rocks.filter((r) => r.crystalId !== id);
     if (x.type === "xp")
-      s.player.xp = Math.min(LIMITS.number, s.player.xp + 24);
+      s.player.xp = Math.min(LIMITS.number, s.player.xp + chapterFieldExperience(s,24));
     if (x.type === "ice") c.zone(x, 110, 0, "ice", false, 0, 3, "crystal");
     if (x.type === "blast") {
       for (const e of s.enemies)
@@ -219,7 +220,7 @@ export function tickEnvironment(
     x.life -= dt;
     if (distance(x, p) < 30) {
       if (x.kind === "heal") c.heal(25);
-      else if (x.kind === "xp") p.xp = Math.min(LIMITS.number, p.xp + 18);
+      else if (x.kind === "xp") p.xp = Math.min(LIMITS.number, p.xp + chapterFieldExperience(s,18));
       else addBuff(s, x.kind);
       x.life = 0;
       c.effect(x, "candy", 35);

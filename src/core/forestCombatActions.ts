@@ -1,3 +1,5 @@
+import { forestImpactControls } from "./forestImpactClocks";
+import { FOREST_IMPACT_TRIAL } from "./forestImpactCards";
 import { attachForestSoloArrow, confirmForestSoloHit, forestSoloArrowReach, FOREST_ANNIHILATION_BOW_SPEED, hasForestAnnihilation, uniqueForestBattleTarget } from "./forestAnnihilationCard";
 import { forestDuetAngle, forestDuetReceipt } from "./forestDuetProof";
 import { forestBarrageExtraElapsed } from "./forestAttackCards";
@@ -631,7 +633,7 @@ export function forestDamagePreview(
         targetElite: e.elite,
         hpRatio: e.hp / e.maxHp,
         targetId: e.id,
-        controlled: e.freeze > 0 || e.slow > 0 || feiyeFearUntil(s,e.id)>s.time,
+        controlled: e.freeze > 0 || e.slow > 0 || feiyeFearUntil(s,e.id)>s.time || forestImpactControls(s,e),
         direct: direct && k !== "card",
         distance: distance(e, origin ?? s.player),
         solo: hasForestAnnihilation(s)?direct&&k==="attack"&&!e.forestTarget&&soloTarget===e.id:
@@ -661,12 +663,12 @@ export function forestCardExtras(
   pull: boolean,
 ) {
   if (wave > 0 || star > 0) {
-    if (wave > 0) fx(c, "forestEcho", e, 88, undefined, undefined, 0.22);
-    if (star > 0) fx(c, "forestStarfall", e, 110, undefined, undefined, 0.34);
-    for (const other of forestSearch(c, e, 110)) {
-      if (other.hp <= 0) continue;
+    if (wave > 0) fx(c, "forestEcho", e, FOREST_IMPACT_TRIAL.rippleRadius, undefined, undefined, 0.22);
+    if (star > 0) fx(c, "forestStarfall", e, FOREST_IMPACT_TRIAL.starfallRadius, undefined, undefined, 0.34);
+    for (const other of forestSearch(c,e,Math.max(FOREST_IMPACT_TRIAL.starfallRadius,FOREST_IMPACT_TRIAL.rippleRadius))) {
+      if (other.hp <= 0 || other.forestTarget || other.gardenProp || other.gardenFood || other.castleProp) continue;
       const d = distance(e, other);
-      if (wave > 0 && d <= 88 + other.r && other.id !== e.id)
+      if (wave > 0 && d <= FOREST_IMPACT_TRIAL.rippleRadius + other.r && other.id !== e.id)
         c.damage(
           other,
           wave,
@@ -675,7 +677,7 @@ export function forestCardExtras(
           e,
           context("card", id, "critical_wave"),
         );
-      if (star > 0 && d <= 110 + other.r)
+      if (star > 0 && d <= FOREST_IMPACT_TRIAL.starfallRadius + other.r)
         c.damage(
           other,
           star,
@@ -688,40 +690,48 @@ export function forestCardExtras(
   }
   if (pull) {
     let changed = false;
-    fx(c, "forestPull", e, 170);
-    for (const other of forestSearch(c, e, 170)) {
+    fx(c, "forestPull", e, FOREST_IMPACT_TRIAL.pullRadius);
+    for (const other of forestSearch(c, e, FOREST_IMPACT_TRIAL.pullRadius)) {
       if (
         other.id === e.id ||
         other.hp <= 0 ||
+        other.forestTarget || other.gardenProp || other.gardenFood || other.castleProp || other.behavior?.rewardless ||
         ENEMIES[other.kind].boss ||
         other.elite
       )
         continue;
       const d = distance(e, other);
-      if (d > 170 || d < 35) continue;
+      if (d > FOREST_IMPACT_TRIAL.pullRadius || d < FOREST_IMPACT_TRIAL.pullStop) continue;
       const v = unit(e.x - other.x, e.y - other.y),
-        f = Math.min(75, d - 35);
+        f = Math.min(FOREST_IMPACT_TRIAL.pullDistance,d-FOREST_IMPACT_TRIAL.pullStop);
+      const destination={x:other.x+v.x*f,y:other.y+v.y*f};
+      if(c.s.rocks.some(rock=>segmentDistance(rock,other,destination)<rock.r+other.r))continue;
       move(other, v.x * f, v.y * f, other.r, c.s.rocks);
       changed = true;
     }
     if (changed) c.grid.rebuild(c.s.enemies);
   }
 }
+export function showForestTimeWalker(c:Combat,radius:number){
+  fx(c,"forestEcho",c.s.player,radius,undefined,undefined,.25);
+}
 export function forestRepulse(c: Combat) {
   const p = c.s.player;
   let changed = false;
-  fx(c, "forestRepulse", p, 130);
-  for (const e of forestSearch(c, p, 130)) {
+  fx(c, "forestRepulse", p, FOREST_IMPACT_TRIAL.repulseRadius);
+  for (const e of forestSearch(c, p, FOREST_IMPACT_TRIAL.repulseRadius)) {
     if (
       e.hp <= 0 ||
       ENEMIES[e.kind].boss ||
       e.elite ||
-      (e as Enemy & { forestTarget?: unknown }).forestTarget ||
-      distance(p, e) > 130 + e.r
+      e.forestTarget || e.gardenProp || e.gardenFood || e.castleProp || e.behavior?.rewardless ||
+      distance(p, e) > FOREST_IMPACT_TRIAL.repulseRadius + e.r
     )
       continue;
     const n = unit(e.x - p.x, e.y - p.y);
-    move(e, n.x * 55, n.y * 55, e.r, c.s.rocks);
+    const f=FOREST_IMPACT_TRIAL.repulseDistance, to={x:e.x+n.x*f,y:e.y+n.y*f};
+    if(c.s.rocks.some(rock=>segmentDistance(rock,e,to)<rock.r+e.r))continue;
+    move(e,n.x*f,n.y*f,e.r,c.s.rocks);
     changed = true;
   }
   if (changed) c.grid.rebuild(c.s.enemies);

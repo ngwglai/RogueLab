@@ -1,3 +1,4 @@
+import { startForestImpactClock } from "./forestImpactClocks";
 import type { Run,WeaponId } from "./types";
 import { forestCharacter } from "../data/characters";
 import { initializeMirrorCard } from "./forestMirrorCard";
@@ -84,14 +85,18 @@ export function buyForestWeapon(s:Run,id:ForestMarketWeapon) {
   if(tier===3&&j.ranks.salvage)addForestGold(s,45);
   syncForestGrowth(s);return true;
 }
+// Shared ownership-removal hook: scheduled and flying effects cease, settled hits remain historical.
+export function clearUniversalInFlight(s:Run,id:UniversalWeaponId){
+  const r=forestGrowth(s)?.universalRuntime;
+  if(!r)return;
+  delete r.clocks[id];
+  r.effects=r.effects.filter(f=>f.weapon!==id);
+}
 export function setUniversalActive(s:Run,id:UniversalWeaponId,enabled:boolean){
   const g=forestGrowth(s),w=g?.universals[id];
   if(!g||!w||w.enabled===enabled||enabled&&activeUniversalWeapons(s).length>=universalCapacity(s))return false;
   w.enabled=enabled;
-  if(!enabled&&g.universalRuntime){
-    delete g.universalRuntime.clocks[id];
-    g.universalRuntime.effects=g.universalRuntime.effects.filter(f=>f.weapon!==id);
-  }
+  if(!enabled)clearUniversalInFlight(s,id);
   syncForestGrowth(s);return true;
 }
 export function addForestNegative(s:Run,id:string){
@@ -132,6 +137,7 @@ export function grantForestCard(s:Run,id:string,polarity:"positive"|"negative"){
   }else if(id==="windfall")addForestGold(s,300);
   else if(c.universal){g.universals[c.universal]={tier:1,enabled:true};p.upgrades[id]=1;}
   else p.upgrades[id]=Math.min(1e12,(p.upgrades[id]||0)+1);
+  startForestImpactClock(s,id);
   initializeForestCooldownCard(s, id);
   initializeForestSustainCard(s, id);
   initializeForestMobilityCard(s, id);

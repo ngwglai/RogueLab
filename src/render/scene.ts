@@ -1,3 +1,7 @@
+import {chapterPresentationMode} from "../core/chapterEdition";
+import { paintChapterHostileCore, paintChapterProjectileHitPoint } from "./chapterProjectileGuides";
+import { chapterDamageNumber, chapterOptionalParticle, chapterPlayerAlpha, type ChapterDisplayPrefs } from "../input/chapterDisplayPrefs";
+import { chapterNativeSkillCode, type ChapterDesktopKeys, type ChapterKeyAction } from "../input/chapterDesktopKeys";
 import { projectCastleMark } from "./castleMarkReadability";
 import { castleSeriesState, cavernMultiRoute, gardenMultiRoute } from "../core/cavern25Context";
 import { chapterEncounterArtKeys,cross25BodyArt } from "./cross25Art";
@@ -67,6 +71,29 @@ export class GameScene extends Phaser.Scene {
   needsPaint = true;
   onFrame?: (dt: number) => void;
   onPause?: () => void;
+  declare chapterDesktop?:ChapterDesktopKeys;
+  declare chapterDisplay?:ChapterDisplayPrefs;
+  declare private chapterOwnVfx?:Phaser.GameObjects.Graphics;
+  chapterKeyAction(action:ChapterKeyAction,down:boolean){
+    if(action==="pause"){
+      if(!down||!this.world||this.world.s.phase!=="playing")return false;
+      this.onPause?.();return true;
+    }
+    if(this.paused||this.world?.s.phase!=="playing")return false;
+    if(action==="dash"){
+      if(!down)return false;
+      this.queued.dash=true;return true;
+    }
+    const code=chapterNativeSkillCode(action);
+    if(!code)return true;
+    const s=this.world.s;
+    const ready=(i:number)=>(s.player.cooldowns[i]<=0||i===0&&!!feiyeExtraQ(s))&&
+      !(i===0&&lunaState(s)?.q)&&(i!==2||!forestRRecastLocked(s));
+    this.forestCast.configure(this.settings.desktopCast);
+    if(down)this.forestCast.down(code,false,this.pointerAim(),ready);
+    else this.forestCast.up(code,this.pointerAim(),ready);
+    return true;
+  }
   readonly characterAnimation = new CharacterAnimation();
   private movementPose = new MovementPose();
   private lastPosition = { x: 1800, y: 1800 };
@@ -100,7 +127,9 @@ export class GameScene extends Phaser.Scene {
     this.queued = { dash: false, skills: [false, false, false] };
     this.forestCast.reset();
     this.lunaMouseMoved=false;
+    if(chapterPresentationMode())this.chapterDesktop?.clear();
   }
+  private get activeChapterDisplay(){return chapterPresentationMode()?this.chapterDisplay:undefined;}
   private pointerAim() {
     const ptr = this.input.mousePointer;
     return {
@@ -120,7 +149,7 @@ export class GameScene extends Phaser.Scene {
     super("expedition");
   }
   create() {
-    if(import.meta.env.MODE==="chapter-forest-v2")
+    if(chapterPresentationMode())
       this.chapterEdgeDanger=makeChapterEdgeDanger(this.game.canvas);
     // Keep only the two safety textures needed before any world is painted.
     // Other legacy vectors are created lazily if their generated image is absent.
@@ -131,10 +160,13 @@ export class GameScene extends Phaser.Scene {
     this.danger = this.add.graphics().setDepth(12);
     this.friendly = this.add.graphics().setDepth(5);
     this.forestWeaponsLayer = this.add.graphics().setDepth(5);
+    if(chapterPresentationMode())this.chapterOwnVfx=this.add.graphics().setDepth(4.9);
     this.keys = this.input.keyboard!.addKeys(
       "W,A,S,D,Q,E,R,SPACE,ESC",
+      !(chapterPresentationMode()&&this.chapterDesktop),
     ) as Record<string, Phaser.Input.Keyboard.Key>;
     this.input.keyboard!.on("keydown", (e: KeyboardEvent) => {
+      if(chapterPresentationMode()&&this.chapterDesktop)return;
       const tag = (e.target as HTMLElement)?.tagName;
       if (["INPUT", "SELECT", "TEXTAREA"].includes(tag)) return;
       if (e.code === "Escape" && !e.repeat) this.onPause?.();
@@ -153,6 +185,7 @@ export class GameScene extends Phaser.Scene {
       }
     });
     this.input.keyboard!.on("keyup", (e: KeyboardEvent) => {
+      if(chapterPresentationMode()&&this.chapterDesktop)return;
       const s = this.world?.s;
       if (s && forestCombat(s))
         this.forestCast.up(e.code, this.pointerAim(), (i) =>
@@ -162,7 +195,7 @@ export class GameScene extends Phaser.Scene {
     this.game.canvas.addEventListener("contextmenu", this.cancelForestCast);
     this.game.canvas.addEventListener("pointermove",this.noteLunaPointer);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      if(import.meta.env.MODE==="chapter-forest-v2"){
+      if(chapterPresentationMode()){
         this.chapterEdgeDanger?.destroy();
         this.chapterEdgeDanger=undefined;
       }
@@ -251,7 +284,7 @@ export class GameScene extends Phaser.Scene {
   inputState(): Input {
     const k = this.keys,
       ptr = this.input.mousePointer;
-    const keyboard = {
+    const keyboard = (chapterPresentationMode()?this.chapterDesktop?.movement():undefined)??{
       x: Number(k.D.isDown) - Number(k.A.isDown),
       y: Number(k.S.isDown) - Number(k.W.isDown),
     };
@@ -347,7 +380,8 @@ export class GameScene extends Phaser.Scene {
       );
     sprite.setFlipX(
       flip ??
-        (id.startsWith("player.") && this.keys.A.isDown && !this.keys.D.isDown),
+        (id.startsWith("player.") && (chapterPresentationMode()&&this.chapterDesktop?
+          this.chapterDesktop.movement().x<0:this.keys.A.isDown && !this.keys.D.isDown)),
     );
     sprite.clearTint();
     if (tint) sprite.setTint(tint);
@@ -505,7 +539,7 @@ export class GameScene extends Phaser.Scene {
       this.needsPaint = false;
     }
     this.onFrame?.(dt);
-    if(import.meta.env.MODE==="chapter-forest-v2")
+    if(chapterPresentationMode())
       this.chapterEdgeDanger?.refresh(this.world?.s,this.paused||!this.showWorld,{
         center:{x:this.cx,y:this.cy},width:this.scale.width,height:this.scale.height,
       });
@@ -557,6 +591,7 @@ export class GameScene extends Phaser.Scene {
       W = this.scale.width,
       H = this.scale.height;
     const low = this.settings.quality === "low";
+    const display=this.activeChapterDisplay;
     const busy = low || s.enemies.length > 110 || s.bullets.length > 220;
     this.used = 0;
     this.textUsed = 0;
@@ -1172,9 +1207,8 @@ export class GameScene extends Phaser.Scene {
       p,
       id === actionId ? 96 : 80,
       0,
-      s.phase === "playing" && p.invincible > 0 && Math.floor(s.time * 20) % 2
-        ? 0.55
-        : 1,
+      chapterPlayerAlpha(s.phase==="playing"&&p.invincible>0,s.time,
+        this.activeChapterDisplay?.flash),
       undefined,
       frame,
       facing,
@@ -1262,14 +1296,19 @@ export class GameScene extends Phaser.Scene {
       this.feedback.pulses,
       this.effectSprite,
       ensureRevival(s).elapsed,
+      display,
     );
     this.game.canvas.dataset.effectSprites = String(this.fxUsed);
     this.game.canvas.dataset.effectBudget = String(this.fxLimit);
     const danger = this.danger;
     danger.clear();
     this.friendly.clear();
-    paintForestPlayerVfx(this.friendly, s, w.effects, sx, sy, this.settings.quality, {width:W,height:H});
+    const opacity=display?.ownOpacity??1;
+    this.chapterOwnVfx?.clear();
+    const own=opacity!==1&&this.chapterOwnVfx?this.chapterOwnVfx.setAlpha(opacity):this.friendly;
+    paintForestPlayerVfx(own, s, w.effects, sx, sy, this.settings.quality, {width:W,height:H});
     this.forestWeaponsLayer.clear();
+    if(display)this.forestWeaponsLayer.setAlpha(opacity);
     if (forestCombat(s) && s.journey?.growth?.universalRuntime) {
       this.forestWeaponsLayer.setPosition(sx(0), sy(0));
       paintForestUniversals(s, this.forestWeaponsLayer, (v,r) =>
@@ -1307,10 +1346,10 @@ export class GameScene extends Phaser.Scene {
     }
     for (const z of s.zones)
       if (!z.enemy) {
-        this.friendly.lineStyle(2, 0x123b60, 0.5);
-        this.friendly.strokeCircle(sx(z.x), sy(z.y), z.r);
-        this.friendly.lineStyle(1.2, 0xb7efff, 0.65);
-        this.friendly.strokeCircle(sx(z.x), sy(z.y), z.r);
+        own.lineStyle(2, 0x123b60, 0.5);
+        own.strokeCircle(sx(z.x), sy(z.y), z.r);
+        own.lineStyle(1.2, 0xb7efff, 0.65);
+        own.strokeCircle(sx(z.x), sy(z.y), z.r);
       }
     for (const effect of w.effects)
       if (
@@ -1320,10 +1359,10 @@ export class GameScene extends Phaser.Scene {
         )
       ) {
         const alpha = effect.life / effect.maxLife;
-        this.friendly.lineStyle(2, 0x123b60, alpha * 0.25);
-        this.friendly.strokeCircle(sx(effect.x), sy(effect.y), effect.r);
-        this.friendly.lineStyle(1, 0xc6f8ff, alpha * 0.4);
-        this.friendly.strokeCircle(sx(effect.x), sy(effect.y), effect.r);
+        own.lineStyle(2, 0x123b60, alpha * 0.25);
+        own.strokeCircle(sx(effect.x), sy(effect.y), effect.r);
+        own.lineStyle(1, 0xc6f8ff, alpha * 0.4);
+        own.strokeCircle(sx(effect.x), sy(effect.y), effect.r);
       }
     for (const b of s.bullets)
       if (!b.enemy) {
@@ -1437,6 +1476,7 @@ export class GameScene extends Phaser.Scene {
           x - (b.vx / speed) * (r + 7),
           y - (b.vy / speed) * (r + 7),
         );
+        if(display?.hostileContrast)paintChapterHostileCore(danger,b,x,y);
       }
     for (const f of env.fields)
       if (f.kind === "eclipse") {
@@ -1447,12 +1487,15 @@ export class GameScene extends Phaser.Scene {
       }
     danger.lineStyle(2, 0xffffe5, 0.85);
     danger.strokeCircle(sx(p.x), sy(p.y), 21);
+    if(display?.hitPoint&&s.phase==="playing"&&p.hp>0)
+      paintChapterProjectileHitPoint(danger,sx(p.x),sy(p.y));
     const limit = busy ? 25 : 90;
     for (const e of w.effects.slice(-limit)) {
       const a = e.life / e.maxLife;
       if (e.kind === "heal" && !this.textures.exists("builtin:vfx.heal"))
         this.sprite("effect.heal", e, 32, 0, a * 0.8);
       if (e.text) {
+        if(display?.damageNumbers===false&&chapterDamageNumber(e.kind))continue;
         this.label(
           e.text,
           e.x,
@@ -1462,6 +1505,7 @@ export class GameScene extends Phaser.Scene {
         );
         continue;
       }
+      if(display?.particles===false&&chapterOptionalParticle(e.kind))continue;
       const art = transientEffect(e.kind);
       if (
         art &&

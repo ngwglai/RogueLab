@@ -1,3 +1,7 @@
+import {COMPLETE_CHAPTER_EDITION,completeChapterEdition} from "../core/chapterEdition";
+import {masteryCard,naturalMasteryRun,privateMasteryRun,validPrivateMastery} from "../core/forestMasteryPrivate";
+import { forestImpactAllowed } from "../core/forestImpactCards";
+import { validForestTimedEnemyShot } from "../core/forestImpactClocks";
 import { validateCavern25 } from "../core/cavern25World";
 import { chapterFightFlagsValid, isPrivateChapterRun, supportsChapterForestPool } from "../core/chapterRules";
 import { CHAPTER_V2_CARD_POOL } from "../core/chapterCardEdition";
@@ -132,6 +136,8 @@ export function validateRun(input: unknown, qaLane?: QaRunLane): Run {
   const weaponMax = legacy ? 5 : GROWTH_RULES.weaponMax;
   const s = value as unknown as Run;
   assert(validRulesetMarker(s.ruleset, s.environment?.mapId, s.character, s.chapterQa));
+  assert(s.chapterEdition===undefined||(qaLane==="chapters-v2"&&completeChapterEdition()&&s.chapterEdition===COMPLETE_CHAPTER_EDITION));
+  assert(s.chapterImpactTrial===undefined||(qaLane==="chapters-v2"&&forestImpactAllowed(s)));
   // Release validation (including old saves, recovery and terminal profiles) is the default.
   // A structurally valid QA run must be admitted by its own private codec, never a product slot.
   const experimental = isExperimentalForestCharacter(s.character);
@@ -139,11 +145,11 @@ export function validateRun(input: unknown, qaLane?: QaRunLane): Run {
   const garden = s.gardenQa !== undefined;
   const castle = s.environment?.mapId===CASTLE_MAP_ID || s.ruleset===CASTLE_RULESET || s.castleBossQa!==undefined;
   if (qaLane === "chapters" || qaLane === "chapters-v2") {
-    assert(isPrivateChapterRun(s));
+    assert(isPrivateChapterRun(s) && (s.chapterRoleEndlessTrial===undefined || qaLane==="chapters-v2"));
     const edition=qaLane==="chapters-v2"&&supportsChapterForestPool(s.environment?.mapId,s.character)?CHAPTER_V2_CARD_POOL:undefined;
     assert(s.chapterCardPool===edition);
   } else {
-  assert(s.chapterQa===undefined && s.chapterFence===undefined && s.chapterCardPool===undefined);
+  assert(s.chapterQa===undefined && s.chapterRoleEndlessTrial===undefined && s.chapterFence===undefined && s.chapterCardPool===undefined);
   assert(Number(experimental) + Number(cavern) + Number(garden) + Number(castle) <= 1);
   if (qaLane === undefined) assert(!experimental && !cavern && !garden && !castle);
   else if (qaLane === "cavern") assert(cavern && !experimental && !garden && s.cavernQa === 1);
@@ -156,7 +162,7 @@ export function validateRun(input: unknown, qaLane?: QaRunLane): Run {
   const sample = s.ruleset === FOREST_SAMPLE_RULESET;
   assert((!sample && s.ruleset !== CASTLE_RULESET) || !legacy);
   const admitsCard = (id: string) => sample
-    ? (supportsForestCardInRun(s,id) && implementedForestCard(id)) ||
+    ? (supportsForestCardInRun(s,id) && (implementedForestCard(id)||naturalMasteryRun(s)&&(FOREST_CARDS.get(id)?.category==="mastery-part"||id==="star_cut"))) ||
       UPGRADES.some((c) => c.id === id && c.weapon)
     : UPGRADES.some((c) => c.id === id);
   const visit = (v: unknown, depth = 0) => {
@@ -388,9 +394,10 @@ export function validateRun(input: unknown, qaLane?: QaRunLane): Run {
       ),
   );
   assert(
-    obj(p.upgrades) &&
+    obj(p.upgrades) && validPrivateMastery(s) &&
       Object.entries(p.upgrades).every(([k, v]) => {
         if (v < 0 || !Number.isSafeInteger(v)) return false;
+        if(privateMasteryRun(s)&&masteryCard(k))return v===1;
         const card = sample && supportsForestCardInRun(s,k) && implementedForestCard(k)
           ? FOREST_CARDS.get(k) : undefined;
         return card
@@ -809,6 +816,7 @@ export function validateRun(input: unknown, qaLane?: QaRunLane): Run {
           Math.abs(d.dy) <= 1,
       );
     }
+  assert(s.bullets.every(b=>validForestTimedEnemyShot(s,b)));
   for (const b of s.bullets)
     if (b.motion) {
       const m = b.motion;

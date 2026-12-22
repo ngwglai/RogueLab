@@ -1,9 +1,9 @@
+import { armForestStarfall } from "./forestImpactCards";
 import { LIMITS } from "../data/content";
-import { ownsChapterForestPool } from "./chapterRules";
 import type { ForestAction } from "./forestCombatGrowth";
 import type { ForestBullet } from "./forestCombatState";
 import type { ForestGrowthState } from "./forestGrowthState";
-import { FOREST_SAMPLE_RULESET } from "./rulesets";
+import { FOREST_SAMPLE_RULESET, supportsForestDuet } from "./rulesets";
 import type { Run } from "./types";
 
 export const FOREST_ATTACK_CARD_RULES=Object.freeze({thirdEvery:3,barrageEvery:20,barrageDuration:2,duetChance:.25});
@@ -17,7 +17,7 @@ export interface ForestAttackCards {
 }
 const owner=(s:Run)=>s.ruleset===FOREST_SAMPLE_RULESET?s.journey?.growth:undefined;
 const held=(s:Run,id:string)=>!!owner(s)&&s.player.upgrades[id]===1;
-export const hasForestDuet=(s:Run)=>ownsChapterForestPool(s)&&held(s,"duet");
+export const hasForestDuet=(s:Run)=>supportsForestDuet(s)&&held(s,"duet");
 export const hasForestAttackCards=(s:Run)=>held(s,"triple_beat")||held(s,"barrage")||hasForestDuet(s);
 export function initializeForestAttackCard(s:Run,id:string){
   const g=owner(s);
@@ -30,6 +30,7 @@ export function initializeForestAttackCard(s:Run,id:string){
  * Snapshot the returned damage factor onto the actual launched body, never any eventual hit callback.
  */
 export function settleForestOrdinaryAttack(s:Run,a:ForestAction):{factor:1|2;duetOrdinal?:number}{
+  armForestStarfall(s,a);
   const g=owner(s)?.attackCards;
   if(!g||a.kind!=="attack"||!Number.isSafeInteger(a.attackId)||a.attackId<=g.lastAction||a.attackId>=s.nextId)return {factor:1};
   g.lastAction=a.attackId;
@@ -108,6 +109,7 @@ function uniquePendingDuets(s:Run,g:ForestGrowthState){
   for(const b of s.bullets as ForestBullet[]){
     const x=b.forestProjectile;
     if(x?.duet&&!add(x.duet.ordinal,x.attackId,"arrow"))return false;
+    if(x?.duetFireball&&!add(x.duetFireball.ordinal,x.attackId,"fireball"))return false;
   }
   // Subschemas reject invalid collections/shapes. Only inspect arrays here so a
   // corrupt archive is never mistaken for a valid replay just by skipping validation.

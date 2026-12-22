@@ -66,7 +66,7 @@ export function lateCastleProjectile(c:Combat,b:Bullet,from:Vec,dt:number){
   b.life=0;
  }
 }
-export function tickLateCastle(c:Combat,e:Enemy,dt:number,spawn:Spawn){
+export function tickLateCastle(c:Combat,e:Enemy,dt:number,spawn:Spawn,walkRatio=1){
  const s=c.s,z=e.castleLate; if(!z)return;
  const p=s.player;
  const a={player:{x:p.x,y:p.y,r:16},speed:p.speed,width:LIMITS.world,height:LIMITS.world,solids:s.rocks};
@@ -77,7 +77,7 @@ export function tickLateCastle(c:Combat,e:Enemy,dt:number,spawn:Spawn){
    else if(x.type==="heal")e.hp=Math.min(e.maxHp,e.hp+x.value);
    else if(x.type==="swap"){e.x=x.p.x;e.y=x.p.y;}
    else{
-    const d=heading(e,x.p);move(e,d.x*x.speed*dt,d.y*x.speed*dt,e.r,s.rocks);
+    const d=heading(e,x.p);move(e,d.x*x.speed*dt*walkRatio,d.y*x.speed*dt*walkRatio,e.r,s.rocks);
    }
   }
   for(const obj of props)if(!z.props.some(x=>x.id===obj.castleProp!.local))obj.hp=0;
@@ -96,7 +96,7 @@ export function tickLateCastle(c:Combat,e:Enemy,dt:number,spawn:Spawn){
    if(x.type==="damage")c.hurt(x.damage);
    else if(x.type==="blessing")addBuff(s,"speed",2);
    else if(x.type==="advance"){
-    const n=heading(e,x.at);move(e,n.x*x.speed*dt,n.y*x.speed*dt,e.r,s.rocks);
+    const n=heading(e,x.at);move(e,n.x*x.speed*dt*walkRatio,n.y*x.speed*dt*walkRatio,e.r,s.rocks);
    }else if(x.type==="pull"){
     const pull=(v:Vec,r:number)=>{
      const d=distance(v,x.at);if(d<1||d>x.r)return;

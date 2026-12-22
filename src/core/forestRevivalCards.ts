@@ -6,7 +6,7 @@ import { forestCombat } from "./forestCombatState";
 export const FOREST_DEATH_REFUSAL_CHANCE = 0.35;
 
 function held(s: Run, id: "soul_return" | "death_refusal") {
-  return s.ruleset === FOREST_SAMPLE_RULESET && !!s.journey?.growth && supportsForestCardTimeline(s.character,id) &&
+  return s.ruleset === FOREST_SAMPLE_RULESET && !!s.journey?.growth && supportsForestCardTimeline(s,id) &&
     s.player?.upgrades?.[id] === 1;
 }
 export function hasForestSoulReturn(s: Run) { return held(s, "soul_return"); }
@@ -45,5 +45,13 @@ export function applyForestSoulCooldownReset(s: Run) {
     f.volleyAt = 0;
     if (f.volleyUntil !== undefined) f.volleyUntil = 0;
     f.stormNext = f.stormUntil = 0;
+    // Cancel only the interrupted ultimate. A Luna Q charge, a planted pit,
+    // or a projectile issued before the death retains its original ownership.
+    if (f.luna) delete f.luna.r;
+    if (f.feiye) {
+      f.feiye.frenzyUntil = 0;
+      f.feiye.extra = 0;
+    }
+    if (f.meilu) f.meilu.rUntil = 0;
   }
 }

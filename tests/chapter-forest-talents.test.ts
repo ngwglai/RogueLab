@@ -1,13 +1,15 @@
 import {describe,expect,it,vi} from "vitest";
 import { chapterBest } from "../src/core/chapterProgress";
 import { chapterRerollQuotes, chapterTalentPath, chapterTalentSpend, CHAPTER_REWRITE_COST,
-  CHAPTER_TALENT_ROUTE, rerollChapterOption, trainChapterTalent, type ChapterTalentRanks } from "../src/core/chapterForestTalents";
+  CHAPTER_TALENT_ROUTE, CHAPTER_EXPEDITION_TALENTS, CHAPTER_TALENT_MAX_SPEND, readChapterTalentRanks, rerollChapterOption, trainChapterTalent, type ChapterTalentRanks } from "../src/core/chapterForestTalents";
 import * as pool from "../src/core/forestCards";
 import { checkForestLevel, cancelForestNegative } from "../src/core/forestProgression";
 import { ensureDeck } from "../src/core/deckState";
 import { growthStats } from "../src/core/forestGrowth";
 import { earn, forge } from "../src/core/market";
 import { World } from "../src/core/world";
+import { spawn } from "../src/core/director";
+import { forestSkill } from "../src/data/forestSkills";
 import { decodeChapterRun, decodeChapterSlot, emptyChapterSlot, nextChapterSlot, readChapterForestPair,
   updateChapterForestPair, changeChapterForestGrowth, CHAPTER_V2_DATABASE, type ChapterForestSnapshot } from "../src/services/chapterQaStorage";
 import { CHAPTER_FOREST_KEY, applyForestAction, decodeForestLedger, emptyForestLedger,
@@ -18,6 +20,7 @@ const lane="chapters-v2" as const, decode=(r:unknown)=>decodeChapterRun(r,lane);
 const id=(n:number)=>n.toString(16).padStart(32,"0");
 const start=(n:number,chapter="forest",hero="ranger")=>({kind:"start",id:id(n),chapter,hero,mode:"standard",seed:27} as const);
 const ranks=CHAPTER_TALENT_ROUTE.reduce((p,key)=>trainChapterTalent(p,480,key),{} as ChapterTalentRanks);
+const promoted=CHAPTER_TALENT_ROUTE.slice(0,4).reduce((p,key)=>trainChapterTalent(p,660,key),ranks);
 const clone=<T>(x:T):T=>JSON.parse(JSON.stringify(x));
 const quote=(s:Run,kind:"draw"|"forge",i=1)=>chapterRerollQuotes(s,kind)[i]!.quote;
 const money=(s:Run)=>s.journey!.gold;
@@ -52,19 +55,52 @@ function controlledNativeWin() {
   sampled={campaign,continuation};
   return clone(sampled);
 }
-function armed(n:number){
-  const campaign=nextChapterSlot(emptyChapterSlot(),0,start(n),lane,ranks);
+function armed(n:number, talents=ranks){
+  const campaign=nextChapterSlot(emptyChapterSlot(),0,start(n),lane,talents);
   return {campaign,continuation:{...emptyForestLedger(),eligible:campaign.current!.recordId}};
 }
 describe("four-chapter Forest constellation",()=>{
-  it("uses the exact six-node prerequisite path and original fee, admits no unrelated or extra ranks",()=>{
+  it("uses the ten-node Expedition branch, unchanged six-node Rewrite route, and exact allowed fee steps",()=>{
     expect(CHAPTER_REWRITE_COST).toBe(480);
     expect(chapterTalentPath({},480).map(x=>[x.key,x.fee,x.state])).toEqual([
-      ["capital",30,"ready"],["bounty",30,"locked"],["study",30,"locked"],["draw",30,"locked"],["magnet",180,"locked"],["rewrite",180,"locked"]]);
+      ["capital",30,"ready"],["bounty",30,"locked"],
+      ["interest",180,"locked"],["trophy",180,"locked"],["discount",30,"locked"],["fortune",180,"locked"],
+      ["study",30,"locked"],["draw",30,"locked"],["magnet",180,"locked"],["rewrite",180,"locked"]]);
     expect(()=>trainChapterTalent({},999,"rewrite")).toThrow();
     expect(()=>trainChapterTalent({},29,"capital")).toThrow();
-    expect(()=>trainChapterTalent({capital:1},999,"capital")).toThrow();
-    expect(()=>trainChapterTalent({},999,"power")).toThrow();
+    expect(trainChapterTalent({capital:1},75,"capital")).toEqual({capital:2});
+    expect(()=>trainChapterTalent({capital:1},74,"capital")).toThrow();
+    expect(()=>trainChapterTalent({capital:5},9999,"capital")).toThrow();
+    expect(()=>readChapterTalentRanks({capital:6})).toThrow();
+    expect(()=>readChapterTalentRanks({capital:1,bounty:1,study:2,draw:4})).toThrow();
+    expect(()=>readChapterTalentRanks({capital:1,bounty:1,study:1,draw:1,magnet:2})).toThrow();
+    expect(()=>readChapterTalentRanks({capital:1,bounty:1,study:1,draw:1,magnet:1,rewrite:2})).toThrow();
+    expect(()=>readChapterTalentRanks({capital:1,bounty:NaN})).toThrow();
+    expect(()=>readChapterTalentRanks({capital:2,study:1})).toThrow();
+    expect(()=>readChapterTalentRanks({capital:2,smith:1})).toThrow();
+    const maximum={capital:5,bounty:5,interest:1,trophy:1,discount:5,fortune:1,study:5,draw:3,magnet:1,rewrite:1};
+    const left=chapterTalentPath({capital:3,bounty:2,interest:1,trophy:1,discount:1},2235)
+      .filter(r=>r.branch==="左支").map(r=>[r.key,r.previous,r.fee,r.state]);
+    expect(left).toEqual([["interest","狩猎赏金",0,"learned"],["trophy","星银利息",0,"learned"],
+      ["discount","悬赏",45,"ready"],["fortune","苦练",180,"ready"]]);
+    for(const bad of [{capital:5,bounty:5,trophy:1},{capital:5,bounty:1,interest:2},
+      {capital:1,bounty:1,interest:1,trophy:1,discount:6},{capital:1,bounty:1,interest:1,trophy:1,fortune:1}])
+      expect(()=>readChapterTalentRanks(bad)).toThrow();
+    let paid:ChapterTalentRanks={};
+    const prices=new Map<string,number[]>();
+    for(const key of CHAPTER_EXPEDITION_TALENTS){
+      const fees=[];
+      for(let i=0;i<maximum[key];i++){
+        fees.push(chapterTalentPath(paid,2235).find(x=>x.key===key)!.fee);
+        paid=trainChapterTalent(paid,2235,key);
+      }
+      prices.set(key,fees);
+    }
+    expect([...prices.values()]).toEqual([[30,45,60,75,90],[30,45,60,75,90],[180],[180],[30,45,60,75,90],[180],[30,45,60,75,90],[30,45,60],[180],[180]]);
+    expect(CHAPTER_TALENT_MAX_SPEND).toBe(2235);
+    expect(chapterTalentSpend(paid)).toBe(2235);expect(paid).toEqual(maximum);
+    expect(chapterTalentPath(paid,2235).every(x=>x.state==="learned"&&x.rank===x.max&&x.fee===0)).toBe(true);
+    expect(()=>trainChapterTalent({},999,"body")).toThrow();
     expect(()=>trainChapterTalent({capital:1,study:1},999,"draw")).toThrow();
     expect(chapterTalentSpend(ranks)).toBe(480);
     expect(()=>decodeForestLedger(emptyChapterSlot(),{...emptyForestLedger(),talents:ranks},decode)).toThrow(/超过/);
@@ -83,6 +119,11 @@ describe("four-chapter Forest constellation",()=>{
     const continued=applyForestAction(state.campaign,state.continuation,{kind:"continue-forest"},decode);
     expect(continued.current?.journey?.ranks).toEqual({});
     expect(forestInProgress(continued)).toBe(true);
+    const washed=changeChapterForestGrowth({...state,continuation:continued},{kind:"reset-forest-talents"});
+    expect(washed.continuation.talents).toEqual({});
+    expect(washed.continuation.current).toEqual(continued.current);
+    expect(washed.campaign.current).toEqual(lock);
+    expect(forestTalentBalance(washed.continuation)).toBe(forestDust(profile.continuation));
     for(const hero of ["ranger","warrior","forest-luna","forest-meilu","forest-feiye"]){
       const cur=nextChapterSlot(state.campaign,state.campaign.revision,start(2,"forest",hero),lane,state.continuation.talents);
       const s=decode(cur.current), base=nextChapterSlot(state.campaign,state.campaign.revision,start(2,"forest",hero),lane).current!;
@@ -96,12 +137,12 @@ describe("four-chapter Forest constellation",()=>{
     }
     const cavern=nextChapterSlot(state.campaign,state.campaign.revision,start(3,"cavern"),lane,state.continuation.talents);
     expect(chapterBest(cavern.progress,"forest")).toBe(3);
-    expect(cavern.current?.journey?.ranks).toEqual({});
-    expect(chapterRerollQuotes(cavern.current!,"forge")).toEqual([]);
+    expect(cavern.current?.journey?.ranks).toEqual(ranks);
+    expect(chapterRerollQuotes(cavern.current!,"forge")).toHaveLength(3);
   });
 
   it.each(["positive","negative"] as const)("replaces just one %s slot, protects its same-run fallback, and remembers both usages through decode",kind=>{
-    const old=armed(30), world=new World(decode(old.campaign.current)), s=world.s;
+    const old=armed(30,promoted), world=new World(decode(old.campaign.current)), s=world.s;
     draw(s,kind);const initial=clone(s.choices), originalRng=s.rng;
     const firstSaved=nextChapterSlot(old.campaign,1,{kind:"save",run:s},lane);
     const sameRunBackup=nextChapterSlot(firstSaved,2,{kind:"save",run:s},lane);
@@ -128,7 +169,7 @@ describe("four-chapter Forest constellation",()=>{
   });
 
   it("leaves a limited pool and an unfunded optional cancellation unchanged, and keeps forge re-roll free",()=>{
-    const old=armed(31), s=decode(old.campaign.current);
+    const old=armed(31,promoted), s=decode(old.campaign.current);
     draw(s,"negative");
     const original=clone(s);
     s.player.upgrades.fate_exchange=1; // the actual cancel card needs 180 Gold.
@@ -151,6 +192,48 @@ describe("four-chapter Forest constellation",()=>{
     expect(rerollChapterOption(ready,quote(ready,"forge"))).toBe(false);
     expect(()=>nextChapterSlot(forged.campaign,forged.campaign.revision,{kind:"save",run:f},lane)).toThrow();
     expect(forge(ready,0)).toBe(true);expect(ready.journey!.changed).toEqual([]);
+  });
+
+  it("higher ranks flow into actual gold, experience, gem pull and native Q while leaving ordinary attacks and skill rank intact",()=>{
+    const plain=nextChapterSlot(emptyChapterSlot(),0,start(55),lane).current!;
+    const ranked=armed(55,promoted).campaign.current!;
+    expect(ranked.journey!.gold).toBe(220);
+    expect(forestSkill(ranked,0)?.level).toBe(forestSkill(plain,0)?.level);
+    const combat=(s:Run)=>{
+      const w=new World(decode(s)),p=w.s.player;w.s.rocks=[];p.weaponTimers.bow=300;
+      const guard=spawn(w,"guard",{x:p.x+94,y:p.y})!;
+      const before=guard.hp;w.grid.rebuild(w.s.enemies);
+      expect(w.cast(0,{x:p.x+464,y:p.y})).toBe(true);
+      for(let j=0;j<23&&!w.s.stats.bySource["lief:q"];j++)w.step(1/60,{x:0,y:0});
+      const hit=w.s.stats.bySource["lief:q"];
+      expect(hit).toBeGreaterThan(0);expect(before-guard.hp).toBeCloseTo(hit,8);
+      return hit;
+    };
+    const oldQ=combat(plain),newQ=combat(ranked);
+    expect(newQ/oldQ).toBeCloseTo(1.10,8);
+    const loot=(s:Run)=>{
+      const w=new World(decode(s)),p=w.s.player,r=w.s; r.rocks=[];p.weaponTimers.bow=300;
+      // Native death/grant and collection. A second crystal is just an isolated magnet range control.
+      const small=spawn(w,"crawler",{x:p.x+8,y:p.y})!, far=p.x+130;
+      const gold=r.journey!.gold;
+      w.grid.rebuild(r.enemies);
+      w.damage(small,1e6,"chapter-talent-native-kill",false,p,{kind:"hit",damageType:"attack",attackId:w.forestAttack("attack").id});
+      r.gems.push({x:far,y:p.y,value:1});w.step(1/60,{x:0,y:0});
+      const left=r.gems.find(g=>g.value===1)!;
+      expect(r.stats.kills).toBe(1);
+      return {gold:r.journey!.gold-gold,remainder:r.journey!.remainder,xp:p.xp,pull:far-left.x};
+    };
+    const ordinary=(s:Run)=>{
+      const w=new World(decode(s)), p=w.s.player, e=spawn(w,"guard",{x:p.x+94,y:p.y})!, hp=e.hp;
+      w.damage(e,33,"chapter-talent-ordinary",false,p,{kind:"hit",damageType:"attack",attackId:w.forestAttack("attack").id});
+      return hp-e.hp;
+    };
+    expect(ordinary(ranked)).toBeCloseTo(ordinary(plain),8);
+    const x=loot(plain),y=loot(ranked);
+    expect([x.gold,y.gold,x.remainder,y.remainder]).toEqual([4,4,0,.32]);
+    expect(y.xp/x.xp).toBeCloseTo(1.08,8);
+    expect(x.pull).toBe(0);expect(y.pull).toBeCloseTo(460/60,8);
+    console.info("FOREST_TALENT_EFFECTS",JSON.stringify({oldQ,newQ,ordinaryAndXp:[x,y],oldGold:plain.journey!.gold,newGold:ranked.journey!.gold}));
   });
 
   it("serializes real service writes across two connections and leaves both rows unchanged after abort",async()=>{

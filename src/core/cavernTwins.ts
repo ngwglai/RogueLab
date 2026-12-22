@@ -36,7 +36,7 @@ function gardenSuitable(s:Run,e:Enemy,peer:Enemy|undefined,t:NonNullable<TwinSta
   if(t.kind==="leap")return gardenTwinPathClear(s,e,t.point,e.r+1);
   return true;
 }
-export function cavernTwinTick(c:Combat,e:Enemy,dt:number){
+export function cavernTwinTick(c:Combat,e:Enemy,dt:number,walkRatio=1){
   const t=e.cavernTwin;if(!t)return false;
   const s=c.s,p=s.player,hosted=gardenBorrowedCavern(s,e.id);
   const motion=cavern25OwnsActiveActor(s,e.id)?{motion:{owner:e.id,wait:0,track:0,turn:0,bounces:0}}:{};
@@ -93,7 +93,7 @@ export function cavernTwinTick(c:Combat,e:Enemy,dt:number){
   }
   const n=unit(p.x-e.x,p.y-e.y),d=distance(e,p);
   const speed=e.kind==="narlie"?e.speed:e.speed*(d<205?-1:d>345?1:.18);
-  move(e,n.x*speed*dt,n.y*speed*dt,e.r,s.rocks);
+  move(e,n.x*speed*dt*walkRatio,n.y*speed*dt*walkRatio,e.r,s.rocks);
   if(t.cool>0)return true;
   const combo=t.leader&&peer&&t.index%3===2;
   const own=e.kind==="narlie"?["lance","sweep","leap"] as const:["shot","bind","protect"] as const;

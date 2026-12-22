@@ -1,3 +1,7 @@
+import { masteryLandingCheck, MASTERY_TRIAL, ownedMastery } from "./forestMasteryPrivate";
+import { showForestTimeWalker } from "./forestCombatActions";
+import { finishForestTimeWalker, forestStopStartsFrame, FOREST_IMPACT_CLOCKS, pruneForestImpactClocks } from "./forestImpactClocks";
+import { pruneForestImpact } from "./forestImpactCards";
 import {castleSeriesState} from "./cavern25Context";
 import {
   beginForestDashCards, canTraceForestDash, endForestDashCards, forestDashContacts,
@@ -41,7 +45,7 @@ import { ai, director, spawn } from "./director";
 import { ENEMIES, LIMITS } from "../data/content";
 import { checkLevel, applyUpgrade } from "./progression";
 import { distance, move, unit, clamp } from "./math";
-import { earn } from "./market";
+import { earn, rewardChapterBossTrophy } from "./market";
 import { rating } from "./campaign";
 import { forestCombat, forestKillType, syncForestGuard } from "./forestCombatState";
 import { creditForestCooldownBoss, tickForestCooldownCards } from "./forestCooldownCards";
@@ -135,6 +139,7 @@ export class World extends Combat {
       if(tickForestTalisman(s))this.effect(p,"ward",27,"护身符");
     }
     this.tickEffects(dt);
+    if(sampled&&forestStopStartsFrame(s,dt))this.effect(p,"ward",28,"时间停止");
     tickEnvironment(this, dt, spawn);
     if (s.phase !== "playing") {
       this.settleDeaths();
@@ -146,8 +151,11 @@ export class World extends Combat {
     tickForestCooldownCards(s, cooldownDt);
     const previousDash = p.dash;
     p.dash = Math.max(0, p.dash - dt);
-    if (sampled && previousDash > 0 && p.dash === 0)
-      endForestDashCards(s, Math.max(0, s.time - Math.max(0, dt - previousDash)));
+    if (sampled && previousDash > 0 && p.dash === 0){
+      const at=Math.max(0,s.time-Math.max(0,dt-previousDash));
+      endForestDashCards(s,at);
+      if(finishForestTimeWalker(s,at))showForestTimeWalker(this,FOREST_IMPACT_CLOCKS.walkerRadius);
+    }
     if (sampled) syncForestGuard(s);
     const numbers = sampled ? growthStats(s) : undefined;
     this.heal((numbers?.regen ?? p.regen) * dt);
@@ -162,6 +170,7 @@ export class World extends Combat {
         p.dy = ny;
       }
     }
+    let blinkLanded=false;
     if (input.dash && forestDashReady(s)) {
       const dashAim = input.dashAim;
       if (sampled && dashAim && Number.isFinite(dashAim.x) && Number.isFinite(dashAim.y) && Math.hypot(dashAim.x, dashAim.y) > 0) {
@@ -169,24 +178,43 @@ export class World extends Combat {
         p.dx = d.x;
         p.dy = d.y;
       }
-      if (sampled) onGrowthDash(s);
-      if (p.upgrades.glass_comet) {
-        p.hp = Math.max(Math.min(1, p.hp), p.hp * (1 - CORE_PARAMS.comet.cost));
-        buildState(s).dashUntil = Math.min(
-          1e12,
-          s.time + CORE_PARAMS.comet.duration,
-        );
+      const blink=ownedMastery(s)==="mage";
+      const start=blink?{x:p.x,y:p.y}:undefined;
+      const range=blink?p.speed*this.forestMovementMultiplier()*temporary(s,"speed")*.18*4*
+        forestTravelRatio(s)*MASTERY_TRIAL.blinkDistanceMultiplier:0;
+      const landing=start?{x:start.x+p.dx*range,y:start.y+p.dy*range}:undefined;
+      const blinkSolids=landing?[...s.rocks,...activeForestSolids(s)]:[];
+      if(!landing||masteryLandingCheck(blinkSolids)(landing)){
+        if (sampled) onGrowthDash(s);
+        if (p.upgrades.glass_comet) {
+          p.hp = Math.max(Math.min(1, p.hp), p.hp * (1 - CORE_PARAMS.comet.cost));
+          buildState(s).dashUntil = Math.min(
+            1e12,
+            s.time + CORE_PARAMS.comet.duration,
+          );
+        }
+        p.dash = 0.18;
+        if (sampled) beginForestDashCards(s);
+        p.invincible = Math.max(p.invincible, FOREST_DASH_CARD_RULES.dodgeWindow);
+        const steps = (sampled ? p.upgrades.speed : p.upgrades.stride) || 0;
+        commitForestDashCost(s,s.journey && steps > 7
+            ? 1.3 / (1 + ((steps - 7) * 0.2) / 1.3)
+            : Math.max(1.3, 2.7 - steps * 0.2));
+        this.effect(p, "dash", 45);
+        this.sound("dash");
+        this.poseEvents.dash++;
+        if(landing&&start){
+          p.x=landing.x;p.y=landing.y;
+          if(canTraceForestDash(s)){
+            const raw=FOREST_DASH_CARD_RULES.starPower*this.forestNumbers().power;
+            for(const {target,at} of forestDashContacts(s,[start,landing],blinkSolids,activeCastleTrap(s)))
+              this.damage(target,raw,"star_dash",false,at,{kind:"proc",damageType:"card",credit:"star_dash"});
+          }
+          p.dash=0;
+          endForestDashCards(s,s.time);
+          blinkLanded=true;
+        }
       }
-      p.dash = 0.18;
-      if (sampled) beginForestDashCards(s);
-      p.invincible = Math.max(p.invincible, FOREST_DASH_CARD_RULES.dodgeWindow);
-      const steps = (sampled ? p.upgrades.speed : p.upgrades.stride) || 0;
-      commitForestDashCost(s,s.journey && steps > 7
-          ? 1.3 / (1 + ((steps - 7) * 0.2) / 1.3)
-          : Math.max(1.3, 2.7 - steps * 0.2));
-      this.effect(p, "dash", 45);
-      this.sound("dash");
-      this.poseEvents.dash++;
     }
     if (p.dash > 0) {
       nx = p.dx;
@@ -195,7 +223,9 @@ export class World extends Combat {
     let gardenTravel:GardenTravel|undefined;
     const from=hasGardenContext(s)&&(nx!==0||ny!==0)?{x:p.x,y:p.y}:undefined;
     const motion=gardenMove(s,nx,ny,dt);
-    if (sampled) {
+    if(blinkLanded) {
+      // No swept player movement on the teleport frame.
+    } else if (sampled) {
       const speed = p.speed * this.forestMovementMultiplier() * temporary(s, "speed") * dt * (p.dash > 0 ? 4 * forestTravelRatio(s) : 1);
       if (p.dash > 0 && canTraceForestDash(s)) {
         const trace = [{x:p.x,y:p.y}];
@@ -242,7 +272,12 @@ export class World extends Combat {
       stepForestUniversalWeapons(s, dt, createForestUniversalPort(this, () => activeForestSolids(s), tempo));
     }
     this.projectiles(dt);
+    if(sampled)pruneForestImpact(s);
     castlePlayerBounds(s);
+    // Mage mastery is a no-sweep movement whose landing already happened this frame.
+    // Sample settled feet after the existing map bounds, never the pre-clamp intent.
+    if(blinkLanded&&s.phase==="playing"&&finishForestTimeWalker(s,s.time))
+      showForestTimeWalker(this,FOREST_IMPACT_CLOCKS.walkerRadius);
     if ((s.phase as string) !== "playing") {
       this.settleDeaths();
       return;
@@ -251,7 +286,7 @@ export class World extends Combat {
     tickMimicEscapes(this, dt);
     // The ordinary magnetic pull is preserved (rate and 22-unit acquisition).
     // Only the marked, currently active dash widens its search, for both resource kinds.
-    const lootRadius = (numbers?.pickupRadius ?? p.magnet) * (sampled ? forestPickupRatio(s,p.dash>0) : 1);
+    const lootRadius = (numbers?.pickupRadius ?? p.magnet) * (sampled ? forestPickupRatio(s,p.dash>0||blinkLanded) : 1);
     for (const g of s.gems) {
       const d = distance(g, p);
       if (d < lootRadius) {
@@ -350,6 +385,7 @@ export class World extends Combat {
         if (life) {
           this.sound("spark");
           if (e.bossOrdinal !== undefined && queueBossReward(s, e.bossOrdinal)) {
+            rewardChapterBossTrophy(s);
             const source = forestKillType(e);
             if (source === "attack" || source === "skill") creditForestCooldownBoss(s);
           }
@@ -369,5 +405,6 @@ export class World extends Combat {
       }
     }
     s.enemies = s.enemies.filter((e) => e.hp > 0 && !retireChildren?.has(e.id));
+    pruneForestImpactClocks(s);
   }
 }

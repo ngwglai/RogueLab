@@ -1,5 +1,6 @@
 import { LIMITS } from "../data/content";
-import { forestSkill } from "../data/forestSkills";
+import { FOREST_MEILU_ID } from "../data/characters";
+import { FOREST_SKILLS, forestSkill } from "../data/forestSkills";
 import { forestCombat } from "./forestCombatState";
 import type { ForestGrowthState } from "./forestGrowthState";
 import { FOREST_SAMPLE_RULESET, supportsForestCardTimeline } from "./rulesets";
@@ -110,7 +111,7 @@ export function validateForestCooldownCards(s: Run, g: ForestGrowthState) {
   return required.every((k) => Number.isSafeInteger(state[k]) && state[k]! >= 0 && state[k]! <= cap[k]);
 }
 
-const ownsTaboo=(s:Run)=>!!owner(s)&&supportsForestCardTimeline(s.character,"taboo_chant")&&s.player.upgrades.taboo_chant===1;
+const ownsTaboo=(s:Run)=>!!owner(s)&&supportsForestCardTimeline(s,"taboo_chant")&&s.player.upgrades.taboo_chant===1;
 export const forestTabooStage=(s:Run)=>ownsTaboo(s)?owner(s)?.tabooChant?.stage:undefined;
 export const forestRRecastLocked=(s:Run)=>{
   const stage=forestTabooStage(s);
@@ -127,10 +128,16 @@ export function forestTabooAfterRStart(s:Run) {
   // Neither active animation is a cooldown interval or an early recast opportunity.
   p.cooldowns[2]=0;
 }
-/** Called by the two roles' actual volley/storm finish, not at the first damage frame. */
+/** Native completion leases; the timestamp is codec evidence, never a scheduler. */
+function ultimateDeadline(s: Run) {
+  const f=forestCombat(s);
+  return f?.luna?.r?.at || f?.feiye?.frenzyUntil || f?.meilu?.rUntil ||
+    f?.volleyUntil || f?.stormUntil || 0;
+}
+/** Called after the role has finished its committed native action and cleared its lease. */
 export function forestTabooAfterRFinish(s:Run,normal:number) {
   const g=owner(s),v=g?.tabooChant;
-  if(!g||!ownsTaboo(s)||!v)return normal;
+  if(!g||!ownsTaboo(s)||!v||ultimateDeadline(s))return normal;
   if(v.stage==="first"){
     g.tabooChant={stage:"ready"};
     return 0;
@@ -148,15 +155,19 @@ export function resetForestTabooChant(s:Run) {
 export function validateForestTabooChant(s:Run,g:ForestGrowthState) {
   const v=g.tabooChant,f=forestCombat(s);
   if(!ownsTaboo(s))return v===undefined;
-  const ends=f?.character==="ranger"?(f.volleyUntil??0):(f?.stormUntil??0);
+  const ends=ultimateDeadline(s);
   // Legally acquiring the card during an already running pre-card R doesn't rewrite that cast.
   if(v===undefined)return !ends||s.player.cooldowns[2]>0;
   if(!v||typeof v!=="object"||Array.isArray(v)||s.player.cooldowns[2]!==0)return false;
   if(v.stage==="ready")return !ends&&Object.keys(v).length===1;
   if(v.stage!=="first"&&v.stage!=="second")return false;
-  const duration=forestSkill(s,2)?.duration??0;
-  return ends>0&&duration>0&&Number.isFinite(v.started)&&v.started>=0&&v.started<=s.time&&
-    Math.abs(ends-v.started-duration)<1e-7&&
+  const skill=forestSkill(s,2);
+  // MeiLu can purchase another rank while an old conversion still owns its original deadline.
+  const spans=f?.luna ? [skill?.charge] :
+    f?.meilu ? (FOREST_SKILLS[FOREST_MEILU_ID][2].duration) : [skill?.duration];
+  return ends>0&&Number.isFinite(v.started)&&v.started>=0&&v.started<=s.time&&
+    (!f?.luna?.r||f.luna.r.from===v.started)&&
+    spans.some(span=>span!==undefined&&span>0&&Math.abs(ends-v.started-span)<1e-7)&&
     (v.stage==="first"?Object.keys(v).length===2:
       Object.keys(v).length===3&&Number.isFinite(v.normal)&&v.normal>0&&v.normal<=LIMITS.number);
 }

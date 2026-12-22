@@ -1,3 +1,4 @@
+import { armForestStarfall } from "./forestImpactCards";
 import { segmentCircleTime } from "./attackGeometry";
 import { bindForestOrbit, claimForestOrbit, confirmForestSoloHit, forestSwordBase, hasForestAnnihilation, makeForestSoloSword, uniqueForestBattleTarget } from "./forestAnnihilationCard";
 import { FOREST_WEAPONS, type UniversalWeaponId } from "../data/cards/starlight";
@@ -101,7 +102,7 @@ function orbit(s:Run,dt:number,r:UniversalRuntime,id:UniversalWeaponId,c:WeaponC
   if(!c.cycle||c.angle<before){
     c.cycle=anotherForestId(s)||0;
     if(c.cycle&&hasForestAttackCards(s))c.cycleAction={id:0,factor:1};
-    else delete c.cycleAction;
+    else {delete c.cycleAction;if(c.cycle)armForestStarfall(s,{kind:"attack",attackId:c.cycle});}
     if(c.soloOrbit!==undefined)delete c.soloOrbit;
     bindForestOrbit(s,c);
   }

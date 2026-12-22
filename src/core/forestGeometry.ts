@@ -1,3 +1,4 @@
+import {ownedMastery} from "./forestMasteryPrivate";
 import { hasForestBossContext } from "./cavern25Context";
 import type { Run, Enemy, Vec } from "./types";
 import { LIMITS } from "../data/content";
@@ -11,7 +12,7 @@ export function activeForestSolids(s:Run): Enemy[]{
 }
 export function moveForestPlayer(s:Run,dx:number,dy:number,observeStep?:(x:number,y:number)=>void){
   const mature=activeForestSolids(s), solid=mature.length?[...s.rocks,...mature]:s.rocks;
-  move(s.player,dx,dy,16,solid,observeStep);
+  move(s.player,dx,dy,16,ownedMastery(s)==="warrior"?[]:solid,observeStep);
   return solid;
 }
 export const FOREST_FLIGHT_LIMIT=96,FOREST_POINTS_LIMIT=384;

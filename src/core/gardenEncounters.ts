@@ -6,7 +6,7 @@ type Roller={p:Vec;v:Vec;ttl:number;bounces:number;hit:number[]};
 type Pool={p:Vec;ttl:number;r:number};
 type Food={id:number;type:"piece"|"split";p:Vec;hp:number;max:number;ttl:number;returnAt:number};
 export interface GardenActor extends Vec {id:number;r:number;hp:number;maxHp:number;vx?:number;vy?:number;elite?:boolean;boss?:boolean;coins?:number;xp?:number}
-export interface GardenArena {hosted?:boolean;player:GardenActor;normal:readonly GardenActor[]; sweets?:readonly {id:number;p:Vec;sweet:Sweet}[]; rocks:readonly (Vec&{r:number})[];size:number}
+export interface GardenArena {hosted?:boolean;walkRatio?:number;player:GardenActor;normal:readonly GardenActor[]; sweets?:readonly {id:number;p:Vec;sweet:Sweet}[]; rocks:readonly (Vec&{r:number})[];size:number}
 export type GardenEvent={kind:"damage";target:number;amount:number}|{kind:"push";target:number;delta:Vec}|
  {kind:"sweet";target:number;sweet:Sweet;duration:number}|{kind:"slow";target:number;duration:number;factor:number}|
  {kind:"consume";target:number}|{kind:"consume-sweet";target:number}|{kind:"reward";coins:number;xp:number}|{kind:"inertia";target:number;duration:number}|
@@ -124,7 +124,7 @@ function mimiStep(s:Mimi,a:GardenArena,dt:number,out:GardenEvent[]){
  }
  s.cool-=dt;
  const best=s.drops.filter(x=>x.ttl>0&&validSweet(x.kind)).sort((x,y)=>dist(x.p,s.p)-dist(y.p,s.p))[0];
- if(best||dist(p,s.p)>210)s.p=move(s.p,best?toward(s.p,best.p):n,54*dt*(s.speedUntil>0?1.4:1)*(s.slowUntil>0?.62:1),s.r,a);
+ if(best||dist(p,s.p)>210)s.p=move(s.p,best?toward(s.p,best.p):n,54*dt*(a.walkRatio??1)*(s.speedUntil>0?1.4:1)*(s.slowUntil>0?.62:1),s.r,a);
  if(s.cool>0)return;
  s.move=(["rain","roll","caramel","reverse"] as const)[s.turn++%4];s.timer=s.move==="reverse"?.88:.74;s.dir=n;
  const placement=(i:number)=>clip(along(p,unitAngle(i*1.9+s.turn),i*39),35,a);
@@ -215,7 +215,7 @@ function puddingStep(s:Pudding,a:GardenArena,dt:number,out:GardenEvent[]){
   }
   delete s.move;s.cool=2.25;return;
  }
- s.p=move(s.p,n,cfg.speed*dt,s.r,a);s.cool-=dt;if(s.cool>0)return;
+ s.p=move(s.p,n,cfg.speed*dt*(a.walkRatio??1),s.r,a);s.cool-=dt;if(s.cool>0)return;
  s.move=(["vacuum","leap","cream","split"] as const)[s.turn++%4];
  if(s.fullness<20&&(s.move==="cream"||s.move==="split"))s.move="leap";
  s.stage="tell";s.timer=.72;s.dir=n;s.jumpLeft=cfg.jumps;

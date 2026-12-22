@@ -1,4 +1,6 @@
+import {completeChapterEdition} from "./chapterEdition";
 import { PRIVATE_CHAPTER_VERSION, ownsChapterForestPool, supportsChapterCombat } from "./chapterRules";
+import { forestImpactAllowed, isForestImpactCard } from "./forestImpactCards";
 import { isChapterLifeCard } from "./chapterCardEdition";
 import type { Run } from "./types";
 import { FOREST_LUNA_ID, FOREST_MEILU_ID, FOREST_FEIYE_ID } from "../data/characters";
@@ -17,11 +19,21 @@ export function isForestSampleCharacter(value: unknown): value is ForestSampleCh
 }
 
 /** Cancellation for the other roles' R/charge needs its own confirmed adapter. */
-export const supportsForestCardTimeline = (character:unknown,id:string) =>
-  (id !== "soul_return" && id !== "taboo_chant") || isForestSampleCharacter(character);
+export const supportsForestCardTimeline = (s: Run,id:string) =>
+  (id !== "soul_return" && id !== "taboo_chant") || isForestSampleCharacter(s.character) ||
+  ((completeChapterEdition()||import.meta.env?.VITE_CHAPTER_TIMELINE_TRIAL==="private-timeline-v1") &&
+    forestImpactAllowed(s));
 /** Authorize both the card draw and every persisted/active effect against its admitted run. */
+export const supportsChapterLifeCard = (s:Run) => ownsChapterForestPool(s) ||
+  ((completeChapterEdition()||import.meta.env?.VITE_CHAPTER_LIFE_TRIAL==="private-life-v1")&&forestImpactAllowed(s));
+export const supportsForestDuet = (s:Run) => ownsChapterForestPool(s) ||
+  ((completeChapterEdition()||import.meta.env?.VITE_CHAPTER_DUET_TRIAL==="private-duet-v1")&&forestImpactAllowed(s));
+export const supportsForestAnnihilation = (s:Run) => ownsChapterForestPool(s) ||
+  ((completeChapterEdition()||import.meta.env?.VITE_CHAPTER_ANNIHILATION_TRIAL==="private-annihilation-v1")&&forestImpactAllowed(s));
 export const supportsForestCardInRun = (s:Run,id:string) =>
-  id==="duet" || id==="annihilation" || isChapterLifeCard(id) ? ownsChapterForestPool(s) : supportsForestCardTimeline(s.character,id);
+  isForestImpactCard(id) ? forestImpactAllowed(s) :
+  isChapterLifeCard(id) ? supportsChapterLifeCard(s) :
+  id==="duet" ? supportsForestDuet(s) : id==="annihilation" ? supportsForestAnnihilation(s) : supportsForestCardTimeline(s,id);
 
 // Valid for code-driven previews/stored fixtures only. The two published sample options stay exact.
 export const FOREST_PRIVATE_ROLE = Object.freeze({
