@@ -1,5 +1,6 @@
 // This port connects the optional forest growth owner to the typed battle transactions;
 // neither owner imports World, and ordinary encounters never receive this port.
+import { forestImpactOnHit, forestRepulseAfterHpLoss } from "./forestImpactCards";
 import { spendForestShields } from "./forestShieldCards";
 import { settleForestOrdinaryAttack } from "./forestAttackCards";
 import { confirmForestFocusContact } from "./forestFocusCard";
@@ -49,7 +50,7 @@ export const playableForestGrowth: ForestGrowthHooks = {
   },
   onHit(s, hit) {
     onGrowthHit(s, hit);
-    return { criticalWave: 0, starfall: 0, pull: false };
+    return forestImpactOnHit(s,hit,()=>growthStats(s)?.power??0);
   },
   startAttack(s, action) {
     const result=settleForestOrdinaryAttack(s,action);
@@ -72,7 +73,8 @@ export const playableForestGrowth: ForestGrowthHooks = {
   absorb: spendForestShields,
   limit: (s) => growthDamageLimit(s, Infinity),
   postHpLoss(s, amount) {
+    const repulse=forestRepulseAfterHpLoss(s,amount);
     onGrowthHpLoss(s, amount);
-    return false;
+    return repulse;
   },
 };

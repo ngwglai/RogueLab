@@ -22,6 +22,7 @@ function endDraw(s:Run) {
   const g=forestGrowth(s)!;
   delete g.offers;g.chosenInDraw=[];s.choices=[];s.phase="playing";ensureDeck(s).active=null;s.journey!.rerolled=[];
 }
+export {endDraw as closeForestDrawWithoutRoll};
 function open(s:Run,source:ForestSource,polarity:Polarity){
   const g=forestGrowth(s)!;
   s.choices=[];
@@ -34,6 +35,11 @@ function open(s:Run,source:ForestSource,polarity:Polarity){
   const draws=buildState(s).draws;
   if(source==="drop")draws[polarity]=Math.min(1e12,draws[polarity]+1);
   s.journey!.rerolled=[];s.phase="upgrade";return true;
+}
+/** New Journey only: a separate opening effect draw, never a natural pickup. */
+export function openForestOpeningTalent(s:Run) {
+  if(!forestGrowth(s)||s.phase!=="playing"||s.time!==0||s.wave?.number!==1||s.player.level!==1)return false;
+  return open(s,"talent","positive");
 }
 export function queueBossReward(s:Run,ordinal:number) {
   const g=forestGrowth(s);

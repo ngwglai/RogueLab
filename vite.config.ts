@@ -45,7 +45,8 @@ function privateBuildAssets(files: Map<string, Buffer>): Plugin {
   };
 }
 export default defineConfig(({ command, mode }) => {
-  const chapterAudio=mode==="chapter-audio-qa"||mode===CHAPTER_V2_BUILD_MODE;
+  const masteryQa=mode==="chapter-mastery-natural-qa"||mode==="chapter-complete";
+  const chapterAudio=masteryQa||mode==="chapter-audio-qa"||mode===CHAPTER_V2_BUILD_MODE;
   const allPrivateArt=mode==="private-qa"||chapterAudio;
   const cavern = mode === "cavern-qa" || allPrivateArt;
   const luna = allPrivateArt;

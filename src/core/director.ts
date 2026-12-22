@@ -1,3 +1,4 @@
+import { forestBossWalkRatio, forestEnemyImpactDt, forestStopOverlap } from "./forestImpactClocks";
 import type { GardenTravel } from "./gardenClockwork";
 import { cavern25OwnForestActor } from "./cavern25Context";
 import { stepCastleWorldBoss } from "./castleBossWorld";
@@ -150,6 +151,7 @@ export function director(c: Combat, dt: number) {
 export function ai(c: Combat, dt: number, travel?:GardenTravel) {
   const s = c.s,
     p = s.player;
+  const trialStop=forestStopOverlap(s,dt), walkRatio=forestBossWalkRatio(dt,trialStop);
   const ordinaryActionDt = Math.max(0, dt - castleBellSeconds(s, "timeStasis", dt));
   const moveScale = dt > 0
     ? 1 + castleBellSeconds(s, "bloodMoon", dt) / dt * (CASTLE_BELL_BALANCE.bloodMoonMove - 1) : 1;
@@ -167,16 +169,17 @@ export function ai(c: Combat, dt: number, travel?:GardenTravel) {
       });
     }
     if (e.hp <= 0 || e.freeze > 0) continue;
-    const actionDt = e.elite || ENEMIES[e.kind].boss ? dt : ordinaryActionDt;
-    if (ordinaryActionDt !== dt && actionDt <= 1e-8) continue;
-    if (s.forestedCombat?.feiye&&fleeFeiyeFear(s,e,dt))continue;
+    const impactDt=forestEnemyImpactDt(s,e,dt,trialStop);
+    const actionDt = Math.min(impactDt,e.elite || ENEMIES[e.kind].boss ? dt : ordinaryActionDt);
+    if ((ordinaryActionDt!==dt||impactDt!==dt)&&actionDt<=1e-8) continue;
+    if (s.forestedCombat?.feiye&&fleeFeiyeFear(s,e,impactDt))continue;
     if (((s.ruleset === "forest-sample-v1" && environment(s).mapId === "forest")||cavern25OwnForestActor(s,e)) &&
-        (forestTargetAI(c, e, dt) || forestBossAI(c, e, dt, spawn))) continue;
-    if (stepCastleWorldBoss(c,e,dt,spawn)) continue;
-    if (gardenWorldTick(c,e,dt,spawn,travel)) continue;
-    if (cavernWorldTick(c,e,dt) || cavernTwinTick(c,e,dt) || (hasCavernBossContext(s,e.id)&&e.kind==="crystalQueen"&&cavernQueenTick(c,e,dt))) continue;
+        (forestTargetAI(c, e, impactDt) || forestBossAI(c,e,dt,spawn,walkRatio))) continue;
+    if (stepCastleWorldBoss(c,e,dt,spawn,walkRatio)) continue;
+    if (gardenWorldTick(c,e,dt,spawn,travel,walkRatio)) continue;
+    if (cavernWorldTick(c,e,dt,walkRatio) || cavernTwinTick(c,e,dt,walkRatio) || (hasCavernBossContext(s,e.id)&&e.kind==="crystalQueen"&&cavernQueenTick(c,e,dt,walkRatio))) continue;
     if (["warden", "witch", "titan"].includes(e.kind)) {
-      bossPatterns(c, e, dt);
+      bossPatterns(c, e, impactDt);
       continue;
     }
     if (advancedAI(c, e, actionDt, moveScale)) continue;

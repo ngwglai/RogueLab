@@ -51,13 +51,14 @@ export function cageLayout(center:Vec,a:number,rocks:readonly (Vec&{r:number})[]
   }
   return [];
 }
-export function forestBossAI(c:Combat,e:Enemy,dt:number,spawn:Spawn):boolean {
+export function forestBossAI(c:Combat,e:Enemy,dt:number,spawn:Spawn,walkRatio=1):boolean {
   if (!["warden","wolfKing","witch","flora"].includes(e.kind)) return false;
   const s=c.s,p=s.player, d=distance(e,p), n=unit(p.x-e.x,p.y-e.y);
   const hosted=cavern25ForestOwner(s)===e.id;
   const a=Math.atan2(n.y,n.x), b=e.forestBoss??={initialized:false,roar:0,rooted:0,weak:0,stage:0,pulse:0};
   const hard=e.hp<e.maxHp*.4;
   const speed=e.speed*(e.slow>0?.48:1);
+  const walkSpeed=speed*walkRatio;
   const circle=(point:Vec,r:number,delay:number,key:string,scale=1)=>{
     const z=c.zone(hosted?{x:point.x,y:point.y}:point,r,e.damage*scale,key,true,delay,.22,e.kind);
     if(hosted&&z&&key!=="forestLoneRoar")z.shape={kind:"fan",angle:0,length:r,halfAngle:Math.PI,omega:0,vx:0,vy:0,owner:e.id};
@@ -108,7 +109,7 @@ export function forestBossAI(c:Combat,e:Enemy,dt:number,spawn:Spawn):boolean {
     const was=b.rooted>0;
     b.rooted=Math.max(0,b.rooted-dt); b.weak=Math.max(0,b.weak-dt);
     if(was&&!b.rooted)b.weak=2.2;
-    if(!b.rooted)move(e,n.x*speed*dt,n.y*speed*dt,e.r,s.rocks);
+    if(!b.rooted)move(e,n.x*walkSpeed*dt,n.y*walkSpeed*dt,e.r,s.rocks);
     if(b.spikes&&s.time>=b.spikes.nextAt){
       circle({x:p.x,y:p.y},39,.58,"forestSpikes",.75);
       if(--b.spikes.remaining<=0)delete b.spikes;else b.spikes.nextAt=s.time+.46;
@@ -139,7 +140,7 @@ export function forestBossAI(c:Combat,e:Enemy,dt:number,spawn:Spawn):boolean {
       b.roar=2.25;
     }
     if(b.orbit!==undefined){
-      if(b.orbit>s.time){move(e,-n.y*speed*2.35*dt,n.x*speed*2.35*dt,e.r,s.rocks);return true;}
+      if(b.orbit>s.time){move(e,-n.y*walkSpeed*2.35*dt,n.x*walkSpeed*2.35*dt,e.r,s.rocks);return true;}
       delete b.orbit;
       lock(n,.7,.38,false);e.dashPattern={wait:.7,time:.38,left:2,dx:n.x,dy:n.y};
     }
@@ -156,7 +157,7 @@ export function forestBossAI(c:Combat,e:Enemy,dt:number,spawn:Spawn):boolean {
         const v=unit(p.x+p.dx*95-e.x,p.y+p.dy*95-e.y);
         q.dx=v.x;q.dy=v.y;q.wait=.58;q.time=.35;lock(v,.58,.35,false);
       }else{delete e.dashPattern;delete b.dash;e.timer=Math.max(e.timer,.39);}
-    }else move(e,n.x*speed*dt,n.y*speed*dt,e.r,s.rocks);
+    }else move(e,n.x*walkSpeed*dt,n.y*walkSpeed*dt,e.r,s.rocks);
     if(e.timer>0||e.dashPattern)return true;
     c.sound("warning");e.timer=3.7;
     if(e.phase%3===0&&d<200){
@@ -167,7 +168,7 @@ export function forestBossAI(c:Combat,e:Enemy,dt:number,spawn:Spawn):boolean {
     // Warden and witch IDs remain loadable; new state is optional in old runs.
     if(e.timer>1.05){
       const sign=d<235?-1:d>430?1:0;
-      move(e,(n.x*sign-n.y*.47)*speed*dt,(n.y*sign+n.x*.47)*speed*dt,e.r,hosted?s.rocks:[]);
+      move(e,(n.x*sign-n.y*.47)*walkSpeed*dt,(n.y*sign+n.x*.47)*walkSpeed*dt,e.r,hosted?s.rocks:[]);
     }
     if(e.timer>0)return true;
     c.sound("warning");

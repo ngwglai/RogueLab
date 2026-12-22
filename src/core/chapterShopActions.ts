@@ -1,0 +1,62 @@
+import { FOREST_WEAPONS, type UniversalWeaponId } from "../data/cards/starlight";
+import { isPrivateChapterRun } from "./chapterRules";
+import { LIMITS } from "../data/content";
+import { FOREST_IMPLEMENTED_WEAPONS, eligibleForest } from "./forestCards";
+import { activeUniversalWeapons, forestGrowth, universalCapacity } from "./forestGrowthState";
+import { forestForgePrice, forgeForest, setUniversalActive } from "./forestRewards";
+import type {Run} from "./types";
+
+export type ChapterToggleWeapon = Readonly<{kind:"weapon";runId:string;id:UniversalWeaponId;tier:number;enabled:boolean}>;
+export const CHAPTER_FORGE_BATCH_MAX=5;
+export type ChapterForgeBatch=Readonly<{kind:"forge-batch";runId:string;serial:number;wave:number;gold:number;rng:number;offers:string}>;
+export type ChapterShopQuote=ChapterToggleWeapon|ChapterForgeBatch;
+export const canUseChapterShop=(s:Run)=>isPrivateChapterRun(s)&&s.phase==="playing"&&
+  !!s.recordId&&!s.chapterFence&&!s.choices.length;
+export function chapterWeaponToggles(s:Run){
+  if(!canUseChapterShop(s))return [];
+  const g=forestGrowth(s);
+  if(!g)return [];
+  const room=activeUniversalWeapons(s).length<universalCapacity(s);
+  return [...FOREST_IMPLEMENTED_WEAPONS].flatMap(id=>{
+    const w=g.universals[id],spec=FOREST_WEAPONS[id];
+    if(!w||s.player.upgrades[spec.card]!==1)return [];
+    const quote:ChapterToggleWeapon={kind:"weapon",runId:s.recordId!,id,tier:w.tier,enabled:!w.enabled};
+    return [{quote,name:spec.name,ready:w.enabled||room}];
+  });
+}
+function forgeLeftmostBest(s:Run){
+  const j=s.journey!;
+  return j.offers.reduce((best,card,index)=>best<0||card.layers>j.offers[best].layers?index:best,-1);
+}
+function affordableForgeIndex(s:Run){
+  const j=s.journey!,i=forgeLeftmostBest(s),slot=j.offers[i];
+  if(!slot||j.rolls>=Number.MAX_SAFE_INTEGER||
+    j.gold<forestForgePrice(s)||(s.player.upgrades[slot.id]??0)>=LIMITS.number||
+    !eligibleForest(s,"forge").some(c=>c.id===slot.id))return -1;
+  return i;
+}
+export function chapterForgeBatchQuote(s:Run):{quote:ChapterForgeBatch;ready:boolean}|undefined{
+  if(!canUseChapterShop(s)||!forestGrowth(s)||!s.journey||!s.wave||!s.journey.offers.length)return;
+  const j=s.journey;
+  return {ready:affordableForgeIndex(s)>=0,quote:{
+    kind:"forge-batch",runId:s.recordId!,serial:j.rolls,wave:s.wave.number,gold:j.gold,rng:s.rng,
+    offers:j.offers.map(x=>x.id+":"+x.layers).join(","),
+  }};
+}
+export function applyChapterShopQuote(s:Run,q:ChapterShopQuote){
+  if(!canUseChapterShop(s)||q.runId!==s.recordId)return false;
+  if(q.kind==="forge-batch"){
+    const current=chapterForgeBatchQuote(s);
+    if(!current?.ready||!Object.entries(current.quote).every(([k,v])=>q[k as keyof ChapterForgeBatch]===v))return false;
+    let completed=0;
+    while(completed<CHAPTER_FORGE_BATCH_MAX){
+      const i=affordableForgeIndex(s);
+      if(i<0||!forgeForest(s,i))break;
+      completed++;
+    }
+    return completed>0;
+  }
+  if(q.kind!=="weapon")return false;
+  const current=chapterWeaponToggles(s).find(x=>x.quote.id===q.id);
+  return !!current&&current.ready&&current.quote.enabled===q.enabled&&current.quote.tier===q.tier&&setUniversalActive(s,q.id,q.enabled);
+}

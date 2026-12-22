@@ -43,6 +43,7 @@ export function tryForestReflect(s:Run,b:Bullet,before:Vec,dt:number){
   });
   delete b.status;
   delete b.motion;
+  delete b.forestTimeOwner;
   delete b.forestFlight;
   (b as ForestBullet).forestProjectile={
     kind:"card",left:Math.min(FOREST_MIRROR_RULES.rangeCap,speed*b.life),attackId:b.id,credit:"reflection",

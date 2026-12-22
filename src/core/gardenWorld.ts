@@ -8,6 +8,7 @@ import type { Enemy, EnemyId, Run } from "./types";
 import { createRun } from "./create";
 import { addBuff } from "./environment";
 import { behavior } from "./enemyBehavior";
+import { chapterFieldExperience } from "./chapterExperience";
 import { LIMITS, ENEMIES } from "../data/content";
 import { move,segmentDistance } from "./math";
 import { newGardenBoss, stepGarden, gardenNotices, settlePudding, validGardenBoss, type GardenEvent } from "./gardenEncounters";
@@ -39,7 +40,7 @@ export function gardenPlayerTick(c:Combat,dt:number){
  if(castleMultiRoute(s)&&x.poison<=0&&x.bomb<=0&&x.inertia<=0)delete s.gardenPlayer;
 }
 function pay(s:Run,evt:Extract<GardenEvent,{kind:"reward"}>){
- s.player.xp=Math.min(LIMITS.number,s.player.xp+evt.xp);
+ s.player.xp=Math.min(LIMITS.number,s.player.xp+chapterFieldExperience(s,evt.xp));
  if(s.journey)s.journey.gold=Math.min(LIMITS.number,s.journey.gold+evt.coins);
 }
 export function settleGardenBoss(s:Run,e:Enemy){
@@ -49,10 +50,10 @@ export function settleGardenBoss(s:Run,e:Enemy){
 export function gardenWorldDamage(s:Run,e:Enemy,value:number){
  return hasGardenContext(s,e.id)&&e.gardenBoss?.kind==="pudding"&&e.gardenBoss.move==="stuffed"?value*1.42:value;
 }
-export function gardenWorldTick(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:EnemyId,p:{x:number;y:number})=>Enemy|undefined,travel?:GardenTravel){
+export function gardenWorldTick(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:EnemyId,p:{x:number;y:number})=>Enemy|undefined,travel?:GardenTravel,walkRatio=1){
  const s=c.s;if(!hasGardenContext(s,e.gardenFood?.owner??e.gardenProp?.owner??e.id))return false;
  if(e.gardenFood||e.gardenProp)return true;
- if(gardenSecondWave(c,e,dt,spawn,travel))return true;
+ if(gardenSecondWave(c,e,dt,spawn,travel,walkRatio))return true;
  if(e.kind!=="mimi"&&e.kind!=="pudding")return false;
  const state=e.gardenBoss??=newGardenBoss(e.kind,e,e.maxHp);
  const carried=state.kind==="pudding"?s.enemies.filter(x=>x.gardenFood?.owner===e.id):[];
@@ -62,7 +63,7 @@ export function gardenWorldTick(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:En
  }
  state.p={x:e.x,y:e.y};state.hp=e.hp;
  const nonboss=s.enemies.filter(x=>x.id!==e.id&&x.hp>0&&!x.gardenFood&&!x.behavior?.rewardless);
- const a={player:{id:0,...s.player,r:16,vx:s.player.dx*s.player.speed,vy:s.player.dy*s.player.speed},
+ const a={walkRatio,player:{id:0,...s.player,r:16,vx:s.player.dx*s.player.speed,vy:s.player.dy*s.player.speed},
   normal:nonboss.map(x=>({...x,boss:!!ENEMIES[x.kind].boss,xp:ENEMIES[x.kind].xp,coins:s.journey?4:0})),
   hosted:castleBorrowedGarden(s,e.id),sweets:castleBorrowedGarden(s,e.id)?castleSeriesState(s)!.sweets??[]:(s.environment?.candies??[]).map(x=>({id:x.id,p:{x:x.x,y:x.y},sweet:({
    speed:"green",haste:"gold",heal:"pink",xp:"blue",slow:"purple",weak:"gray",
@@ -103,7 +104,7 @@ export function gardenWorldTick(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:En
   if(q.kind==="inertia"&&q.target===0)status(s).inertia=Math.max(status(s).inertia,q.duration);
   if(q.kind==="sweet"&&q.target===0){
     if(q.sweet==="pink")c.heal(25);
-    else if(q.sweet==="blue")s.player.xp=Math.min(LIMITS.number,s.player.xp+18);
+    else if(q.sweet==="blue")s.player.xp=Math.min(LIMITS.number,s.player.xp+chapterFieldExperience(s,18));
     else if(q.sweet==="poison"){const p=status(s);p.poison=3;p.poisonTick=.4;}
     else if(q.sweet==="bomb"){const p=status(s);if(!p.bomb)p.bomb=.72;}
     else addBuff(s,({green:"speed",gold:"haste",purple:"slow",gray:"weak"} as const)[q.sweet],q.duration);
@@ -139,13 +140,13 @@ export function validateGardenQa(s:Run){
  return true;
 }
 
-function gardenSecondWave(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:EnemyId,p:{x:number;y:number})=>Enemy|undefined,travel?:GardenTravel){
+function gardenSecondWave(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:EnemyId,p:{x:number;y:number})=>Enemy|undefined,travel?:GardenTravel,walkRatio=1){
  const s=c.s;if(e.kind!=="nicole"&&e.kind!=="aili")return false;
  const castleHosted=castleBorrowedGarden(s,e.id);
  const hosted=(garden25Route(s)||gardenMultiRoute(s))&&cavern25OwnsActiveActor(s,e.id)||castleHosted;
  const allies=s.enemies.filter(x=>x.hp>0&&x.id!==e.id&&!x.gardenProp&&!x.gardenFood);
  const p=s.player;
- const a={hosted:castleHosted,player:{id:0,...p,r:16,vx:p.dx*p.speed,vy:p.dy*p.speed},normal:allies.map(x=>({...x,boss:!!ENEMIES[x.kind].boss})),rocks:s.rocks,size:LIMITS.world};
+ const a={hosted:castleHosted,walkRatio,player:{id:0,...p,r:16,vx:p.dx*p.speed,vy:p.dy*p.speed},normal:allies.map(x=>({...x,boss:!!ENEMIES[x.kind].boss})),rocks:s.rocks,size:LIMITS.world};
  const props=s.enemies.filter(x=>x.gardenProp?.owner===e.id);
  const current=e.kind==="nicole"?(e.gardenNicole??=newNicole(e.id,e,e.maxHp)):(e.gardenAili??=newAili(e.id,e,e.maxHp));
  current.x=e.x;current.y=e.y;current.hp=e.hp;

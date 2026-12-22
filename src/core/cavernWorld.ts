@@ -20,7 +20,7 @@ export function isCavernQa(s:Run){
 }
 export const usesCavernWorld=(s:Run)=>isCavernQa(s)||inPrivateChapter(s,"cavern");
 export const hasCavernBossContext=(s:Run,owner?:number)=>usesCavernWorld(s)||gardenBorrowedCavern(s,owner);
-export function cavernWorldTick(c:Combat,e:Enemy,dt:number){
+export function cavernWorldTick(c:Combat,e:Enemy,dt:number,walkRatio=1){
   const s=c.s;
   if(!hasCavernBossContext(s,e.id)||(e.kind!=="titan"&&e.kind!=="alice"))return false;
   const state=e.cavernBoss??=createCavernBoss(e.kind,e,e.maxHp);
@@ -32,7 +32,7 @@ export function cavernWorldTick(c:Combat,e:Enemy,dt:number){
   const events=cavernStep(state,{
     player:{id:0,x:s.player.x,y:s.player.y,r:16,vx:s.player.dx*s.player.speed,vy:s.player.dy*s.player.speed},
     mobs:s.enemies.filter(x=>x.hp>0&&x.id!==e.id&&!x.cavernBoss),obstacles,
-  },dt);
+  },dt,walkRatio);
   e.x=clamp(state.pos.x,e.r,LIMITS.world-e.r);
   e.y=clamp(state.pos.y,e.r,LIMITS.world-e.r);
   state.pos={x:e.x,y:e.y};

@@ -63,7 +63,7 @@ function canSweepGardenOrbit(s:Run,origin:Vec,angle:number,radius:number,sign:nu
   }
   return true;
 }
-export function cavernQueenTick(c:Combat,e:Enemy,dt:number){
+export function cavernQueenTick(c:Combat,e:Enemy,dt:number,walkRatio=1){
   const s=c.s,p=s.player,hosted=gardenBorrowedCavern(s,e.id),n=unit(p.x-e.x,p.y-e.y);
   const q=e.cavernQueen??={attack:"create",cycle:0,wait:.75,pulse:0,tell:0,active:0,phase:0,direction:n,origin:{x:e.x,y:e.y},points:[],targets:[]};
   if(e.hp<e.maxHp*.35&&q.phase===0){q.phase=1;c.effect(e,"mirror",95);}
@@ -124,7 +124,7 @@ export function cavernQueenTick(c:Combat,e:Enemy,dt:number){
     return true;
   }
   q.wait-=dt;
-  if(q.phase===0&&distance(e,p)>270)move(e,n.x*e.speed*.42*dt,n.y*e.speed*.42*dt,e.r,s.rocks);
+  if(q.phase===0&&distance(e,p)>270)move(e,n.x*e.speed*.42*dt*walkRatio,n.y*e.speed*.42*dt*walkRatio,e.r,s.rocks);
   if(q.wait>0)return true;
   if(q.phase===1&&q.cycle%2===0){
     move(e,-n.y*135,n.x*135,e.r,s.rocks);

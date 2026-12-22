@@ -45,10 +45,10 @@ function discharge(c:Combat,owner:Enemy,events:CastleFx[]){
 }
 function arenaFor(s:Run){return {player:{x:s.player.x,y:s.player.y,r:16,vx:s.player.dx*s.player.speed,vy:s.player.dy*s.player.speed},
  width:LIMITS.world,height:LIMITS.world,solids:s.rocks};}
-export function stepCastleWorldBoss(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:EnemyId,p:Vec)=>Enemy|undefined){
+export function stepCastleWorldBoss(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:EnemyId,p:Vec)=>Enemy|undefined,walkRatio=1){
  const s=c.s;if(!usesCastleBossWorld(s))return false;
  if(e.castleProp)return true;
- if(e.castleLate){tickLateCastle(c,e,dt,spawn);return true;}
+ if(e.castleLate){tickLateCastle(c,e,dt,spawn,walkRatio);return true;}
  const kind=String(e.kind);
  if(kind!=="eina"&&kind!=="shion")return false;
  const boss=e.castleBoss??=newCastleBoss(kind,e.id,e,e.maxHp);

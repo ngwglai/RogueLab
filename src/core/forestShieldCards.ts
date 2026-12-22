@@ -59,6 +59,17 @@ export function trimOverflowShield(s:Run){
     p.shield=Math.max(0,p.shield-(have-p.maxHp));
   }
 }
+/** The approved Cut uses a clone. Remove only the proven, still unspent owner reserve. */
+export function relinquishForestShield(s:Run,id:"life_overflow"|"one_life"){
+  const owner=g(s);
+  if(!owner||!owns(s,id)||!validForestShieldCards(s,owner))return false;
+  const key=id==="life_overflow"?"overflowShield":"oneLifeShield";
+  const balance=id==="life_overflow"?overflowOf(s):lockOf(s)?.balance;
+  if(balance===undefined||balance>s.player.shield)return false;
+  s.player.shield-=balance;
+  delete owner[key];
+  return true;
+}
 export function spendForestShields(s:Run,received:number){
   const overflow=overflowOf(s),oneLife=lockOf(s);
   if(overflow===undefined&&!oneLife)return undefined;

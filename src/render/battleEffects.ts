@@ -1,3 +1,4 @@
+import { chapterOptionalParticle } from "../input/chapterDisplayPrefs";
 import type { Run, Effect, Vec } from "../core/types";
 import { bossEffect, skillEffect, FX_DEPTH } from "../data/effects";
 import type { VisualPulse } from "./battleFeedback";
@@ -44,6 +45,7 @@ export function paintBattleEffects(
   pulses: readonly VisualPulse[],
   draw: FxDraw,
   presentation: number,
+  display?: {ownOpacity:number;particles:boolean},
 ) {
   const p = s.player,
     t = s.time;
@@ -136,7 +138,7 @@ export function paintBattleEffects(
         z.r * 1.9,
         undefined,
         z.kind === "lance" ? 0 : t * 0.08,
-        warning ? 0.18 : 0.34,
+        (warning ? 0.18 : 0.34)*(display?.ownOpacity??1),
         undefined,
         FX_DEPTH.ground,
       );
@@ -147,13 +149,14 @@ export function paintBattleEffects(
           Math.min(100, z.r),
           undefined,
           0,
-          0.65,
+          0.65*(display?.ownOpacity??1),
           undefined,
           7,
         );
     }
   }
   for (const v of pulses) {
+    if(display?.particles===false&&chapterOptionalParticle(v.kind))continue;
     const progress = v.age / v.duration;
     const name =
       (
@@ -176,6 +179,7 @@ export function paintBattleEffects(
     );
   }
   for (const e of effects) {
+    if(display?.particles===false&&chapterOptionalParticle(e.kind))continue;
     const progress = 1 - e.life / e.maxLife;
     const name = transientEffect(e.kind);
     if (name)

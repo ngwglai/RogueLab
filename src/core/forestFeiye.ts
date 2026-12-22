@@ -1,3 +1,6 @@
+import { forestProjectile } from "./forestCombatState";
+import { attachForestSoloArrow, forestSoloArrowReach, FOREST_FIREBALL_SPEED, hasForestAnnihilation, uniqueForestBattleTarget } from "./forestAnnihilationCard";
+import { forestDuetReceipt } from "./forestDuetProof";
 import { forestBarrageExtraElapsed } from "./forestAttackCards";
 import type { Combat } from "./combat";
 import type { Enemy, Run, Vec } from "./types";
@@ -207,9 +210,10 @@ function fireball(
   range: number,
   attackId: number,
   copy = false,
+  duetOrdinal?:number,
 ) {
   const d = unit(target.x - origin.x, target.y - origin.y),
-    speed = 640;
+    speed = FOREST_FIREBALL_SPEED;
   const options: Partial<ForestBullet> = {
     vx: speed * d.x,
     vy: speed * d.y,
@@ -220,10 +224,12 @@ function fireball(
       kind: copy ? "card" : "attack",
       left: range,
       attackId,
-      credit: copy ? "double_music" : "feiye:auto",
+      credit: copy ? duetOrdinal===undefined?"double_music":"duet" : "feiye:auto",
+      ...(duetOrdinal===undefined?{}:{duetFireball:{...forestDuetReceipt(c.s,attackId,duetOrdinal),
+        carrier:c.s.nextId,origin:{x:origin.x,y:origin.y},angle:Math.atan2(d.y,d.x),range,raw}}),
     },
   };
-  c.shoot(origin, d, raw, "ember", "ember", false, options);
+  return c.shoot(origin, d, raw, "ember", "ember", false, options);
 }
 export function stepFeiye(
   c: Combat,
@@ -256,9 +262,22 @@ export function stepFeiye(
   const raw =
     n.power * [0, 1, 1.1, 1.2][Math.max(1, Math.min(3, p.weapons.ember))];
   const a = c.forestAttack("attack");
-  fireball(c, { x: p.x, y: p.y }, target, raw * a.damageMultiplier, r, a.id);
-  if (a.duplicate && s.bullets.length < LIMITS.bullets)
-    fireball(c, { x: p.x, y: p.y }, target, raw, r, a.id, true);
+  const issued=fireball(c, { x: p.x, y: p.y }, target, raw * a.damageMultiplier, r, a.id);
+  if(issued&&hasForestAnnihilation(s)){
+    const nearby=r>850?s.enemies:c.grid.nearby(p,r+128);
+    const props=nearby.filter(e=>e.hp>0&&e.forestTarget);
+    const aim=(e:Enemy)=>unit(e.x-p.x,e.y-p.y);
+    const forward=aim(target);
+    const solo=uniqueForestBattleTarget(s,nearby,e=>
+      forestSoloArrowReach(s,p,forward,r,e,props,0,7)!==undefined||
+      forestSoloArrowReach(s,p,aim(e),r,e,props,0,7)!==undefined);
+    if(solo===target){
+      const bullet=s.bullets.at(-1)!;
+      attachForestSoloArrow(s,bullet,forestProjectile(bullet)!,solo,forward,props,0);
+    }
+  }
+  if (issued && a.duplicate && s.bullets.length < LIMITS.bullets)
+    fireball(c, { x: p.x, y: p.y }, target, raw, r, a.id, true,a.duetOrdinal);
   if (c.feiyeCue?.at !== s.time || c.feiyeCue.kind !== "cast")
     c.feiyeCue = {
       at: s.time,

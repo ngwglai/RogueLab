@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { verifyPagesRuntimeNotices } from "./pages-runtime-notices.mjs";
 
 export const isRogueLabPagesBuild = () =>
   process.env.GITHUB_WORKFLOW === "RogueLab Pages" || process.env.ROGUELAB_PAGES === "1";
@@ -45,5 +46,6 @@ export async function verifyPagesMedia(directory = "dist", oldAudio = "public/au
   const worker = await readFile(join(directory, "music-cache-sw.js"), "utf8");
   if (!worker.includes("retire the former optional music cache") || /\bfetch\s*\(/.test(worker))
     throw Error("Pages did not install the non-serving media worker");
+  await verifyPagesRuntimeNotices(directory);
   return { filesChecked: count, excludedSourceTracks: old.size };
 }

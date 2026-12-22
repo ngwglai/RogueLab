@@ -7,7 +7,7 @@ export type Edge = "left" | "right" | "top" | "bottom";
 type Kind = "charge" | "beam";
 type Shape = { kind: Kind; at: Vec; end: Vec; radius: number };
 type Box = { l: number; r: number; t: number; b: number };
-type ControlClearance = { scaleX: number; scaleY: number; exclude: readonly Box[] };
+type ControlClearance = { scaleX: number; scaleY: number; exclude: readonly Box[]; visible?:Box; allowInterior?:boolean };
 export type BattleView = { center: Vec; width: number; height: number; controls?: ControlClearance };
 type Chip = { edge: Edge; percent: number; kind: Kind; spill: number; box: Box };
 const chipWidth=96,chipHeight=26,chipInset=6,clearance=5;
@@ -56,8 +56,13 @@ export function projectChapterEdgeDanger(shape:Shape,view:BattleView):Chip|undef
   if(!Number.isFinite(n)||n<=0)return;
   const axis={x:dx/n,y:dy/n},normal={x:-axis.y,y:axis.x};
   const rx=kind==="charge"?radius:radius*Math.abs(normal.x),ry=kind==="charge"?radius:radius*Math.abs(normal.y);
-  const q={l:center.x-width/2,r:center.x+width/2,t:center.y-height/2,b:center.y+height/2};
+  const canvas={l:center.x-width/2,t:center.y-height/2};
+  const {scaleX=1,scaleY=1,exclude=[],allowInterior=false}=view.controls??{};
+  const visible=view.controls?.visible??{l:0,r:width,t:0,b:height};
+  const visibleWidth=visible.r-visible.l,visibleHeight=visible.b-visible.t;
+  const q={l:canvas.l+visible.l,r:canvas.l+visible.r,t:canvas.t+visible.t,b:canvas.t+visible.b};
   const intersects=(box:Box)=>kind==="charge"?capsuleIntersects(at,end,radius,box):stripIntersects(at,end,radius,axis,normal,box);
+  if(visibleWidth<1||visibleHeight<1||![scaleX,scaleY].every(x=>Number.isFinite(x)&&x>0))return;
   // Zero-area tangency is not a partially visible shape.
   if(!intersects({l:q.l+.001,r:q.r-.001,t:q.t+.001,b:q.b-.001}))return;
   const candidates=[
@@ -66,6 +71,9 @@ export function projectChapterEdgeDanger(shape:Shape,view:BattleView):Chip|undef
     {edge:"top",spill:q.t-Math.min(at.y,end.y)+ry,side:{...q,b:q.t}},
     {edge:"bottom",spill:Math.max(at.y,end.y)+ry-q.b,side:{...q,t:q.b}},
   ] as const;
+  const cw=chipWidth*scaleX,ch=chipHeight*scaleY,ix=chipInset*scaleX,iy=chipInset*scaleY;
+  if(cw+2*ix>visibleWidth||ch+2*iy>visibleHeight)return;
+  let fallback:((depth:number)=>Chip|undefined)|undefined,limit=0,depthStep=0;
   for(const candidate of [...candidates].sort((a,b)=>b.spill-a.spill)){
     if(candidate.spill<=1e-7||!intersects(candidate.side))continue;
     const edge=candidate.edge,vertical=edge==="left"||edge==="right",delta=vertical?dx:dy;
@@ -73,25 +81,32 @@ export function projectChapterEdgeDanger(shape:Shape,view:BattleView):Chip|undef
     const rim=edge==="left"?q.l:edge==="right"?q.r:edge==="top"?q.t:q.b;
     const u=delta===0?.5:clamp((rim-start)/delta,0,1);
     const nominal=vertical?at.y+u*dy-q.t:at.x+u*dx-q.l;
-    const {scaleX=1,scaleY=1,exclude=[]}=view.controls??{};
-    const cw=chipWidth*scaleX,ch=chipHeight*scaleY,ix=chipInset*scaleX,iy=chipInset*scaleY;
-    // Work in canvas logical units. Reserved controls are already converted
-    // from their actual, padded CSS-client rectangles to these same units.
-    if(![scaleX,scaleY].every(x=>Number.isFinite(x)&&x>0)||cw+2*ix>width||ch+2*iy>height)continue;
-    const half=vertical?ch/2:cw/2,inset=vertical?iy:ix,length=vertical?height:width;
+    const half=vertical?ch/2:cw/2,inset=vertical?iy:ix,length=vertical?visibleHeight:visibleWidth;
     const lo=half+inset,hi=length-half-inset,anchor=clamp(nominal,lo,hi);
-    const step=3*(vertical?scaleY:scaleX);
-    for(let d=0;d<=hi-lo+step;d+=step){
-      for(const p of d===0?[anchor]:[clamp(anchor-d,lo,hi),clamp(anchor+d,lo,hi)]){
-        const x=edge==="left"?ix:edge==="right"?width-ix-cw:p-cw/2;
-        const y=edge==="top"?iy:edge==="bottom"?height-iy-ch:p-ch/2;
-        const box={l:x,r:x+cw,t:y,b:y+ch};
-        if(exclude.some(control=>overlaps(box,control)))continue;
-        const gx=q.l+x,gy=q.t+y,mx=2*scaleX,my=2*scaleY;
-        if(!intersects({l:gx-mx,r:gx+cw+mx,t:gy-my,b:gy+ch+my}))
-          return {edge,percent:Math.round(p/length*1000)/10,kind,spill:candidate.spill,box};
+    const along=(depth:number,step:number)=>{
+      for(let d=0;d<=hi-lo+step;d+=step){
+        for(const p of d===0?[anchor]:[clamp(anchor-d,lo,hi),clamp(anchor+d,lo,hi)]){
+          const x=visible.l+(edge==="left"?ix+depth:edge==="right"?visibleWidth-ix-cw-depth:p-cw/2);
+          const y=visible.t+(edge==="top"?iy+depth:edge==="bottom"?visibleHeight-iy-ch-depth:p-ch/2);
+          const box={l:x,r:x+cw,t:y,b:y+ch};
+          if(exclude.some(control=>overlaps(box,control)))continue;
+          const gx=canvas.l+x,gy=canvas.t+y,mx=2*scaleX,my=2*scaleY;
+          if(!intersects({l:gx-mx,r:gx+cw+mx,t:gy-my,b:gy+ch+my}))
+            return {edge,percent:Math.round(p/length*1000)/10,kind,spill:candidate.spill,box};
+        }
       }
+    };
+    const hit=along(0,3*(vertical?scaleY:scaleX));if(hit)return hit;
+    if(!fallback&&allowInterior){
+      fallback=depth=>along(depth,9*(vertical?scaleY:scaleX));
+      limit=vertical?visibleWidth-2*ix-cw:visibleHeight-2*iy-ch;
+      depthStep=9*(vertical?scaleX:scaleY);
     }
+  }
+  // No uncluttered position on a crossed edge. Keep the actual direction text;
+  // advance the same badge inward until its whole box clears geometry and controls.
+  if(fallback)for(let d=depthStep;d<limit+depthStep;d+=depthStep){
+    const hit=fallback(Math.min(d,limit));if(hit)return hit;
   }
 }
 
@@ -123,6 +138,13 @@ export function chapterEdgeDanger(s:Run,view:BattleView):Chip|undefined {
 
 const labels={charge:"冲锋",beam:"光束"} as const;
 const direction={left:"◀",right:"▶",top:"▲",bottom:"▼"} as const;
+
+/** DOM-client intersection projected into the original canvas coordinates. */
+export function chapterVisibleCanvas(canvas:Pick<DOMRectReadOnly,"left"|"top"|"right"|"bottom">,
+    viewport:Box,scaleX:number,scaleY:number):Box{
+  return {l:(Math.max(canvas.left,viewport.l)-canvas.left)*scaleX,r:(Math.min(canvas.right,viewport.r)-canvas.left)*scaleX,
+    t:(Math.max(canvas.top,viewport.t)-canvas.top)*scaleY,b:(Math.min(canvas.bottom,viewport.b)-canvas.top)*scaleY};
+}
 
 /** Compass-like DOM cue above canvas, never part of hit target or layout geometry. */
 export function makeChapterEdgeDanger(canvas:HTMLCanvasElement){
@@ -173,7 +195,9 @@ export function makeChapterEdgeDanger(canvas:HTMLCanvasElement){
           vw=visual?.width??win!.innerWidth,vh=visual?.height??win!.innerHeight;
     if(!a.width||!a.height||!f.width||!f.height||!view.width||!view.height)return;
     const scaleX=view.width/a.width,scaleY=view.height/a.height,exclude:Box[]=[];
-    const current=new Set<Element>(Array.from(play!.querySelectorAll(controlSelector)));
+    const compact=doc.documentElement.classList.contains("chapter-complete-short");
+    const current=new Set<Element>(Array.from(play!.querySelectorAll(controlSelector+
+      (compact?",#mastery-qa-open,#chapter-cast,.chapter-mobile-audio-link":""))));
     for(const control of observed)if(!current.has(control))resize?.unobserve(control);
     for(const control of current){
       if(!observed.has(control))resize?.observe(control);
@@ -190,7 +214,10 @@ export function makeChapterEdgeDanger(canvas:HTMLCanvasElement){
     }
     observed=current;
     return {width:view.width,height:view.height,originX:a.left-f.left-field!.clientLeft,originY:a.top-f.top-field!.clientTop,
-      scaleX,scaleY,exclude};
+      scaleX,scaleY,exclude,
+      ...(compact?{
+        visible:chapterVisibleCanvas(a,{l:vx,t:vy,r:vx+vw,b:vy+vh},scaleX,scaleY),allowInterior:true,
+      }:{})};
   }
   return {
     refresh(s:Run|undefined,paused:boolean,view:BattleView){

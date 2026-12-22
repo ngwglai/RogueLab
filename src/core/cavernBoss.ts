@@ -31,7 +31,7 @@ export function cavernTell(s:State):Notice[]{
  if(skill==="combo")return [{kind:s.step===2?"capsule":"fan",at:pos,end:shifted(pos,n,s.step===2?218:132),r:s.step===2?29:132,time:clock}];
  return [{kind:"circle",at:pos,r:skill==="smash"?158:104,time:clock}];
 }
-export function cavernStep(s:State,arena:Arena,dt:number):Event[]{
+export function cavernStep(s:State,arena:Arena,dt:number,walkRatio=1):Event[]{
  const events:Event[]=[];
  if(!Number.isFinite(dt)||dt<=0||s.hp<=0)return events;
  s.weak=Math.max(0,s.weak-dt);
@@ -56,7 +56,7 @@ export function cavernStep(s:State,arena:Arena,dt:number):Event[]{
   steer(s.kind==="titan"?1.15:2.7);
   const speed=s.kind==="titan"?(s.overload?78:48):(s.overload?115:76);
   if(dist(s.pos,arena.player)>s.r+42){
-   const next=shifted(s.pos,axis(s.facing),speed*dt);
+   const next=shifted(s.pos,axis(s.facing),speed*dt*walkRatio);
    if(!cavernSweep(s.pos,next,s.r,arena.obstacles).length)s.pos=next;
    if(s.kind==="titan")for(const mob of arena.mobs)if(dist(mob,s.pos)<mob.r+s.r)events.push({type:"hit",target:mob.id,damage:0,push:{x:Math.cos(s.facing)*24,y:Math.sin(s.facing)*24}});
   }

@@ -1,3 +1,4 @@
+import { forestStopOverlap, forestTimedEnemyShot } from "./forestImpactClocks";
 import { gardenHostedDamage,gardenWorldDamage,onGardenDamageApplied } from "./gardenWorld";
 import { castleSeriesState, castleBorrowedGarden, cavern25ForestOwner, gardenBorrowedCavern } from "./cavern25Context";
 import { lateCastleProjectile } from "./castleLateWorld";
@@ -384,6 +385,7 @@ export class Combat {
     const b = this.bulletPool.pop() || ({} as Bullet);
     delete b.motion;
     delete b.forestFlight;
+    delete b.forestTimeOwner;
     delete b.status;
     delete b.reflected;
     delete (b as ForestBullet).forestProjectile;
@@ -415,6 +417,7 @@ export class Combat {
       },
       options,
     );
+    if(b.enemy){const owner=forestTimedEnemyShot(this.s,p,b.motion);if(owner)b.forestTimeOwner=owner;}
     this.s.bullets.push(b);
     if(this.chapterFeedback&&b.damage>0){
       if(b.enemy&&(options.motion?.wait??0)>0)this.chapterFeedback.add("dangerArmed");
@@ -714,10 +717,12 @@ export class Combat {
       if (moved > 0.01) this.effect(p, "forestSlamImpact", moved);
     }
   }
-  projectiles(dt: number) {
-    const s = this.s, hostedForest=cavern25ForestOwner(s);
+  projectiles(frameDt: number) {
+    const s = this.s, hostedForest=cavern25ForestOwner(s), stop=forestStopOverlap(s,frameDt);
     for (const b of s.bullets) {
       if (s.phase !== "playing") break;
+      const dt=b.enemy&&b.forestTimeOwner?frameDt-stop:frameDt;
+      if(dt!==frameDt&&dt<=1e-8)continue;
       if (!b.enemy && forestProjectile(b) && forestCombat(s)) {
         stepForestProjectile(this, b, dt);
         continue;
@@ -913,6 +918,7 @@ export class Combat {
     }
     s.bullets.length = write;
     pruneForestArrows(this);
+    const dt=frameDt; // Area warning and hazard clocks are never stopped.
     for (const z of s.zones) {
       if (s.phase !== "playing") break;
       if (z.life <= 0) continue;

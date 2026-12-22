@@ -1,4 +1,6 @@
 import { forestCharacter } from "../data/characters";
+import { isPrivateChapterRun } from "./chapterRules";
+import { openForestOpeningTalent } from "./forestProgression";
 import { forestGrowth,forestMarked,initForestGrowth } from "./forestGrowthState";
 import { applyGrowthHeal,syncForestGrowth } from "./forestGrowth";
 import { FOREST_CARDS } from "../data/cards/starlight";
@@ -84,13 +86,16 @@ export function begin(s: Run, p: Profile) {
   if (forestMarked(s)) {
     initForestGrowth(s);
     d.refreshes=0;
-    if(ranks.omen)d.pending.positive++;
+    const openingTalent=!!ranks.omen&&isPrivateChapterRun(s);
+    if(ranks.omen&&!openingTalent)d.pending.positive++;
     if(ranks.rescue)s.revival!.earned=s.revival!.remaining=1;
     if(ranks.aegis)s.player.shield=24;
     const exclusive=forestCharacter(s.character)?.weapon;
     if(ranks.arsenal&&exclusive)d.baseWeapons[exclusive]=2;
     if(s.mode==="standard")s.wave!.duration=duration(false);
-    syncForestGrowth(s);s.player.hp=s.player.maxHp;rollForestBody(s);return s;
+    syncForestGrowth(s);s.player.hp=s.player.maxHp;rollForestBody(s);
+    if(openingTalent)openForestOpeningTalent(s);
+    return s;
   }
   base.maxHp += 6 * level(ranks, "body");
   base.attack += 0.03 * level(ranks, "power");
@@ -121,7 +126,8 @@ export function earn(s: Run, boss: boolean, elite: boolean) {
   if(forestGrowth(s)){
     const exact=(boss?125:elite?16:4)*(100+4*level(j.ranks,"bounty"))+Math.round(j.remainder*100);
     addForestGold(s,Math.floor(exact/100));j.remainder=(exact%100)/100;
-    if(boss&&j.ranks.trophy)addForestGold(s,50);
+    // The chapter campaign pays this separately, only when the real boss reward is claimed.
+    if(boss&&j.ranks.trophy&&!isPrivateChapterRun(s))addForestGold(s,50);
     if(!boss&&elite&&s.player.upgrades.loot_bonus)addForestGold(s,20);
     return;
   }
@@ -135,6 +141,10 @@ export function earn(s: Run, boss: boolean, elite: boolean) {
   if (boss && j.ranks.trophy) addGold(s, 50);
   if (j.fused.includes(0) && s.player.hp > 0)
     s.player.hp = Math.min(s.player.maxHp, s.player.hp + 1);
+}
+/** Called exclusively after the native chapter boss reward passes its receipt checks. */
+export function rewardChapterBossTrophy(s:Run) {
+  if(s.journey?.ranks.trophy&&isPrivateChapterRun(s))addForestGold(s,50);
 }
 export function waveBonus(s: Run) {
   const j = s.journey!;

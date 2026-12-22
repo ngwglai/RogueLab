@@ -1,3 +1,5 @@
+import {masteryQaMode} from "./privateMasteryMode";
+import { validForestImpactCards, type ForestImpactState } from "./forestImpactCards";
 import type { Run } from "./types";
 import { validForestMirrorCard } from "./forestMirrorCard";
 import { validForestShieldCards, type ForestOneLifeShield } from "./forestShieldCards";
@@ -14,7 +16,7 @@ import { FOREST_SAMPLE_RULESET, supportsForestCardInRun } from "./rulesets";
 export const FOREST_RULESET=FOREST_SAMPLE_RULESET;
 export type ForestSource="drop"|"level"|"boss"|"talent";
 export type UniversalTier=1|2|3;
-export interface ForestOffer { source:ForestSource; polarity:"positive"|"negative";picks:1|2; }
+export interface ForestOffer { source:ForestSource; polarity:"positive"|"negative";picks:1|2;privateCutSpent?:true; }
 export interface ForestGrowthState{
   schema:1;
   levels:number;
@@ -25,6 +27,7 @@ export interface ForestGrowthState{
   deferred:boolean;
   offers?:ForestOffer;
   chosenInDraw:string[];
+  privateCutCount?:number;
   universalRuntime?: UniversalRuntime;
   universals:Partial<Record<UniversalWeaponId,{tier:UniversalTier;enabled:boolean}>>;
   forcedCrit:boolean;
@@ -42,8 +45,13 @@ export interface ForestGrowthState{
   mirrorContacts?: number;
   oneLifeShield?: ForestOneLifeShield;
   mobilityCards?: ForestMobilityState;
+  impactCards?: ForestImpactState;
 }
 export const MIN_RNG=1e12;
+/** Prevent a reissued same-version Save from replacing a newer private cut with a pre-cut frame. */
+export const keepsPrivateStarCut=(a:Run,b:Run)=>
+  !masteryQaMode()||
+  (forestGrowth(b)?.privateCutCount??0)>=(forestGrowth(a)?.privateCutCount??0);
 export const forestMarked=(s:Run):boolean=>(s as Run&{ruleset?:unknown}).ruleset===FOREST_RULESET;
 export function forestGrowth(s:Run):ForestGrowthState|undefined {
   return forestMarked(s)?s.journey?.growth:undefined;
@@ -88,10 +96,14 @@ export function validGrowthState(s:Run):boolean {
     ||!Array.isArray(j.offers)||j.offers.length>3||new Set(j.offers.map(r=>r?.id)).size!==j.offers.length
     ||!j.offers.every(r=>object(r)&&int(r.layers,1,3)&&FOREST_CARDS.get(r.id)?.category==="forge")
     ||!slots(j.rerolled,3)||!slots(j.changed,3))return false;
+  if(Object.hasOwn(g,"privateCutCount")&&(!masteryQaMode()||!int(g.privateCutCount,1)))return false;
   if(s.phase==="upgrade"){
     if(!object(g.offers)||!["drop","level","boss","talent"].includes(g.offers.source)
       ||!(g.offers.picks===1||g.offers.picks===2)||!["positive","negative"].includes(g.offers.polarity)
       ||(g.offers.polarity==="negative"&&(g.offers.picks!==1||g.offers.source!=="drop"))
+      ||(Object.hasOwn(g.offers,"privateCutSpent")&&(!masteryQaMode()||
+        g.offers.privateCutSpent!==true||g.offers.polarity!=="positive"||g.offers.picks!==2||
+        g.chosenInDraw.length!==1||!g.privateCutCount||s.choices.includes(g.chosenInDraw[0])))
       ||g.chosenInDraw.length>=g.offers.picks||!s.choices.length
       ||!s.choices.every(x=>{
         const c=FOREST_CARDS.get(x);
@@ -103,6 +115,6 @@ export function validGrowthState(s:Run):boolean {
     return Object.hasOwn(FOREST_WEAPONS,id)&&object(w)&&int(w.tier,1,3)&&typeof w.enabled==="boolean"&&s.player.upgrades[spec.card]===1;
   })||activeUniversalWeapons(s).length>universalCapacity(s)
     ||!universalIds.every(id=>Boolean(g.universals[id])===Boolean(s.player.upgrades[FOREST_WEAPONS[id].card])))return false;
-  return validateForestCooldownCards(s, g) && validateForestTabooChant(s, g) && validForestSustainCards(s, g) && validForestMobilityCards(s, g) && validForestStatusCards(s, g) && validForestFocus(s, g) && validForestAttackCards(s, g) && validForestShieldCards(s, g) && validForestMirrorCard(s, g) &&
+  return validForestImpactCards(s,g) && validateForestCooldownCards(s, g) && validateForestTabooChant(s, g) && validForestSustainCards(s, g) && validForestMobilityCards(s, g) && validForestStatusCards(s, g) && validForestFocus(s, g) && validForestAttackCards(s, g) && validForestShieldCards(s, g) && validForestMirrorCard(s, g) &&
     (g.universalRuntime===undefined||validUniversalRuntime(s,g.universalRuntime));
 }

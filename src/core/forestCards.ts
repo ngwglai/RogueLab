@@ -1,6 +1,10 @@
+import {MASTERY,MASTERY_PATHS} from "../data/cards/starlight";
+import {naturalMasteryRun} from "./forestMasteryPrivate";
+import {hasNaturalCutTarget} from "./forestStarCut";
 import { FOREST_CARDS, forgeCards, negativeCards, type ForestCard, type UniversalWeaponId } from "../data/cards/starlight";
 import { forestGrowth, activeUniversalWeapons, universalCapacity } from "./forestGrowthState";
 import type { Run } from "./types";
+import { forestImpactTrialEnabled, isForestImpactCard } from "./forestImpactCards";
 import { supportsForestCardInRun } from "./rulesets";
 
 const compatible=new Set([
@@ -19,14 +23,17 @@ export const FOREST_IMPLEMENTED_WEAPONS:ReadonlySet<UniversalWeaponId>=new Set<U
 export const filterForestCard=(id:string)=>FOREST_CARDS.get(id);
 export function implementedForestCard(id:string){
   const c=FOREST_CARDS.get(id);
-  return !!c&&(c.category==="forge"||c.category==="negative"||compatible.has(id)||!!c.universal&&FOREST_IMPLEMENTED_WEAPONS.has(c.universal));
+  return !!c&&(c.category==="forge"||c.category==="negative"||compatible.has(id)||(isForestImpactCard(id)&&forestImpactTrialEnabled())||!!c.universal&&FOREST_IMPLEMENTED_WEAPONS.has(c.universal));
 }
 export function eligibleForest(s:Run,polarity:"positive"|"negative"|"forge",exclude:readonly string[]=[]):ForestCard[]{
   const g=forestGrowth(s);if(!g)return [];
   const all=polarity==="forge"?forgeCards:polarity==="negative"?negativeCards:FOREST_CARDS.values();
   const ignore=new Set(exclude),u=s.player.upgrades,room=activeUniversalWeapons(s).length<universalCapacity(s);
   return Array.from(all).filter(c=>{
-    if(ignore.has(c.id)||!implementedForestCard(c.id)||!supportsForestCardInRun(s,c.id)||s.player.level<c.level||(c.maxStacks!==null&&(u[c.id]||0)>=c.maxStacks)||!c.requires.every(id=>!!u[id]))return false;
+    const natural=naturalMasteryRun(s);
+    const part=natural&&c.category==="mastery-part"&&!MASTERY_PATHS.some(k=>u[MASTERY[k].result]===1);
+    const cut=natural&&c.id==="star_cut"&&!g.offers?.privateCutSpent&&hasNaturalCutTarget(s);
+    if(ignore.has(c.id)||(!implementedForestCard(c.id)&&!part&&!cut)||!supportsForestCardInRun(s,c.id)||s.player.level<c.level||(c.maxStacks!==null&&(u[c.id]||0)>=c.maxStacks)||!c.requires.every(id=>!!u[id]))return false;
     if(polarity==="forge")return c.category==="forge";
     if(polarity==="negative")return c.category==="negative";
     return (c.category==="positive"||c.category==="instant"||c.category==="mastery-part")&&(!c.universal||(!g.universals[c.universal]&&room));
