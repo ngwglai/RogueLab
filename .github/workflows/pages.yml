@@ -24,6 +24,16 @@ jobs:
         env:
           ROGUELAB_PAGES_EDITION: chapters-complete-v1
           VITE_CHAPTER_EDITION: chapters-complete-v1
+          VITE_PROGRESS_MODE: release
+          VITE_CHAPTER_TERRAIN: chapter-terrain-04-v1
+          VITE_CHAPTER_TERRAIN_ART: '1'
+          VITE_CHAPTER_PORTRAIT_ART: '1'
+          VITE_CHAPTER_CHARACTER_ART: '1'
+          VITE_RANGER_GAIT_04: '1'
+          VITE_CHAPTER_BOSS_ART: '1'
+          VITE_CHAPTER_TWIN_ART: '1'
+          VITE_CHAPTER_LIBRARY_ART: '1'
+          VITE_CHAPTER_SKILL_VFX: '1'
         run: |
           sed -i 's/"starfall-survivor"/"roguelab-starfall"/g' src/services/storage.ts
           npm run build
@@ -32,7 +42,18 @@ jobs:
           test -s dist/legacy.html
           test -s dist/chapters/chapters-qa.html
           grep -qF './chapters/chapters-qa.html' dist/index.html
-          grep -lF 'roguelab-four-chapters-complete-v1' dist/chapters/assets/*.js > /dev/null
+          grep -lF '"roguelab-four-chapters-04-rooms-v1"' dist/chapters/assets/*.js > /dev/null
+          if grep -lF '"roguelab-four-chapters-04-rooms-v1-preview"' dist/chapters/assets/*.js; then
+            echo 'Unexpected preview save identity in earned-progress build' >&2
+            exit 1
+          fi
+          for map in cavern garden castle; do
+            test -s "dist/chapters/assets/v04-terrain/features/${map}.wall-run.webp"
+          done
+          for role in ranger warrior forest-luna forest-meilu forest-feiye; do
+            test -s "dist/chapters/assets/v04-players/${role}.webp"
+            test -s "dist/chapters/assets/v04-players/${role}-walk.webp"
+          done
           echo "$GITHUB_SHA" > dist/revision.txt
       - uses: actions/upload-pages-artifact@v3
         with:
