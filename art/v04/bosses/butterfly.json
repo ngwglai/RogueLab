@@ -1,0 +1,40 @@
+{
+  "role": "butterfly",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.19,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "8e9822018e07f152e4f8a87f98b1ee4fddde5ed00d8b326c64e0a22c0d954a92",
+      "source_support_px": [
+        1082,
+        1175
+      ],
+      "source_root_px": [
+        625,
+        1110
+      ],
+      "source_alpha128_bbox": [
+        50,
+        117,
+        1203,
+        1177
+      ],
+      "frame_alpha128_bbox": [
+        83,
+        53,
+        302,
+        254
+      ]
+    }
+  ],
+  "atlas_sha256": "647db1fe47595c4b121f6cd0c4ce0ea9e03e802ca3dad20a5b29ce6598b6ed3b"
+}

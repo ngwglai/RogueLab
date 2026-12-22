@@ -1,0 +1,40 @@
+{
+  "role": "ghost",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.19,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "fa057a8d190134b99726ad409c61a949f024aaa43fc44f6ba28eebb71873828b",
+      "source_support_px": [
+        574,
+        1179
+      ],
+      "source_root_px": [
+        625,
+        1125
+      ],
+      "source_alpha128_bbox": [
+        125,
+        68,
+        1115,
+        1181
+      ],
+      "frame_alpha128_bbox": [
+        97,
+        41,
+        285,
+        253
+      ]
+    }
+  ],
+  "atlas_sha256": "a677047f4912625e2f0971335e0b78f706b28c9be21be9ad3024fcc291d7054e"
+}

@@ -190,6 +190,7 @@ export interface Effect extends Vec {
   text?: string;
 }
 export interface Rock extends Vec {
+  terrainStructure04?: true;
   cavernObstacle?: {id:number;owner:number;kind:"rock"|"wall"|"violet"|"white"|"orbit";until:number;hp:number;orbit?:{angle:number;radius:number;direction?:-1|1}};
   crystalId?: number;
   r: number;
@@ -248,6 +249,7 @@ export interface Run {
   zones: Zone[];
   gems: Gem[];
   rocks: Rock[];
+  chapterTerrain04?: "chapter-terrain-04-v1";
   stats: Stats;
   spawnTimer: number;
   nextBoss: number;

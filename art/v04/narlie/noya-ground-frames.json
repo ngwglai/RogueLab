@@ -1,0 +1,115 @@
+{
+  "role": "noya",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.19,
+  "frames": [
+    {
+      "name": "idle",
+      "index": 0,
+      "source_sha256": "d566f8d5da7079b0b182469721f2f79fed1cba6cd2fdb541cc0cd979d7dbca6e",
+      "source_support_px": [
+        474,
+        1246
+      ],
+      "source_root_px": [
+        474,
+        1246
+      ],
+      "source_alpha128_bbox": [
+        60,
+        26,
+        1215,
+        1247
+      ],
+      "frame_alpha128_bbox": [
+        113,
+        10,
+        332,
+        242
+      ]
+    },
+    {
+      "name": "lance-prepare",
+      "index": 1,
+      "source_sha256": "5b6b3279f1f719e97baa2d40a3b4554fb1cad4e9415588938f6446840b38b112",
+      "source_support_px": [
+        334,
+        1215
+      ],
+      "source_root_px": [
+        334,
+        1215
+      ],
+      "source_alpha128_bbox": [
+        68,
+        73,
+        1087,
+        1216
+      ],
+      "frame_alpha128_bbox": [
+        141,
+        25,
+        335,
+        242
+      ]
+    },
+    {
+      "name": "lance-release",
+      "index": 2,
+      "source_sha256": "e526ea4b3bf010a229422026f82735ccd7dc62e20f60a4aee62c1e07fdd8a2ad",
+      "source_support_px": [
+        299,
+        1211
+      ],
+      "source_root_px": [
+        299,
+        1211
+      ],
+      "source_alpha128_bbox": [
+        10,
+        78,
+        1244,
+        1212
+      ],
+      "frame_alpha128_bbox": [
+        137,
+        27,
+        372,
+        242
+      ]
+    },
+    {
+      "name": "lance-recover",
+      "index": 3,
+      "source_sha256": "2082bb006871c8ee5919ffb6a0d9990e7956c668a428dfdaa04ebc55a19bffe8",
+      "source_support_px": [
+        530,
+        1239
+      ],
+      "source_root_px": [
+        530,
+        1239
+      ],
+      "source_alpha128_bbox": [
+        114,
+        18,
+        1133,
+        1241
+      ],
+      "frame_alpha128_bbox": [
+        113,
+        10,
+        307,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "b428d9936aafef5380ce7dfd8fb47775ac4d923031c5302fd09acb8e1aedeea1"
+}

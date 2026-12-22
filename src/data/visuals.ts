@@ -1,3 +1,4 @@
+import { V04_TWIN_ART_IDS, v04TwinArtEnabled } from "../render/v04TwinPose";
 import { CHAPTER_V2_BUILD_MODE } from "../core/chapterCardEdition";
 import { resourceUrl } from "../services/resourceUrl";
 import { EFFECT_VISUALS } from "./effects";
@@ -130,6 +131,7 @@ export const FEIYE_VISUALS:Record<string,string> = {
 };
 export const EXPERIMENTAL_VISUALS:Record<string,string>={...LUNA_VISUALS,...MEILU_VISUALS,...FEIYE_VISUALS};
 export const CAVERN_QA_VISUALS: Record<string, string> = {
+  ...(v04TwinArtEnabled()?{[V04_TWIN_ART_IDS[0]]:"v04-twins/narlie.webp",[V04_TWIN_ART_IDS[1]]:"v04-twins/noya.webp"}:{}),
   "cavern.enemy.noya": "cavern-qa/enemies/cavern_noya_battle_base.webp",
   "cavern.enemy.narlie": "cavern-qa/enemies/cavern_narlie_battle_base.webp",
   "cavern.enemy.crystalQueen": "cavern-qa/enemies/cavern_crystal_queen_battle_base.webp",

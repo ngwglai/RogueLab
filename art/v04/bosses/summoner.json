@@ -1,0 +1,40 @@
+{
+  "role": "summoner",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.19,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "b2bb4a00124a05ba3e73ebc845aaec483eaeeb1ee1934fdb356c0cad9b7a5f1a",
+      "source_support_px": [
+        385,
+        1170
+      ],
+      "source_root_px": [
+        625,
+        1170
+      ],
+      "source_alpha128_bbox": [
+        102,
+        101,
+        1153,
+        1172
+      ],
+      "frame_alpha128_bbox": [
+        93,
+        39,
+        292,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "17a1b153497f526678d496736c45d571385cc3870259b8829464c4d83fcb20d4"
+}

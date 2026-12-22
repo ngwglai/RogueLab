@@ -1,0 +1,99 @@
+{
+  "role": "narlie",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.19,
+  "frames": [
+    {
+      "name": "idle",
+      "index": 0,
+      "source_sha256": "603e4f948f887f998633c6154a492d10a09341e37a8d20f762b9f819164c6129",
+      "source_support_px": [
+        510,
+        1212
+      ],
+      "source_alpha128_bbox": [
+        84,
+        51,
+        1191,
+        1213
+      ],
+      "frame_alpha128_bbox": [
+        111,
+        21,
+        321,
+        242
+      ]
+    },
+    {
+      "name": "prepare",
+      "index": 1,
+      "source_sha256": "3314eb88661945fd8b06632161e75e9d5904189f082f6bcf4503b250ed811b53",
+      "source_support_px": [
+        445,
+        1210
+      ],
+      "source_alpha128_bbox": [
+        72,
+        49,
+        1095,
+        1211
+      ],
+      "frame_alpha128_bbox": [
+        121,
+        21,
+        315,
+        242
+      ]
+    },
+    {
+      "name": "release",
+      "index": 2,
+      "source_sha256": "3ad312e8d18d1e169bba74fbc14f88a71d8a573d0d838a720cd23e931a853045",
+      "source_support_px": [
+        287,
+        1202
+      ],
+      "source_alpha128_bbox": [
+        13,
+        86,
+        1247,
+        1203
+      ],
+      "frame_alpha128_bbox": [
+        140,
+        30,
+        374,
+        242
+      ]
+    },
+    {
+      "name": "recover",
+      "index": 3,
+      "source_sha256": "8e910cb73a610c94227c43d664d936e261f4e26035c96e79b075bf22cc2edbfe",
+      "source_support_px": [
+        523,
+        1212
+      ],
+      "source_alpha128_bbox": [
+        90,
+        51,
+        1105,
+        1213
+      ],
+      "frame_alpha128_bbox": [
+        110,
+        21,
+        303,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "820e6445d1d9eee54c5eff0848acb5327b0aebdff2e2ee363c1b8533b2c11bc9"
+}

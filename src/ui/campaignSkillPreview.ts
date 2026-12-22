@@ -1,0 +1,79 @@
+import { createChapterRun,freshChapterProgress } from "../core/chapterProgress";
+import type { ChapterHero } from "../core/chapterRules";
+import { spawn } from "../core/director";
+import { forestShape } from "../core/forestCombatState";
+import { World } from "../core/world";
+
+export function createCampaignSkillPreview(hero:ChapterHero,slot:0|1|2){
+  const run=createChapterRun(freshChapterProgress(),"forest",hero,"standard",4031,"00000000000000000000000000000001");
+  const world=new World(run), p=run.player;
+  const target=spawn(world,"crawler",{x:p.x+188,y:p.y});
+  const origin={x:p.x,y:p.y};
+  let frames=0;
+  return {run,origin,target,effects:()=>world.effects,advance(){
+    if(frames>=180)return false;
+    world.step(1/60,{x:0,y:0,aim:{x:origin.x+188,y:origin.y},
+      skills:[0,1,2].map(i=>i===slot&&frames===0)});
+    frames++;
+    return true;
+  }};
+}
+
+export function playCampaignSkillPreview(host:HTMLElement,hero:ChapterHero,slot:0|1|2,sprite?:string){
+  const doc=host.ownerDocument,win=doc.defaultView;
+  if(!win)return;
+  const canvas=doc.createElement("canvas"),label=doc.createElement("p");
+  canvas.width=480;canvas.height=220;
+  canvas.setAttribute("aria-label","独立练习场技能预览");label.textContent="练习预览，不影响远征或存档。";host.append(canvas,label);
+  const g=canvas.getContext("2d");
+  if(!g)return;
+  const sim=createCampaignSkillPreview(hero,slot);
+  const portrait=sprite?doc.createElement("img"):undefined;
+  if(portrait&&sprite)portrait.src=sprite;
+  const reduced=win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let raf=0;
+  function paint(){
+    if(!g)return;
+    const {run,origin}=sim;
+    g.fillStyle="#1a1630";g.fillRect(0,0,480,220);
+    const dot=(x:number,y:number,r:number,color:string)=>{
+      g.fillStyle=color;g.beginPath();g.arc(140+(x-origin.x)*.82,110+(y-origin.y)*.82,r,0,Math.PI*2);g.fill();
+    };
+    for(const e of sim.effects()){
+      const shape=forestShape(e);if(!shape||e.life<=0)continue;
+      const x=140+(e.x-origin.x)*.82,y=110+(e.y-origin.y)*.82,r=shape.radius*.82;
+      const angle=shape.angle??0,half=shape.halfAngle??0;
+      g.save();g.strokeStyle="#e9c9f6";g.globalAlpha=Math.max(.2,Math.min(1,e.life/e.maxLife));g.lineWidth=2;
+      g.beginPath();
+      if(shape.shape==="beam"){g.lineWidth=Math.max(2,(shape.width??0)*.82);g.moveTo(x,y);g.lineTo(x+Math.cos(angle)*r,y+Math.sin(angle)*r);}
+      else if(shape.shape==="fan"){g.moveTo(x,y);g.arc(x,y,r,angle-half,angle+half);g.closePath();}
+      else g.arc(x,y,r,0,Math.PI*2);
+      g.stroke();g.restore();
+    }
+    for(const e of run.enemies)if(e.hp>0)dot(e.x,e.y,Math.max(3,e.r*.55),"#efae80");
+    for(const b of run.bullets)if(b.life>0)dot(b.x,b.y,Math.max(2,b.r*.6),b.enemy?"#d7759f":"#9ae7f9");
+    if(run.player.shield>0)dot(run.player.x,run.player.y,20,"#6860bd");
+    if(portrait?.complete&&portrait.naturalWidth>0){
+      const width=76*portrait.naturalWidth/portrait.naturalHeight;
+      const x=140+(run.player.x-origin.x)*.82,y=110+(run.player.y-origin.y)*.82;
+      g.drawImage(portrait,x-width*.5,y-56,width,76);
+    }else dot(run.player.x,run.player.y,12,"#f6e5fb");
+    g.font="13px sans-serif";g.fillStyle="#f8edfa";
+    g.fillText("剩余冷却 "+run.player.cooldowns[slot].toFixed(1)+" 秒 · 练习伤害 "+Math.round(run.stats.damage),12,22);
+  }
+  if(reduced){for(let i=0;i<48;i++)sim.advance();paint();portrait?.addEventListener("load",paint,{once:true});}
+  else {
+    let last=0,elapsed=0;
+    const step=(now:number)=>{
+      if(!host.isConnected||host.closest("[hidden]"))return;
+      elapsed+=last?Math.min(now-last,100):1000/60;
+      last=now;
+      let active=true;
+      while(elapsed>=1000/60&&active){active=sim.advance();elapsed-=1000/60;}
+      paint();
+      if(active)raf=win.requestAnimationFrame(step);
+    };
+    raf=win.requestAnimationFrame(step);
+  }
+  return ()=>{win.cancelAnimationFrame(raf);portrait?.removeEventListener("load",paint);};
+}

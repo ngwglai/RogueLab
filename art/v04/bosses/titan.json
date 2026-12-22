@@ -1,0 +1,40 @@
+{
+  "role": "titan",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.192,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "38109fa764d81cc37fe8c42c0dec0e1853b4845f0e0601c81e946bd398597c23",
+      "source_support_px": [
+        235,
+        1177
+      ],
+      "source_root_px": [
+        625,
+        1177
+      ],
+      "source_alpha128_bbox": [
+        58,
+        97,
+        1221,
+        1179
+      ],
+      "frame_alpha128_bbox": [
+        83,
+        35,
+        306,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "50df1e8e06e020611e41e284b02cbd032f2c1b53a13abab138623ec06000ad3d"
+}

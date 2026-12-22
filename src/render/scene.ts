@@ -1,3 +1,17 @@
+import {segmentDistance} from "../core/math";
+import {arrivalBodyProgress04,rememberBossPose04,retiredBossBodies04,washedBossPoseTexture04} from "./v04BossLifecycle";
+import {RangerGait04,rangerWalkFrame04,v04RangerWalkEnabled,v04WalkId} from "./v04RangerGait";
+import {createChapterAmbientLayer04} from "./chapterAmbient04";
+import {stepVisualEvents04} from "../core/chapterVisualEvents04";
+import {appendV04TerrainKeys,v04TerrainDecoration,v04TerrainFloor,v04TerrainProp,v04TerrainWallRuns,terrainWallAnchorKey04} from "./v04TerrainSprites";
+import {paintTerrainBoundary04,terrainPresentation04,terrainProp04,terrainPropTexture04} from "./chapterTerrainPaint04";
+import {chapterClientToWorld,type ViewRect,CHAPTER_FIXED_STEP,CHAPTER_MAX_FRAME,CHAPTER_STEP_EPSILON,type ChapterViewSize} from "../input/chapterBattleView";
+import {paintAuthoredSkillVfx04,paintHostedCombatVfx04,paintHostilePrisms04,v04SkillVfxEnabled} from "./v04SkillVfx";
+import {appendV04BossKeys,v04BossArtEnabled,v04BossAction,v04BossNeutral,v04OrdinaryEnemy} from "./v04BossArt";
+import {drawTwinLance04,twinLanceTrace04} from "./v04TwinReadability";
+import { liveV04PlayerFrame, v04PlayerArtEnabled, v04PlayerArtId } from "./v04PlayerArt";
+import { twinRelease04 } from "../core/cavernTwins";
+import { V04_TWIN_ART_IDS, v04TwinArtEnabled, v04TwinFrame, v04TwinPose } from "./v04TwinPose";
 import {chapterPresentationMode} from "../core/chapterEdition";
 import { paintChapterHostileCore, paintChapterProjectileHitPoint } from "./chapterProjectileGuides";
 import { chapterDamageNumber, chapterOptionalParticle, chapterPlayerAlpha, type ChapterDisplayPrefs } from "../input/chapterDisplayPrefs";
@@ -98,6 +112,10 @@ export class GameScene extends Phaser.Scene {
   private movementPose = new MovementPose();
   private lastPosition = { x: 1800, y: 1800 };
   private ground?: Phaser.GameObjects.TileSprite;
+  private rangerGait04=new RangerGait04();
+  private ambient04?: ReturnType<typeof createChapterAmbientLayer04>;
+  private terrainMaskShape04?: Phaser.GameObjects.Graphics;
+  private terrainMask04?: Phaser.Display.Masks.GeometryMask;
   extraTasks: Preparation[] = [];
   onPrepared?: (warnings: string[]) => void | Promise<void>;
   private background!: Phaser.GameObjects.Graphics;
@@ -113,6 +131,10 @@ export class GameScene extends Phaser.Scene {
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private accumulator = 0;
   declare private chapterEdgeDanger?: ReturnType<typeof makeChapterEdgeDanger>;
+  private battleView?:ChapterViewSize;
+  private viewerHidden=false;
+  private battleCanvasRect?:ViewRect;
+  private battleClientPointer?:Vec;
   private cx = 1800;
   private cy = 1800;
   private queued = { dash: false, skills: [false, false, false] };
@@ -120,8 +142,9 @@ export class GameScene extends Phaser.Scene {
   private lunaMouseMoved = false;
   private readonly experimentalAssets = new Map<string,Promise<void>>();
   private readonly noteLunaPointer = (event:PointerEvent)=>{
-    if(event.pointerType==="mouse"&&!this.paused&&this.world&&lunaState(this.world.s)?.q)
-      this.lunaMouseMoved=true;
+    if(event.pointerType!=="mouse")return;
+    this.battleClientPointer={x:event.clientX,y:event.clientY};
+    if(!this.paused&&this.world&&lunaState(this.world.s)?.q)this.lunaMouseMoved=true;
   };
   clearQueuedInput() {
     this.queued = { dash: false, skills: [false, false, false] };
@@ -130,8 +153,40 @@ export class GameScene extends Phaser.Scene {
     if(chapterPresentationMode())this.chapterDesktop?.clear();
   }
   private get activeChapterDisplay(){return chapterPresentationMode()?this.chapterDisplay:undefined;}
+  get viewWidth(){return this.battleView?.worldWidth??this.scale.width;}
+  get viewHeight(){return this.battleView?.worldHeight??this.scale.height;}
+  setBattleViewport(view:ChapterViewSize){
+    this.battleView=view;
+    if(this.world){this.cx=this.world.s.player.x;this.cy=this.world.s.player.y;}
+    const surface=this.game.canvas;
+    if(surface.width!==view.width||surface.height!==view.height)
+      this.scale.resize(view.width,view.height);
+    this.battleCanvasRect=surface.getBoundingClientRect();
+    this.scale.updateBounds();
+    const camera=this.cameras.main;
+    camera.setViewport(0,0,view.width,view.height).setZoom(view.zoom).centerOn(view.worldWidth/2,view.worldHeight/2);
+    this.needsPaint=true;
+  }
+  setBattleVisibility(hidden:boolean){
+    if(this.viewerHidden===hidden)return;
+    this.viewerHidden=hidden;
+    this.accumulator=0;
+    this.clearQueuedInput();
+    this.needsPaint=!hidden;
+  }
   private pointerAim() {
     const ptr = this.input.mousePointer;
+    if(this.battleView){
+      const rect=this.battleCanvasRect,client=this.battleClientPointer;
+      if(rect&&client){
+        const projected=chapterClientToWorld(client,rect,{center:{x:this.cx,y:this.cy},width:this.viewWidth,height:this.viewHeight});
+        if(projected)return projected;
+      }
+      return {
+        x:(ptr.x / this.battleView.width - .5) * this.viewWidth + this.cx,
+        y:(ptr.y / this.battleView.height - .5) * this.viewHeight + this.cy,
+      };
+    }
     return {
       x: ptr.x - this.scale.width / 2 + this.cx,
       y: ptr.y - this.scale.height / 2 + this.cy,
@@ -195,6 +250,8 @@ export class GameScene extends Phaser.Scene {
     this.game.canvas.addEventListener("contextmenu", this.cancelForestCast);
     this.game.canvas.addEventListener("pointermove",this.noteLunaPointer);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.ambient04?.destroy();
+      this.ambient04=undefined;
       if(chapterPresentationMode()){
         this.chapterEdgeDanger?.destroy();
         this.chapterEdgeDanger=undefined;
@@ -229,13 +286,27 @@ export class GameScene extends Phaser.Scene {
   /** Private committed start/resume only; this adapter never mutates or advances the run. */
   async prepareChapterArt(s: import("../core/types").Run) {
     const keys=new Set(chapterEncounterArtKeys(s));
+    if(s.chapterTerrain04&&v04TwinArtEnabled()){
+      if(keys.has("cavern.enemy.narlie"))keys.add(V04_TWIN_ART_IDS[0]);
+      if(keys.has("cavern.enemy.noya"))keys.add(V04_TWIN_ART_IDS[1]);
+    }
+    if(s.chapterTerrain04&&v04PlayerArtEnabled()){
+      const id=v04PlayerArtId(s.character);
+      if(id)keys.add(id);
+    }
+    if(s.chapterTerrain04&&v04BossArtEnabled())appendV04BossKeys(keys,s.environment?.mapId);
+    const walk=s.chapterTerrain04&&v04RangerWalkEnabled()?v04WalkId(s.character):undefined;
+    if(walk)keys.add(walk);
+    appendV04TerrainKeys(keys,s);
     if(!keys.size)return;
     await Promise.allSettled(artTasks(this.textures,false,false,false,keys).map(item=>item.prepare(0)));
     this.needsPaint=true;
   }
   setWorld(w: World) {
+    this.rangerGait04.reset();
     this.needsPaint = true;
     this.world = w;
+    if(this.battleView){this.cx=w.s.player.x;this.cy=w.s.player.y;}
     const role=w.s.character;
     if((this.privateQaRoleArt===role||this.lunaQaArt&&role===FOREST_LUNA_ID)&&forestCombat(w.s)&&isExperimentalForestCharacter(role)&&!this.experimentalAssets.has(role)){
       const task=Promise.allSettled(experimentalRoleArtTasks(this.textures,role).map(job=>job.prepare(0)));
@@ -282,8 +353,7 @@ export class GameScene extends Phaser.Scene {
     this.needsPaint = true;
   }
   inputState(): Input {
-    const k = this.keys,
-      ptr = this.input.mousePointer;
+    const k = this.keys;
     const keyboard = (chapterPresentationMode()?this.chapterDesktop?.movement():undefined)??{
       x: Number(k.D.isDown) - Number(k.A.isDown),
       y: Number(k.S.isDown) - Number(k.W.isDown),
@@ -312,10 +382,7 @@ export class GameScene extends Phaser.Scene {
     return {
       x: keyboard.x || keyboard.y ? keyboard.x : touch?.x || 0,
       y: keyboard.x || keyboard.y ? keyboard.y : touch?.y || 0,
-      aim: {
-        x: ptr.x - this.scale.width / 2 + this.cx,
-        y: ptr.y - this.scale.height / 2 + this.cy,
-      },
+      aim: this.pointerAim(),
       skills: this.queued.skills.map(
         (pressed, i) => pressed || !!touch?.skills[i],
       ),
@@ -334,14 +401,15 @@ export class GameScene extends Phaser.Scene {
     tint?: number,
     frame?: number,
     flip?: boolean,
+    atlasFoot?: {aspect:number; originY:number; originX?:number},
   ) {
-    const x = p.x - this.cx + this.scale.width / 2,
-      y = p.y - this.cy + this.scale.height / 2;
+    const x = p.x - this.cx + this.viewWidth / 2,
+      y = p.y - this.cy + this.viewHeight / 2;
     if (
       x < -size ||
       y < -size ||
-      x > this.scale.width + size ||
-      y > this.scale.height + size
+      x > this.viewWidth + size ||
+      y > this.viewHeight + size
     )
       return;
     const custom = assetPack.assets[id],
@@ -362,11 +430,11 @@ export class GameScene extends Phaser.Scene {
     const sampleArt = id.startsWith("forest.player.") || id.startsWith("forest.enemy.");
     const cavernAnchor = id.startsWith("cavern.enemy.crystalQueen")||id.startsWith("garden.enemy.")||id.startsWith("castle.enemy.") ? 704/720 : null;
     sprite
-      .setOrigin(0.5, cavernAnchor ?? (sampleArt ? 215 / 256 : 0.5))
+      .setOrigin(atlasFoot?.originX??0.5, atlasFoot?.originY ?? cavernAnchor ?? (sampleArt ? 215 / 256 : 0.5))
       .setVisible(true)
       .setTexture(key)
       .setPosition(x + (custom?.x || 0), y + (custom?.y || 0))
-      .setDisplaySize(size * (custom?.scale || 1), size * (custom?.scale || 1))
+      .setDisplaySize(size * (custom?.scale || 1) * (atlasFoot?.aspect ?? 1), size * (custom?.scale || 1))
       .setRotation(angle)
       .setAlpha(alpha)
       .setDepth(
@@ -388,7 +456,7 @@ export class GameScene extends Phaser.Scene {
     if (
       frame !== undefined &&
       ((key.startsWith("builtin:") &&
-        (CHARACTER_SHEETS[id] || FOREST_MOTION_SHEETS[id] || EFFECT_SHEETS[id])) ||
+        (atlasFoot || CHARACTER_SHEETS[id] || FOREST_MOTION_SHEETS[id] || EFFECT_SHEETS[id])) ||
         custom?.frames)
     )
       sprite.setFrame(frame);
@@ -477,8 +545,8 @@ export class GameScene extends Phaser.Scene {
     t.setVisible(true)
       .setText(text)
       .setPosition(
-        x - this.cx + this.scale.width / 2,
-        y - this.cy + this.scale.height / 2,
+        x - this.cx + this.viewWidth / 2,
+        y - this.cy + this.viewHeight / 2,
       )
       .setColor(color)
       .setFontSize(size)
@@ -489,7 +557,8 @@ export class GameScene extends Phaser.Scene {
     dt: number;
     simulated: boolean;
   } {
-    const dt = Math.min(delta / 1000, 0.1);
+    const dt = Math.min(delta / 1000, CHAPTER_MAX_FRAME);
+    if(this.battleView&&this.viewerHidden)return {dt:0,simulated:false};
     let simulated = false;
     if (
       this.world &&
@@ -500,11 +569,16 @@ export class GameScene extends Phaser.Scene {
     if (this.world && !this.paused && this.world.s.phase === "playing") {
       this.accumulator += dt;
       let steps = 0;
-      while (this.accumulator >= 1 / 60 && steps++ < 6) {
-        this.world.step(1 / 60, this.inputState());
+      const epsilon=this.battleView?CHAPTER_STEP_EPSILON:0;
+      const gait=this.world.s.chapterTerrain04&&v04RangerWalkEnabled()&&v04WalkId(this.world.s.character);
+      while (this.accumulator+epsilon >= CHAPTER_FIXED_STEP && steps++ < 6) {
+        if(this.battleView&&(this.paused||this.world.s.phase!=="playing"))break;
+        const player=this.world.s.player,x=player.x,y=player.y;
+        this.world.step(CHAPTER_FIXED_STEP, this.inputState());
+        if(gait)this.rangerGait04.observe(player.x-x,player.y-y);
         simulated = true;
         this.queued = { dash: false, skills: [false, false, false] };
-        this.accumulator -= 1 / 60;
+        this.accumulator = Math.max(0,this.accumulator-CHAPTER_FIXED_STEP);
       }
     } else {
       this.accumulator = 0;
@@ -513,8 +587,9 @@ export class GameScene extends Phaser.Scene {
     return { dt, simulated };
   }
   update(_time: number, delta: number) {
-    if (!this.ready) return;
+    if (!this.ready||this.battleView&&this.viewerHidden) return;
     const { dt, simulated } = this.advanceSimulation(delta);
+    if(this.world?.s.chapterTerrain04&&!this.paused)stepVisualEvents04(this.world.s,dt);
     if (this.world) {
       const s = this.world.s,
         p = s.player;
@@ -532,6 +607,7 @@ export class GameScene extends Phaser.Scene {
         );
       this.lastPosition = { x: p.x, y: p.y };
     }
+    if (!this.showWorld) this.ambient04?.hide();
     if (this.world && this.showWorld && (!this.paused || this.needsPaint)) {
       this.cx = this.world.s.player.x;
       this.cy = this.world.s.player.y;
@@ -541,7 +617,7 @@ export class GameScene extends Phaser.Scene {
     this.onFrame?.(dt);
     if(chapterPresentationMode())
       this.chapterEdgeDanger?.refresh(this.world?.s,this.paused||!this.showWorld,{
-        center:{x:this.cx,y:this.cy},width:this.scale.width,height:this.scale.height,
+        center:{x:this.cx,y:this.cy},width:this.viewWidth,height:this.viewHeight,
       });
   }
   private zonePath(
@@ -588,8 +664,8 @@ export class GameScene extends Phaser.Scene {
       s = w.s,
       p = s.player,
       g = this.graphics,
-      W = this.scale.width,
-      H = this.scale.height;
+      W = this.viewWidth,
+      H = this.viewHeight;
     const low = this.settings.quality === "low";
     const display=this.activeChapterDisplay;
     const busy = low || s.enemies.length > 110 || s.bullets.length > 220;
@@ -605,8 +681,39 @@ export class GameScene extends Phaser.Scene {
       map = mapDefinition(env.mapId);
     const castle = env.mapId === CASTLE_MAP_ID && env.castleBell ? castleVisualState(s) : undefined;
     this.background.clear();
-    if (!castle) this.background.fillStyle(0xcddfc8).fillRect(0, 0, W, H);
-    const groundId = map.ground,
+    const authoredTerrain=terrainPresentation04(s);
+    if(authoredTerrain){
+      this.background.fillStyle(0x141421).fillRect(0,0,W,H);
+      this.terrainMaskShape04??=this.make.graphics({x:0,y:0},false);
+      const mask=this.terrainMaskShape04;
+      mask.clear().fillStyle(0xffffff).beginPath();
+      for(const [i,p] of authoredTerrain.perimeter.entries()){
+        if(i)mask.lineTo(sx(p.x),sy(p.y));else mask.moveTo(sx(p.x),sy(p.y));
+      }
+      mask.closePath().fillPath();
+      this.terrainMask04??=mask.createGeometryMask();
+      this.ambient04??=createChapterAmbientLayer04(this);
+      this.ambient04.refresh(s,{x:this.cx-W/2,y:this.cy-H/2,w:W,h:H},this.terrainMask04,busy);
+    }else{
+      this.ambient04?.hide();
+      if(!castle)this.background.fillStyle(0xcddfc8).fillRect(0,0,W,H);
+    }
+    const textureReady=(id:string)=>this.textures.exists("builtin:"+id);
+    const floor04=v04TerrainFloor(s,textureReady), wallRuns=v04TerrainWallRuns(s,textureReady);
+    const readyProp=(p:Vec)=>{
+      const feature=terrainProp04(s,p);
+      return feature&&v04TerrainProp(s,feature,textureReady);
+    };
+    const drawReadyProp=(p:Vec)=>{
+      if(wallRuns.covered.has(terrainWallAnchorKey04(p)))return true;
+      const using=readyProp(p);
+      if(!using)return false;
+      const occludes=Math.hypot(p.x-s.player.x,p.y-s.player.y)<using.footprintDiameter/2+16;
+      this.sprite(using.key,using.center,using.displaySize,0,occludes?.54:1,undefined,undefined,undefined,
+        {aspect:1,originX:using.originX,originY:using.originY});
+      return true;
+    };
+    const groundId = floor04?.key??map.ground,
       customGroundId = assetPack.assets[groundId] || castle ? groundId : "map.ground";
     const groundKey = this.textures.exists("custom:" + customGroundId)
       ? "custom:" + customGroundId
@@ -621,11 +728,13 @@ export class GameScene extends Phaser.Scene {
         .setOrigin(0)
         .setDepth(-1);
       this.ground.setVisible(true);
+      if(authoredTerrain&&this.terrainMask04)this.ground.setMask(this.terrainMask04);
+      else if(this.ground.mask)this.ground.clearMask();
       if (this.ground.texture.key !== groundKey)
         this.ground.setTexture(groundKey);
       if (this.ground.width !== W || this.ground.height !== H)
         this.ground.setSize(W, H);
-      this.ground.setTileScale(assetPack.assets[customGroundId]?.scale || 1);
+      this.ground.setTileScale(floor04?floor04.tileWorldSize/this.ground.texture.getSourceImage().width:assetPack.assets[customGroundId]?.scale || 1);
       this.ground.tilePositionX =
         this.cx - W / 2 - (assetPack.assets[customGroundId]?.x || 0);
       this.ground.tilePositionY =
@@ -635,7 +744,10 @@ export class GameScene extends Phaser.Scene {
       // This pass is below every actor/projectile/preview. Darkness never grades the scene as a whole.
       this.castleBackdrop ??= this.add.graphics().setDepth(-0.5);
       this.castleBackdrop.clear().setVisible(true);
-      paintCastleBackdrop(this.castleBackdrop, s, { x: this.cx - W / 2, y: this.cy - H / 2, w: W, h: H }, low, !!groundKey);
+      if(authoredTerrain&&this.terrainMask04)this.castleBackdrop.setMask(this.terrainMask04);
+      else if(this.castleBackdrop.mask)this.castleBackdrop.clearMask();
+      paintCastleBackdrop(this.castleBackdrop, s, { x: this.cx - W / 2, y: this.cy - H / 2, w: W, h: H }, low, !!groundKey,rock=>!!readyProp(rock));
+      for(const rock of s.rocks)drawReadyProp(rock);
     } else {
       this.castleBackdrop?.clear().setVisible(false);
       g.lineStyle(1, 0x779c80, 0.055);
@@ -682,16 +794,18 @@ export class GameScene extends Phaser.Scene {
           }
         }
       g.lineStyle(8, 0x7e9f80, 0.8);
-      g.strokeRect(sx(0), sy(0), LIMITS.world, LIMITS.world);
+      if(!s.chapterTerrain04)g.strokeRect(sx(0), sy(0), LIMITS.world, LIMITS.world);
       for (const rock of s.rocks) {
+        if(drawReadyProp(rock))continue;
         const crystal =
           rock.crystalId && env.crystals.find((x) => x.id === rock.crystalId);
+        const feature=terrainProp04(s,rock);
         this.sprite(
-          crystal ? "map.cavern.crystal" : map.rock,
+          crystal ? "map.cavern.crystal" : (feature&&terrainPropTexture04(feature.art))||map.rock,
           rock,
-          rock.r * 2.7,
+          feature ? rock.r * 2 : rock.r * 2.7,
           0,
-          1,
+          feature&&Math.hypot(rock.x-p.x,rock.y-p.y)<rock.r+16 ? .54 : 1,
           crystal
             ? crystal.type === "xp"
               ? 0xffe7a0
@@ -713,6 +827,22 @@ export class GameScene extends Phaser.Scene {
           g.strokeCircle(sx(rock.x), sy(rock.y), rock.r + 4);
         }
       }
+    }
+    // Decorations are not rocks. Keep the bridge above the floor and the
+    // window outside the ground mask, below the boundary/actors/telegraphs.
+    for(const feature of authoredTerrain?.features??[]){
+      if(feature.solid)continue;
+      const decor=v04TerrainDecoration(s,feature,textureReady);
+      if(!decor)continue;
+      this.sprite(decor.key,decor.center,decor.displaySize,0,1,undefined,undefined,undefined,
+        {aspect:1,originX:decor.originX,originY:decor.originY})
+        ?.setDepth(decor.layer==="under-actors"?-.6:-.4);
+    }
+    paintTerrainBoundary04(g,s,sx,sy);
+    for(const wall of wallRuns.links){
+      const distanceToWall=segmentDistance(p,wall.start,wall.end);
+      this.sprite(wall.key,wall.center,wall.height,wall.angle,distanceToWall<wall.height*.5+16?.72:1,undefined,undefined,undefined,
+        {aspect:wall.length/wall.height,originY:.5})?.setDepth(.2);
     }
     for (const candy of env.candies) {
       this.sprite("map.candy." + candy.kind, candy, 35);
@@ -858,7 +988,7 @@ export class GameScene extends Phaser.Scene {
             if(t.keys.startsWith("selena-")||t.keys==="mia-beam")g.lineStyle(Math.max(2,t.r*2),color,t.eta>0?.36:.72);
             g.lineBetween(x,y,sx(t.end.x),sy(t.end.y));
             if(t.keys==="selena-mark"&&t.heading&&t.center){
-              const view={center:{x:this.cx,y:this.cy},width:this.scale.width,height:this.scale.height};
+              const view={center:{x:this.cx,y:this.cy},width:this.viewWidth,height:this.viewHeight};
               const marks=projectCastleMark(t.center,t.heading,view);
               if(marks){
                 for(const [key,glyph,fill,ink] of [["sun","☀",0x7f6428,"#fff0a3"],["moon","☾",0x353973,"#ced1ff"]] as const){
@@ -1018,6 +1148,13 @@ export class GameScene extends Phaser.Scene {
     }
     const ownedCrossBodies=castleSeriesState(s)||cavernMultiRoute(s)||gardenMultiRoute(s);
     const artReady=(id:string)=>this.textures.exists("builtin:"+id);
+    const v04EnemyArt=v04BossArtEnabled();
+    const lifecycle=v04EnemyArt&&s.chapterTerrain04;
+    if(lifecycle)for(const r of retiredBossBodies04(s)){
+      const key=washedBossPoseTexture04(this.textures,r.pose,this.game.canvas.ownerDocument);
+      if(key)this.sprite(key,r.p,r.pose.size,0,r.alpha,undefined,undefined,r.pose.flip,r.pose.foot)?.setDepth(1.72);
+    }
+    const authoredFoot={aspect:1.5,originY:242/256};
     for (const e of s.enemies) {
       if (castle) paintCastleEnemyOutline(g, e, sx(e.x), sy(e.y), castle);
       const fleeing =
@@ -1037,12 +1174,36 @@ export class GameScene extends Phaser.Scene {
         ? "cavern.enemy."+e.kind+(e.cavernBoss?.shield?.broken?".broken":
          e.cavernQueen?.phase===1&&this.textures.exists("builtin:cavern.enemy.crystalQueen.kaleidoscope")?".kaleidoscope":"")
         : undefined;
-      this.sprite(
-        (ownedCrossBodies&&e.bossOrdinal!==undefined&&e.bossOrdinal>=5?cross25BodyArt(s,e,artReady):
-          castleArt&&artReady(castleArt)?castleArt:gardenArt&&artReady(gardenArt)?gardenArt:
-          cavernArt&&artReady(cavernArt)?cavernArt:s.ruleset==="forest-sample-v1"&&artReady(newEnemy)?newEnemy:undefined)
-        ??(e.kind==="mimic"&&!e.behavior?.awakened?"enemy.mimicDormant":"enemy."+e.kind),
-        e,
+      const twinKind = e.kind==="narlie"||e.kind==="noya" ? e.kind : undefined;
+      const twinArtId=twinKind?V04_TWIN_ART_IDS[twinKind==="narlie"?0:1]:undefined;
+      const twin=!!(e.hp>0&&s.chapterTerrain04&&twinKind&&e.cavernTwin&&cavernArt&&twinArtId&&v04TwinArtEnabled()&&artReady(twinArtId));
+      if(twin&&twinKind&&twinArtId){
+        const event=twinRelease04(s,e.id), age=event?s.time-event.at:Infinity;
+        const pose=v04TwinPose(twinKind,e,{branch04:true,fallbackFlip:s.player.x<e.x,
+          executed:event&&age>=0&&age<.36?{owner:event.owner,kind:event.kind,remaining:.36-age,directionX:event.direction.x}:undefined});
+        if(pose){
+          const frame=v04TwinFrame(twinKind,pose,age);
+          const yOffset=e.r*.56,size=e.r*2.7;
+          const drawn=this.sprite(twinArtId,{x:e.x,y:e.y+yOffset},size,0,e.hit>0?.55:1,undefined,frame,pose.flip,authoredFoot);
+          if(drawn&&lifecycle)rememberBossPose04(s,e,{id:twinArtId,frame,flip:pose.flip,size,yOffset,foot:authoredFoot});
+        }
+      }
+      const standardBossArt=(ownedCrossBodies&&e.bossOrdinal!==undefined&&e.bossOrdinal>=5?cross25BodyArt(s,e,artReady):
+        castleArt&&artReady(castleArt)?castleArt:gardenArt&&artReady(gardenArt)?gardenArt:
+        cavernArt&&artReady(cavernArt)?cavernArt:s.ruleset==="forest-sample-v1"&&artReady(newEnemy)?newEnemy:undefined);
+      const bossAction=!twin?v04BossAction(s,e,standardBossArt,v04EnemyArt,artReady):undefined;
+      const newBoss=bossAction??v04BossNeutral(s,e,standardBossArt,v04EnemyArt,artReady);
+      if(!twin&&newBoss){
+        const yOffset=e.r*(newBoss.floating?.33:.56),size=e.r*2.7;
+        const alpha=(e.hit>0?.55:1)*(lifecycle?.82+.18*arrivalBodyProgress04(s,e):1);
+        const drawn=this.sprite(newBoss.id,{x:e.x,y:e.y+yOffset},size,0,alpha,
+          e.hit>0?0xffffff:e.freeze>0?0x91dafa:e.burn>0?0xffb888:undefined,undefined,bossAction?.flip,authoredFoot);
+        if(drawn&&lifecycle)rememberBossPose04(s,e,{id:newBoss.id,flip:drawn.flipX,size,yOffset,foot:authoredFoot});
+      }
+      const ordinary=twin||newBoss?undefined:v04OrdinaryEnemy(s,e,v04EnemyArt,artReady);
+      if(!twin&&!newBoss) this.sprite(
+        ordinary?.id??standardBossArt??(e.kind==="mimic"&&!e.behavior?.awakened?"enemy.mimicDormant":"enemy."+e.kind),
+        ordinary?{x:e.x,y:e.y+e.r*(ordinary.floating?.33:.56)}:e,
         e.r * 2.7 * (1 + bob),
         fleeing
           ? Math.sin(s.time * 28 + e.id) * 0.12
@@ -1059,6 +1220,7 @@ export class GameScene extends Phaser.Scene {
             : e.burn > 0
               ? 0xffb888
               : undefined,
+        undefined,undefined,ordinary?{aspect:1.5,originY:242/256}:undefined,
       );
       if (e.freeze > 0 || e.burn > 0 || e.slow > 0) {
         g.lineStyle(
@@ -1202,21 +1364,28 @@ export class GameScene extends Phaser.Scene {
       frames,
       custom?.fps || CHARACTER_ACTIONS[actor.action].fps,
     );
+    const ward=w.meiluCue;
+    const authoredArt=liveV04PlayerFrame(s,actor.action,phase,v04PlayerArtEnabled(),key=>this.textures.exists("builtin:"+key),
+      ward?.kind==="ward"&&s.time>=ward.at&&s.time-ward.at<.17)
+      ??(!phase&&s.phase==="playing"?rangerWalkFrame04(this.rangerGait04,actor.action,s.character,!!s.chapterTerrain04,
+        key=>this.textures.exists("builtin:"+key),undefined,true):undefined);
+    const neutralArt=authoredArt?.id;
     this.sprite(
-      id,
+      neutralArt ?? id,
       p,
-      id === actionId ? 96 : 80,
+      id === actionId&&!neutralArt ? 96 : 80,
       0,
       chapterPlayerAlpha(s.phase==="playing"&&p.invincible>0,s.time,
         this.activeChapterDisplay?.flash),
       undefined,
-      frame,
+      authoredArt?.frame ?? frame,
       facing,
+      neutralArt ? {aspect:1.5,originY:242/256} : undefined,
     );
     this.game.canvas.dataset.forestKeyPose = phase;
     this.game.canvas.dataset.characterAction = actor.action;
-    this.game.canvas.dataset.characterFrame = String(frame);
-    this.game.canvas.dataset.characterTexture = id;
+    this.game.canvas.dataset.characterFrame = String(authoredArt?.frame ?? frame);
+    this.game.canvas.dataset.characterTexture = neutralArt ?? id;
     if (s.phase === "reviving") {
       const radius = 35 + ensureRevival(s).elapsed * 160;
       g.lineStyle(4, 0xffe3a6, 0.85);
@@ -1302,17 +1471,29 @@ export class GameScene extends Phaser.Scene {
     this.game.canvas.dataset.effectBudget = String(this.fxLimit);
     const danger = this.danger;
     danger.clear();
+    if(s.chapterTerrain04){
+      for(const enemy of s.enemies) {
+        const trace=twinLanceTrace04(s,enemy);
+        if(trace)drawTwinLance04(danger,trace,p=>({x:sx(p.x),y:sy(p.y)}));
+      }
+    }
     this.friendly.clear();
     const opacity=display?.ownOpacity??1;
     this.chapterOwnVfx?.clear();
     const own=opacity!==1&&this.chapterOwnVfx?this.chapterOwnVfx.setAlpha(opacity):this.friendly;
     paintForestPlayerVfx(own, s, w.effects, sx, sy, this.settings.quality, {width:W,height:H});
+    if(s.chapterTerrain04&&v04SkillVfxEnabled()){
+      const project=(p:{x:number;y:number})=>({x:sx(p.x),y:sy(p.y)});
+      paintAuthoredSkillVfx04(own,s,w.effects,project,{width:W,height:H},this.settings.quality==="high"?7:4);
+      paintHostedCombatVfx04(danger,s,w.effects,project,{width:W,height:H},this.settings.quality==="high"?6:3);
+      paintHostilePrisms04(danger,s.bullets,project,{width:W,height:H});
+    }
     this.forestWeaponsLayer.clear();
     if(display)this.forestWeaponsLayer.setAlpha(opacity);
     if (forestCombat(s) && s.journey?.growth?.universalRuntime) {
       this.forestWeaponsLayer.setPosition(sx(0), sy(0));
       paintForestUniversals(s, this.forestWeaponsLayer, (v,r) =>
-        sx(v.x) >= -r && sy(v.y) >= -r && sx(v.x) <= this.scale.width + r && sy(v.y) <= this.scale.height + r);
+        sx(v.x) >= -r && sy(v.y) >= -r && sx(v.x) <= this.viewWidth + r && sy(v.y) <= this.viewHeight + r);
     }
     if (forestCombat(s) && !this.paused) {
       const numbers = w.forestNumbers();
@@ -1527,7 +1708,7 @@ export class GameScene extends Phaser.Scene {
       g.strokeCircle(sx(e.x), sy(e.y), e.r * (1 - a * 0.4));
     }
     // A minimal minimap always shows boundaries and living bosses.
-    if (W > 700) {
+    if (!this.battleView && W > 700) {
       const size = this.touch?.enabled && H < 500 ? 72 : 130,
         mx = W - size - 28,
         my = this.touch?.enabled && H < 500 ? 70 : 100;

@@ -1,0 +1,40 @@
+{
+  "role": "nicole",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.183,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "ee75d76550ac9fedea8a74ef1f0164f02f84746536780f7cbe0178c29af5b2d4",
+      "source_support_px": [
+        515,
+        1235
+      ],
+      "source_root_px": [
+        625,
+        1235
+      ],
+      "source_alpha128_bbox": [
+        185,
+        19,
+        1061,
+        1237
+      ],
+      "frame_alpha128_bbox": [
+        112,
+        20,
+        272,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "e0a6f4b5bffdd7c8d2d5339256f0e5fa99c329bf3c926b7538fa18c063e9961b"
+}

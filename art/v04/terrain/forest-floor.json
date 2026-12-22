@@ -1,0 +1,22 @@
+{
+  "master_sha256": "178fbcd57c8eaecd88931d33f8cab7f66c37439f8d9105b56e5347f34c8d93f2",
+  "tile_sha256": "1e2e701a8f5bb32b2cd70d0569a32038b94cebef10c6a16faece220ebd843cd1",
+  "masterSize": [
+    1254,
+    1254
+  ],
+  "tileSize": [
+    512,
+    512
+  ],
+  "comparedBaselineAverageRGBStep": {
+    "x": 5.464192708333333,
+    "y": 5.604166666666667
+  },
+  "normalizedAverageRGBStep": {
+    "x": 0,
+    "y": 0
+  },
+  "neutralizedBorderPx": 12,
+  "untouchedCenterShare": 0.908447
+}

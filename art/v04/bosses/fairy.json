@@ -1,0 +1,40 @@
+{
+  "role": "fairy",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.19,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "1fc2bf773fffe49353f4fe5d658fedafcf692168cc39357adfa863c14d0c760f",
+      "source_support_px": [
+        395,
+        1197
+      ],
+      "source_root_px": [
+        625,
+        1170
+      ],
+      "source_alpha128_bbox": [
+        40,
+        65,
+        1175,
+        1199
+      ],
+      "frame_alpha128_bbox": [
+        81,
+        32,
+        297,
+        247
+      ]
+    }
+  ],
+  "atlas_sha256": "2e5b2feae1cff15fa34e0b8a64a6a439947846cb4b1ddec65984856a2e77fdbb"
+}

@@ -1,0 +1,40 @@
+{
+  "role": "seer",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.192,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "2afd4560e32400c9a281a8219b944c24a73896bef19c4d59106d44875c1c2aed",
+      "source_support_px": [
+        645,
+        1183
+      ],
+      "source_root_px": [
+        625,
+        1183
+      ],
+      "source_alpha128_bbox": [
+        97,
+        73,
+        1150,
+        1185
+      ],
+      "frame_alpha128_bbox": [
+        91,
+        29,
+        293,
+        241
+      ]
+    }
+  ],
+  "atlas_sha256": "51e09c117e9655a82f45563f63b979a5d58e26536a576ebe00f1def9e6c83037"
+}

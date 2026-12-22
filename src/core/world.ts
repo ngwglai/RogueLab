@@ -1,3 +1,6 @@
+import {noteBossMotion04} from "./chapterBossMotion04";
+import {emitVisualEvent04} from "./chapterVisualEvents04";
+import {terrainMove04,terrainRunFits04} from "./chapterTerrain04";
 import { masteryLandingCheck, MASTERY_TRIAL, ownedMastery } from "./forestMasteryPrivate";
 import { showForestTimeWalker } from "./forestCombatActions";
 import { finishForestTimeWalker, forestStopStartsFrame, FOREST_IMPACT_CLOCKS, pruneForestImpactClocks } from "./forestImpactClocks";
@@ -185,7 +188,7 @@ export class World extends Combat {
         forestTravelRatio(s)*MASTERY_TRIAL.blinkDistanceMultiplier:0;
       const landing=start?{x:start.x+p.dx*range,y:start.y+p.dy*range}:undefined;
       const blinkSolids=landing?[...s.rocks,...activeForestSolids(s)]:[];
-      if(!landing||masteryLandingCheck(blinkSolids)(landing)){
+      if(!landing||masteryLandingCheck(blinkSolids)(landing)&&terrainRunFits04(s,landing,16)){
         if (sampled) onGrowthDash(s);
         if (p.upgrades.glass_comet) {
           p.hp = Math.max(Math.min(1, p.hp), p.hp * (1 - CORE_PARAMS.comet.cost));
@@ -242,8 +245,8 @@ export class World extends Combat {
         }
       } else moveForestPlayer(s, motion.x * speed, motion.y * speed);
     } else {
-      move(
-        p,
+      terrainMove04(
+        s,p,
         motion.x * p.speed * temporary(s, "speed") * dt * (p.dash > 0 ? 4 : 1),
         motion.y * p.speed * temporary(s, "speed") * dt * (p.dash > 0 ? 4 : 1),
         16,
@@ -252,9 +255,11 @@ export class World extends Combat {
     }
     if(from)gardenTravel={from,to:{x:p.x,y:p.y},velocity:{x:(p.x-from.x)/dt,y:(p.y-from.y)/dt}};
     castlePlayerBounds(s);
+    const terrainSafe=s.chapterTerrain04?{x:p.x,y:p.y}:undefined;
     director(this, dt);
     if (s.phase !== "playing" || s.chapterFence) return;
     ai(this, dt, gardenTravel);
+    if(terrainSafe&&!terrainRunFits04(s,p,16))Object.assign(p,terrainSafe);
     if ((s.phase as string) !== "playing") {
       this.settleDeaths();
       return;
@@ -275,6 +280,7 @@ export class World extends Combat {
     this.projectiles(dt);
     if(sampled)pruneForestImpact(s);
     castlePlayerBounds(s);
+    if(terrainSafe&&!terrainRunFits04(s,p,16))Object.assign(p,terrainSafe);
     // Mage mastery is a no-sweep movement whose landing already happened this frame.
     // Sample settled feet after the existing map bounds, never the pre-clamp intent.
     if(blinkLanded&&s.phase==="playing"&&finishForestTimeWalker(s,s.time))
@@ -335,6 +341,8 @@ export class World extends Combat {
       s.stats.kills = Math.min(LIMITS.number, s.stats.kills + 1);
       const def = ENEMIES[e.kind];
       this.sound(def.boss ? "bossDefeat" : "death");
+      if(def.boss&&s.chapterTerrain04)noteBossMotion04(s,e,"defeat");
+      if(s.chapterTerrain04&&def.boss)emitVisualEvent04(s,{kind:"defeat",id:e.id,p:e,radius:e.r,source:e.kind});
       if (e.kind === "splitter" && !e.behavior?.child) {
         for (let i = 0; i < ENV_RULES.children; i++)
           childSpawn(this, e, "splitter", {

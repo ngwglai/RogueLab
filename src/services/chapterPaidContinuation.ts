@@ -64,7 +64,7 @@ export function paidChapterRules<H extends Host,C extends CapReason>({host,label
       r.mode==="endless"&&r.environment?.mapId===host&&r.chapterRoundMode===undefined&&
       r.wave!==undefined&&r.wave.number<=PRIVATE_CHAPTER_FENCE_AFTER;
     return keepsChapterPurchasedSkills(previous,r)&&tally(r)&&modeMatches&&(previous.mode==="standard"||previous.chapterRoleEndlessTrial===r.chapterRoleEndlessTrial)&&r.character===s.character&&r.recordId===s.recordId&&r.seed===s.seed&&r.ruleset===s.ruleset&&
-      r.chapterQa===s.chapterQa&&r.chapterCardPool===s.chapterCardPool&&r.chapterImpactTrial===s.chapterImpactTrial&&r.chapterEdition===s.chapterEdition&&r.victoryClaimed===true&&
+      r.chapterTerrain04===s.chapterTerrain04&&r.chapterQa===s.chapterQa&&r.chapterCardPool===s.chapterCardPool&&r.chapterImpactTrial===s.chapterImpactTrial&&r.chapterEdition===s.chapterEdition&&r.victoryClaimed===true&&
       r.journey?.bossMask===s.journey!.bossMask&&r.journey!.paidKills===0&&r.journey!.paidBosses===0&&
       sameChapterTalentRanks(s.journey!.ranks,r.journey!.ranks)&&keepsChapterRerolls(previous,r)&&
       r.time+1e-7>=previous.time&&r.nextId>=previous.nextId&&r.wave!.number>=previous.wave!.number&&

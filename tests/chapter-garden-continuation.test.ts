@@ -324,7 +324,10 @@ it("atomically pays new Garden standard and continuation at real death/cap once 
 it("routes Garden actions to the same terminal pane without restyling the short HUD",()=>{
  const read=(p:string)=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
  const code=read("src/chapterQaMain.ts"),html=read("chapters-qa.html");
- expect(code).toContain("if(!box.isConnected)liveResult.append(box)");
+ // The complete edition nests the same action node in its result dialog; older chapter
+ // presentation still mounts into the shared live-result container itself.
+ expect(code).toContain('if(!box.isConnected)(liveResult.querySelector("[data-cp-result-extra]")??liveResult).append(box)');
+ expect(read("src/ui/chapterProgressOverlay.ts")).toContain("cpResultExtra");
  expect(code).not.toContain("choices.append(box)");
  expect(code).toContain("drawChoices(s);drawShop(s);showLiveResult(s)");
  expect(code).toContain('showLiveResult();play.hidden=true;camp.hidden=false');

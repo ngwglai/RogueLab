@@ -1,0 +1,40 @@
+{
+  "role": "queen-kaleidoscope",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.183,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "ba711c5a07d834c6388fd338482e0c090e8089a487096f12128e0ad51a98fe66",
+      "source_support_px": [
+        685,
+        1233
+      ],
+      "source_root_px": [
+        625,
+        1233
+      ],
+      "source_alpha128_bbox": [
+        240,
+        31,
+        1010,
+        1235
+      ],
+      "frame_alpha128_bbox": [
+        122,
+        22,
+        262,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "b984a4388d41a21d0226675be502e8e24b04dc9b26d953f36fc3220239081988"
+}

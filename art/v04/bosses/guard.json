@@ -1,0 +1,40 @@
+{
+  "role": "guard",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.192,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "a746318781cbce0b0d78a4a99dc53d4d0384180207f4c6b9803abf327100823f",
+      "source_support_px": [
+        795,
+        1129
+      ],
+      "source_root_px": [
+        625,
+        1129
+      ],
+      "source_alpha128_bbox": [
+        44,
+        125,
+        1210,
+        1131
+      ],
+      "frame_alpha128_bbox": [
+        80,
+        49,
+        304,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "dff2264ae336c4dade6753c995803110bbdbad1f21673f90e09067dcfbd6dd82"
+}

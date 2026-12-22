@@ -1,0 +1,40 @@
+{
+  "role": "flora",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.183,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "aeb5a8cfed66838360b4714eca01ac85bb02fae3a6ff49b8bc2207597aa0e4fa",
+      "source_support_px": [
+        563,
+        1228
+      ],
+      "source_root_px": [
+        659,
+        1228
+      ],
+      "source_alpha128_bbox": [
+        78,
+        36,
+        1173,
+        1231
+      ],
+      "frame_alpha128_bbox": [
+        86,
+        24,
+        286,
+        243
+      ]
+    }
+  ],
+  "atlas_sha256": "e6b2d34c28d4b9a82392a8b426775d079f086f55eea9c68dd6621ce203123412"
+}

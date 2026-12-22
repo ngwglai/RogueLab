@@ -195,9 +195,11 @@ export function makeChapterEdgeDanger(canvas:HTMLCanvasElement){
           vw=visual?.width??win!.innerWidth,vh=visual?.height??win!.innerHeight;
     if(!a.width||!a.height||!f.width||!f.height||!view.width||!view.height)return;
     const scaleX=view.width/a.width,scaleY=view.height/a.height,exclude:Box[]=[];
-    const compact=doc.documentElement.classList.contains("chapter-complete-short");
-    const current=new Set<Element>(Array.from(play!.querySelectorAll(controlSelector+
-      (compact?",#mastery-qa-open,#chapter-cast,.chapter-mobile-audio-link":""))));
+    const battle=play!.hasAttribute?.("data-battle-viewport");
+    const compact=battle||doc.documentElement.classList.contains("chapter-complete-short");
+    const extras=(battle?",[data-battle-reserve]":"")+
+      (compact?",#mastery-qa-open,#chapter-cast,.chapter-mobile-audio-link":"");
+    const current=new Set<Element>(Array.from(play!.querySelectorAll(controlSelector+extras)));
     for(const control of observed)if(!current.has(control))resize?.unobserve(control);
     for(const control of current){
       if(!observed.has(control))resize?.observe(control);
@@ -222,7 +224,7 @@ export function makeChapterEdgeDanger(canvas:HTMLCanvasElement){
   return {
     refresh(s:Run|undefined,paused:boolean,view:BattleView){
       const active=!paused&&s&&s.phase==="playing"&&!doc.hidden&&!play.hidden&&shop.hidden&&
-        choice.childElementCount===0&&doc.documentElement.classList.contains("touch-controls")&&media.matches&&
+        choice.childElementCount===0&&(play.hasAttribute?.("data-battle-viewport")||doc.documentElement.classList.contains("touch-controls")&&media.matches)&&
         (s.wave?.number===5&&inPrivateChapter(s,"cavern")||s.wave?.number===15&&inPrivateChapter(s,"castle"));
       if(!active){badge.hidden=true;return;}
       if(dirty||measuredWidth!==view.width||measuredHeight!==view.height){

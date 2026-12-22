@@ -3,7 +3,7 @@ import type {GardenActor,GardenArena} from "./gardenEncounters";
 export type BoxKind="red"|"blue"|"yellow"|"black";
 export type Box={id:number;kind:BoxKind;p:Vec;vx:number;vy:number;fuse:number;chain:number;hp:number;armed:boolean;kickUntil:number};
 export interface Nicole extends Vec {id:number;hp:number;maxHp:number;power:number;age:number;mode:"hunt"|"telltale"|"wind";clock:number;turn:number;next:number;dashLeft:number;aim:Vec;boxes:Box[];}
-export type ClockEvent={type:"blast";shape:BoxKind;at:Vec;range:number;targets:number[]}|{type:"jump";to:Vec}|{type:"key-open"}|{type:"rewind"}|{type:"spawn";id:number};
+export type ClockEvent={type:"blast";id:number;shape:BoxKind;at:Vec;range:number;targets:number[]}|{type:"jump";to:Vec}|{type:"key-open"}|{type:"rewind"}|{type:"spawn";id:number};
 const dist=(p:Vec,q:Vec)=>Math.hypot(p.x-q.x,p.y-q.y);
 const colors=["red","blue","yellow","black"] as const;
 export const newNicole=(id:number,p:Vec,maxHp:number):Nicole=>({
@@ -58,7 +58,7 @@ export function stepNicole(n:Nicole,a:GardenArena,dt:number,travel?:GardenTravel
   n.boxes=n.boxes.filter(x=>x!==b);
   const range=b.kind==="blue"?116:b.kind==="yellow"?134:b.kind==="black"?72:94;
   const targets=[p,...a.normal,{...n,r:36}].filter(v=>v.hp>0&&hit(b.p,v,b.kind,range)).map(x=>x.id);
-  out.push({type:"blast",shape:b.kind,at:b.p,range,targets});
+  out.push({type:"blast",id:b.id,shape:b.kind,at:b.p,range,targets});
   if(b.kind==="black")for(let i=0;i<3;i++){
    const angle=i*2.1, point={x:Math.max(18,Math.min(a.size-18,b.p.x+Math.cos(angle)*50)),y:Math.max(18,Math.min(a.size-18,b.p.y+Math.sin(angle)*50))};
    const x=box(n,point,"red",.82+i*.12,0,a);if(x)out.push({type:"spawn",id:x.id});

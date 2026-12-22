@@ -1,0 +1,40 @@
+{
+  "role": "selena-finale",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.183,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "2489f963cb6fc24efdcf637c0d3006ab30394f4d7bd82877f72e9711fcb07c4d",
+      "source_support_px": [
+        476,
+        1222
+      ],
+      "source_root_px": [
+        625,
+        1222
+      ],
+      "source_alpha128_bbox": [
+        159,
+        27,
+        1071,
+        1224
+      ],
+      "frame_alpha128_bbox": [
+        107,
+        23,
+        274,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "3cd72de86ba417727d507f05662224ed563a706290a9e12ed3af9d374c6db054"
+}

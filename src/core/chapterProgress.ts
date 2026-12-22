@@ -1,3 +1,4 @@
+import {chapterTerrain04Enabled,initializeTerrain04} from "./chapterTerrain04";
 import {chapterPreview} from "./chapterEdition";
 import {fullChapterRanks} from "./chapterForestTalents";
 import {FRESH_ROLE_ENDLESS_UNIFIED, ROLE_ENDLESS_MAX_WAVE} from "./chapterRules";
@@ -55,6 +56,7 @@ export function createChapterRun(progress:ChapterProgress,chapter:unknown,hero:u
   run.recordId=id;
   if(impactEdition&&completeChapterEdition()){
     run.chapterEdition=COMPLETE_CHAPTER_EDITION;
+    if(chapterTerrain04Enabled())initializeTerrain04(run,chapter);
     if(chapter!=="forest"&&mode==="endless")run.chapterRoleEndlessTrial=FRESH_ROLE_ENDLESS_UNIFIED;
   }
   if(impactEdition&&forestImpactTrialEnabled())run.chapterImpactTrial=1;

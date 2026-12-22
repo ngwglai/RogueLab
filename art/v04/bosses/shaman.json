@@ -1,0 +1,40 @@
+{
+  "role": "shaman",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.192,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "f4d735ed9973ad811129f6ce2f347490da2caf8ed943f2bef236247c6f048289",
+      "source_support_px": [
+        375,
+        1129
+      ],
+      "source_root_px": [
+        625,
+        1129
+      ],
+      "source_alpha128_bbox": [
+        32,
+        125,
+        1178,
+        1131
+      ],
+      "frame_alpha128_bbox": [
+        78,
+        49,
+        298,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "efe430a53a5834fe44e7e58de016cd3db0ef3a40ef766a1c2c0d5b75e740d780"
+}

@@ -1,19 +1,32 @@
+import {progressionArt} from "./ui/chapterProgressArt";
+import {v04LibraryBossImage,v04LibrarySkillImage} from "./data/v04LibraryArt";
+import {chapterTerrain04Enabled} from "./core/chapterTerrain04";
+import { mountChapterCampaignMenu } from "./ui/campaignChapterMenu";
+import {mountChapterBattleFrame} from "./ui/chapterBattleFrame";
+import {mountChapterBattlePause} from "./ui/chapterBattlePause";
 import {chapterPreview} from "./core/chapterEdition";
 import {fullChapterRanks} from "./core/chapterForestTalents";
-import {mountCamp,observeRun,discoveredKill,discoveredCard} from "./ui/starLibrary";
+import {observeRun,discoveredKill,discoveredCard,campaignDiscovered,openBook} from "./ui/starLibrary";
 import "./ui/starCamp.css";
 import { CHAPTER_COMPLETE_SHORT_QUERY, chapterShortHeight } from "./ui/chapterShortViewport";
 import {paintChapterContinuationButton,stageChapterContinuationButton} from "./ui/chapterContinuationButton";
 import {freshEndlessRun} from "./services/chapterFreshEndlessPayment";
 import {completeChapterEdition} from "./core/chapterEdition";
 import {chapterDrawPick} from "./ui/chapterDrawPick";
+import {closeChapterProgressOverlay,paintChapterCardDraw,paintChapterProgressShop,
+  paintChapterProgressResult,shopArticle,showChapterCardPickup,type ChapterProgressShelf,
+  type ChapterProgressShop} from "./ui/chapterProgressOverlay";
+import {paintChapterTalentAtlas} from "./ui/chapterTalentAtlas";
+import {chapterForgeProjection,chapterSkillProjection,chapterWeaponProjection} from "./ui/chapterProgressNumbers";
+import {activeUniversalWeapons,forestGrowth,universalCapacity} from "./core/forestGrowthState";
+import {equippedWeaponRank} from "./core/forestRewards";
 import { defaultChapterDisplayPrefs, readChapterDisplayPrefs, shouldPauseChapterOnBlur, writeChapterDisplayPrefs } from "./input/chapterDisplayPrefs";
 import { CHAPTER_TOUCH_SLOTS, type ChapterTouchLayout, readChapterTouchLayout,
   writeChapterTouchLayout, defaultChapterTouchLayout, chapterTouchSlotOrder,
   placeChapterJoystick } from "./input/chapterTouchLayout";
 import { ChapterDesktopKeys, CHAPTER_KEY_ACTIONS, CHAPTER_KEY_OPTIONS, chapterKeyLabel,
   readChapterKeyBindings, writeChapterKeyBindings, plainChapterKeyboard, chapterKeyboardBlocked } from "./input/chapterDesktopKeys";
-import { chapterForgeBatchQuote, chapterWeaponToggles, type ChapterShopQuote } from "./core/chapterShopActions";
+import { chapterForgeBatchQuote, chapterForgeSingleQuote, chapterWeaponUpgradeQuote, chapterWeaponToggles, type ChapterShopQuote } from "./core/chapterShopActions";
 import { chapterShopCanToggle } from "./ui/chapterShopInput";
 import { chapterSkillQuotes } from "./core/chapterSkillGrowth";
 import { chapterQQuote } from "./core/chapterSkillTrial";
@@ -41,7 +54,8 @@ import { chapterRerollQuotes, chapterTalentPath, chapterTalentSpend, CHAPTER_REW
 import type { Mode, Run } from "./core/types";
 import { World } from "./core/world";
 import { CHARACTERS, UPGRADES } from "./data/content";
-import { FOREST_CARDS } from "./data/cards/starlight";
+import { FOREST_CARDS, FOREST_WEAPONS } from "./data/cards/starlight";
+import { WEAPONS } from "./data/weapons";
 import { forestCharacter } from "./data/characters";
 import { forestSkill } from "./data/forestSkills";
 import { mapDefinition } from "./data/maps";
@@ -86,7 +100,10 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
   let storage:Pick<Storage,"getItem"|"setItem">|undefined;
   if(withChapterAudio)try{
     const prefs=window.localStorage;
-    storage=withForestV2?{getItem:key=>prefs.getItem(key+(completeChapterEdition()?":chapters-complete-v1":naturalMastery?":mastery-natural-qa":":forest-v2")),setItem:(key,value)=>prefs.setItem(key+(completeChapterEdition()?":chapters-complete-v1":naturalMastery?":mastery-natural-qa":":forest-v2"),value)}:prefs;
+    const progressPrefs=chapterTerrain04Enabled()
+      ? (chapterPreview()?":chapters-04-v1-preview":":chapters-04-v1")
+      : (chapterPreview()?":chapters-complete-v1-preview":":chapters-complete-v1");
+    storage=withForestV2?{getItem:key=>prefs.getItem(key+(completeChapterEdition()?progressPrefs:naturalMastery?":mastery-natural-qa":":forest-v2")),setItem:(key,value)=>prefs.setItem(key+(completeChapterEdition()?progressPrefs:naturalMastery?":mastery-natural-qa":":forest-v2"),value)}:prefs;
   }catch{/* Private fallback. */}
   const initialVolume=storage?readChapterVolume(storage):.4;
   const feedback=withChapterAudio?new ChapterFeedbackAudio(initialVolume):undefined;
@@ -153,13 +170,35 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     lastCampResult=key;
     const latest=chapterResultDetails(slot,forestLedger,undefined,false,{ledger:caveLedger},{ledger:gardenLedger},{ledger:castleLedger});
     campResult.hidden=!latest;
-    paintChapterResultDetails(find("chapter-camp-result-body"),latest);
+    if(completeChapterEdition())paintChapterProgressResult(find("chapter-camp-result-body"),latest);
+    else paintChapterResultDetails(find("chapter-camp-result-body"),latest);
   }
   function showLiveResult(s?:Run){
-    const key=s&&finished(s)?[s.recordId,s.mode,s.phase,slot?.revision,carrying,caveCarrying,gardenCarrying,castleCarrying].join(":"):"";
+    const key=s&&finished(s)?[s.recordId,s.mode,s.phase,slot?.revision,carrying,caveCarrying,gardenCarrying,castleCarrying,busy].join(":"):"";
     if(key===lastLiveResult)return;
     lastLiveResult=key;
-    paintChapterResultDetails(liveResult,key?chapterResultDetails(slot,forestLedger,s,carrying,{ledger:caveLedger,carrying:caveCarrying},{ledger:gardenLedger,carrying:gardenCarrying},{ledger:castleLedger,carrying:castleCarrying}):undefined);
+    const result=key?chapterResultDetails(slot,forestLedger,s,carrying,{ledger:caveLedger,carrying:caveCarrying},{ledger:gardenLedger,carrying:gardenCarrying},{ledger:castleLedger,carrying:castleCarrying}):undefined;
+    if(!completeChapterEdition()){paintChapterResultDetails(liveResult,result);return;}
+    if(!s||!result||!slot){paintChapterProgressResult(liveResult,undefined);return;}
+    const map=result.chapter,role=result.hero,type=s.mode;
+    const host=runPaidHost(s), joinForest=map==="forest"&&canJoinForest(slot,forestLedger);
+    const joinPaid=map!=="forest"&&paidStandard()&&!paidCarrying()&&canJoinPaid(host);
+    paintChapterProgressResult(liveResult,result,{busy,toMap:()=>{void requestHome("maps");},toMenu:()=>{void requestHome("camp");},
+      retry:chapterAvailable(slot.progress,map,type)&&!forestInProgress(forestLedger)&&!hasPaidActive()?e=>{
+        unlockFeedback(e);
+        void exclusive(async()=>beginSelectedRun(map,role,type,undefined));
+      }:undefined,
+      continueRun:joinForest?e=>{
+        unlockFeedback(e);
+        void exclusive(async()=>{
+          await reloadSlot();
+          if(!slot||!canJoinForest(slot,forestLedger)||hasPaidActive())throw Error("同局续战资格已变化。");
+          await storeForest({kind:"continue-forest"});
+          if(!forestLedger?.current||!forestInProgress(forestLedger))throw Error("没有新认领的森林无尽。");
+          await adopt(forestLedger.current,true);
+        });
+      }:joinPaid?e=>{unlockFeedback(e);void beginPaid(host);}:undefined,
+    });
   }
   const shortMedia=completeChapterEdition()?window.matchMedia(CHAPTER_COMPLETE_SHORT_QUERY):undefined;
   const updateShortViewport=()=>{
@@ -177,10 +216,14 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     window.visualViewport?.addEventListener("resize",updateShortViewport);
   }
   let game:Phaser.Game|undefined;
+  let battle:ReturnType<typeof mountChapterBattleFrame>|undefined,
+    pauseUi:ReturnType<typeof mountChapterBattlePause>|undefined;
+  const battleEdition=completeChapterEdition();
   // The camp hides the arena. Phaser's automatic RESIZE mode can otherwise
   // treat that legitimate hidden state as a permanent zero-sized surface.
   const fitArena=()=>{
     const canvas=game?.canvas, width=arena.clientWidth, height=arena.clientHeight;
+    if(battle&&!play.hidden){battle.fit();if(width&&height)applyTouchPlacement(width,height);return;}
     if(withForestV2&&width&&height)applyTouchPlacement(width,height);
     if(!canvas || !width || !height || (canvas.width===width && canvas.height===height))return;
     game!.scale.resize(width,height);
@@ -208,11 +251,13 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
   const activeCave=()=>!!caveLedger&&cavernInProgress(caveLedger);
   let chapter:ChapterId="forest", hero:ChapterHero="ranger", mode:Mode="standard";
   let roundMode:ChapterRoundMode|undefined;
-  let shopOpen=false, lastChoice="", lastShop="", lastHealth="", lastProfile=-1;
+  let shopOpen=false, lastChoice="", lastShop="", lastHealth="", lastProfile=-1, lastShopReceipt="";
+  let shopOpenedPaused=false;
   const buyUniversal=chapterWeaponClickGuard();
   const grade=["","一阶","二阶","三阶"] as const;
+  const cdScale=[0,0,0,0];
   const touch=new TouchControls(()=>world?.s,()=>scene.game?.canvas,
-    ()=>({x:scene.scale.width,y:scene.scale.height}),()=>{});
+    ()=>({x:scene.viewWidth,y:scene.viewHeight}),()=>{},()=>battle?.bounds());
   scene.touch=touch; touch.configure();
   let touchLayout=readChapterTouchLayout(completeChapterEdition()?storage:undefined), placementKey="";
   const touchField=find("chapter-field"),joyButton=find("chapter-joy");
@@ -241,6 +286,12 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
       schools.append(...desired);
   }
   const htmlButton=(id:string)=>find<HTMLButtonElement>(id);
+  const abandonButton=completeChapterEdition()?document.createElement("button"):undefined;
+  if(abandonButton){
+    abandonButton.id="chapter-abandon";abandonButton.type="button";abandonButton.textContent="放弃本局";
+    abandonButton.disabled=true;
+    htmlButton("chapter-home").after(abandonButton);
+  }
   const say=(message:string)=>{ notice.textContent=message; };
   const locked=()=>!ready || !slot || busy;
   const finished=(s:Run|undefined)=>!!s&&(thisPaidTerminal(s)||cappedChapterRecord(slot,s));
@@ -313,6 +364,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     find("chapter-talent-list").replaceChildren(...expeditionRows.map(item));
     find("chapter-talent-armament-list").replaceChildren(...armamentRows.map(item));
     find("chapter-talent-guardian-list").replaceChildren(...guardianRows.map(item));
+    if(completeChapterEdition())paintChapterTalentAtlas(talentSection,{expedition:expeditionRows,armament:armamentRows,guardian:guardianRows},chapterPreview());
     const reset=htmlButton("chapter-talent-reset");
     reset.hidden=chapterPreview();
     reset.textContent=spent?"免费洗点 · 返还 "+spent+" 星尘":"免费洗点 · 暂无投入";
@@ -395,9 +447,19 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     const b=addButton(name(id),()=>{hero=id;roundMode=undefined;paintCamp();},"chapter-hero-"+id);
     find("chapter-heroes").append(b); return [id,b] as const;
   }));
-  const updateCamp=completeChapterEdition()?mountCamp(camp):undefined;
+  const menu = completeChapterEdition() ? (() => {
+    const modes=htmlButton("chapter-standard").parentElement!;
+    modes.append(find("chapter-mode-scope"));
+    const legacyHelp=camp.querySelector<HTMLElement>(":scope > p");
+    for(const oldTitle of Array.from(camp.querySelectorAll<HTMLElement>(":scope > h2")))oldTitle.hidden=true;
+    const oldRecords=find("chapter-records").parentElement;
+    if(oldRecords)oldRecords.hidden=true;
+    return mountChapterCampaignMenu({camp,progressionArt,atlasMedia:{enemy:v04LibraryBossImage,skill:v04LibrarySkillImage},maps:find("chapter-maps"),modes,heroes:find("chapter-heroes"),
+      start:htmlButton("chapter-start"),resume:htmlButton("chapter-continue"),backup:htmlButton("chapter-restore"),
+      talents:find("chapter-talents"),settings:find("chapter-desktop-keyboard"),result:find("chapter-camp-result"),
+      help:legacyHelp??undefined,discovery:campaignDiscovered,homeRows:[forestCamp,caveCamp,gardenCamp,castleCamp].filter((row):row is HTMLElement=>!!row)});
+  })() : undefined;
   function paintCamp() {
-    updateCamp?.(hero,chapter,slot?.progress);
     if(talentConfirm&&talentConfirm.revision!==slot?.revision)talentConfirm=undefined;
     for(const [id,b] of maps) {
       const n=slot ? chapterBest(slot.progress,id) : 0;
@@ -424,7 +486,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     const caveActive=activeCave(), gardenActive=activeGarden(), castleActive=activeCastle(), paidActive=caveActive||gardenActive||castleActive;
     start.disabled=locked()||!available||forestActive||paidActive||!!talentConfirm;
     start.textContent=roundMode===CAVERN_MULTI_MODE?"从第1波新开洞窟多轮":
-      roundMode===GARDEN_MULTI_MODE?"从第1波新开庭院多轮":roundMode===CASTLE_MULTI_MODE?"从第1波新开城堡多轮":updateCamp?"✦  开始冒险  ✦":"从第1波新开";
+      roundMode===GARDEN_MULTI_MODE?"从第1波新开庭院多轮":roundMode===CASTLE_MULTI_MODE?"从第1波新开城堡多轮":menu?"✦  开始冒险  ✦":"从第1波新开";
     find("chapter-mode-scope").textContent=chapterModeScope(chapter,hero,mode,available,roundMode)+
       (withForestV2?(" 存档 v2：从新档开始，不读取或改动旧版存档。"+
         (supportsChapterForestPool(chapter,hero)?(available?
@@ -478,6 +540,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     }
     paintTalents();
     showCampResult();
+    menu?.sync({chapter,hero,mode,roundMode,progress:slot?.progress});
     if(slot && slot.revision!==lastProfile) {
       lastProfile=slot.revision;
       const list=find("chapter-records");
@@ -497,7 +560,14 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
       if(i<3)b.dataset.skillSlot=String(i);else b.dataset.dash="";
       const icon=skill&&artUrl(skill.icon);
       if(icon){const img=document.createElement("img");img.src=icon;img.alt="";b.append(img);}
-      b.append(key+(skill?" · "+skill.name+(skill.level>1?" "+skill.level+"级":""):""));
+      const label=key+(skill?" · "+skill.name+(skill.level>1?" "+skill.level+"级":""):"");
+      if(battleEdition){
+        b.title=label;b.setAttribute("aria-label",label);
+        if(!icon){const glyph=document.createElement("span");glyph.className="battle-skill-glyph";
+          glyph.textContent=i===3?"↯":"✦";glyph.setAttribute("aria-hidden","true");b.append(glyph);}
+        const micro=document.createElement("span");micro.className="battle-skill-key";micro.dataset.battleKey=String(i);
+        micro.textContent=key;micro.setAttribute("aria-hidden","true");b.append(micro);
+      }else b.append(label);
       const cd=document.createElement("b");cd.id="chapter-cd-"+i;b.append(cd); return b;
     }));
     if(completeChapterEdition())applyTouchOrder();
@@ -535,10 +605,27 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     if(key===lastChoice)return;
     lastChoice=key;
     const redraw=withForestV2&&ids.length?chapterRerollQuotes(s,"draw"):[];
+    if(completeChapterEdition()){
+      paintChapterCardDraw(choices,s,ids.map((id,i)=>{
+        const pick=chapterDrawPick(s,id,i,()=>({
+          busy,current:world?.s,choose:option=>{
+            const ok=world?.choose(option)??false;
+            if(ok){showChapterCardPickup(choices,option);if(menu&&!chapterPreview())discoveredCard(option);}
+            return ok;
+          },paint:paintWorld,preview:naturalMastery?openNaturalStarCut:undefined,
+        }));
+        const b=addButton(FOREST_CARDS.get(id)?.name??UPGRADES.find(u=>u.id===id)?.name??id,()=>{void pick();},"chapter-draw-pick-"+i);
+        const model=redraw[i];
+        const row=model?rerollRow(s,b,model):undefined;
+        const reroll=row?.querySelector<HTMLButtonElement>("button:last-child")??undefined;
+        return {id,pick:b,reroll,rerollReason:model?.used?"本组选卡此位置已重抽":model&&!model.available?"当前卡池无其他合格候选":undefined};
+      }));
+      return;
+    }
     const scroll=choices.scrollTop;
     choices.replaceChildren(...ids.map((id,i)=>{
       const pick=chapterDrawPick(s,id,i,()=>({
-        busy,current:world?.s,choose:option=>{const ok=world?.choose(option)??false;if(ok&&updateCamp)discoveredCard(option);return ok;},paint:paintWorld,
+        busy,current:world?.s,choose:option=>{const ok=world?.choose(option)??false;if(ok&&menu)discoveredCard(option);return ok;},paint:paintWorld,
         preview:naturalMastery?openNaturalStarCut:undefined,
       }));
       const b=addButton(FOREST_CARDS.get(id)?.name??UPGRADES.find(u=>u.id===id)?.name??id,()=>{void pick();},"chapter-draw-pick-"+i);
@@ -550,29 +637,152 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
   function commitShopAction(s:Run,quote:ChapterShopQuote,focusId:string){
     if(!completeChapterEdition()||!slot||busy||world?.s!==s||!shopOpen||!scene.paused||finished(s)||fenced(s))return;
     const owner=castleCarrying?"castle":gardenCarrying?"garden":caveCarrying?"cavern":carrying?"continuation":"campaign";
-    const revision=slot.revision, keepFocus=document.activeElement?.id===focusId;
+    const revision=slot.revision,keepFocus=document.activeElement?.id===focusId;
+    const before={gold:s.journey!.gold,rolls:s.journey!.rolls,level:quote.kind==="forge-single"?(s.player.upgrades[quote.id]??0):0};
     void exclusive(async()=>{
       const next=await updateChapterEditionPair(revision,{kind:"chapter-shop",run:s,quote});
       const committed=next[owner].current;
       if(!committed?.journey||committed.recordId!==s.recordId)throw Error("星铺操作未返回当前对局。");
       acceptEdition(next);
-      // Install only shop-owned state; preserve active combat objects and the scene.
-      const forged=committed.journey.rolls-s.journey!.rolls;
+      // Install only data owned by the transaction, never recreate the scene.
       s.journey=committed.journey;s.player=committed.player;s.rng=committed.rng;s.deck=committed.deck;
-      lastShop="";say(quote.kind==="forge-batch"?"本次完成 "+forged+" 次锻体并保存。":"通用武器配置已保存。");paintWorld();
-    }).then(ok=>{if(ok&&keepFocus){
-      const target=htmlButton(focusId);
-      (target&&!target.disabled?target:htmlButton("chapter-shop-toggle"))?.focus({preventScroll:true});
-    }});
+      s.stats.healed=committed.stats.healed;
+      const priceChange=" · 余额 "+before.gold+" → "+s.journey.gold+" 金";
+      lastShopReceipt=quote.kind==="forge-batch"?"已存档：完成 "+(s.journey.rolls-before.rolls)+" 次锻体"+priceChange:
+        quote.kind==="forge-single"?"已存档："+(FOREST_CARDS.get(quote.id)?.name??quote.id)+" +"+((s.player.upgrades[quote.id]??0)-before.level)+" 层"+priceChange:
+        quote.kind==="weapon-upgrade"?"已存档：武器升至 "+(quote.tier+1)+" 阶"+priceChange:
+        "已存档："+FOREST_WEAPONS[quote.id].name+(quote.enabled?" 已启用":" 已停用，阶级保留");
+      lastShop="";say(lastShopReceipt);
+    }).then(ok=>{
+      if(!ok){lastShopReceipt="未成交，原报价未扣费。请以当前存档或余额为准。";lastShop="";paintWorld();}
+      if(ok&&keepFocus){
+        const target=htmlButton(focusId);
+        if(target&&!target.disabled)target.focus({preventScroll:true});
+      }
+    });
+  }
+  function closeShop(){
+    if(!shopOpen||busy)return;
+    shopOpen=false;scene.paused=shopOpenedPaused;scene.clearQueuedInput();
+    closeChapterProgressOverlay(shop,htmlButton("chapter-shop-toggle"));
+    paintWorld();
+  }
+  function drawCompleteShop(s:Run){
+    const j=s.journey!;
+    const redraw=chapterRerollQuotes(s,"forge"), universal=chapterWeaponQuotes(s),
+      toggles=chapterWeaponToggles(s),q=chapterQQuote(s),skillQuotes=chapterSkillQuotes(s);
+    const wheel=htmlButton("mastery-qa-open");
+    const sections:Partial<Record<ChapterProgressShelf,{text:string;items:HTMLElement[]}>>={};
+    const make=(key:ChapterProgressShelf,text:string)=>sections[key]={text,items:[] as HTMLElement[]};
+    const classSection=make("class","专属武器始终单独装备，不占通用栏。升阶仅影响后续出手。");
+    const uSection=make("universal","只强化已由常驻牌取得并启用的武器。本版不从星铺出售未拥有的武器。");
+    const skillSection=make("skill","只显示本局真实解锁的强化。已发射或已蓄势招式保留原等级。");
+    const forgeSection=make("forge","从实际候选中购买属性层数。每次完成后刷新报价，已完成 "+j.rolls+" 次。");
+    const masterySection=make("mastery",wheel?"在精通台核验五件套、异系冲突和可删除目标。不会自动合成。":"当前模式尚无可用的精通台。");
+    const active=activeUniversalWeapons(s).length,capacity=universalCapacity(s);
+    const build=make("collection","当前持牌管理 · 通用武器 "+active+" / "+capacity+" 栏；停用仍保留牌与升阶。");
+    const addTrade=(section:{items:HTMLElement[]},title:string,id:string,key:string,quote:ChapterShopQuote|undefined,
+        numbers:{current:string;next:string},fee:string,disable?:string,note?:string)=>{
+      const b=addButton(title,()=>{if(quote)commitShopAction(s,quote,id);},id);
+      appendChapterOfferNote(b,note,title);b.disabled=busy||!!disable||!quote;
+      const row=shopArticle(b,key,numbers.current,numbers.next,fee,disable);
+      section.items.push(row);return {row,b};
+    };
+    const weapon=forestCharacter(s.character)?.weapon;
+    if(weapon){
+      const tier=Math.min(3,Math.max(1,equippedWeaponRank(s,weapon))) as 1|2|3;
+      const order=chapterWeaponUpgradeQuote(s,weapon);
+      const {b}=addTrade(classSection,WEAPONS[weapon].name,"chapter-class-upgrade",weapon==="bow"?"last_stars":"duet",
+        order?.quote,chapterWeaponProjection(weapon,tier),
+        order?order.quote.cost+" 金":"已满阶",!order?"本武器已满阶。":!order.ready?"金币不足。":undefined,
+        tier===2&&j.ranks.salvage?"满阶后按已点亮的「回炉」返还 45 金。":undefined);
+      b.setAttribute("aria-label","强化职业武器 · "+WEAPONS[weapon].name);
+    }
+    for(const {id,tier,name:label,cost} of universal){
+      const order=chapterWeaponUpgradeQuote(s,id);
+      addTrade(uSection,label,"chapter-upgrade-"+id,FOREST_WEAPONS[id].card,order?.quote,chapterWeaponProjection(id,tier),
+        cost===null?"已满阶":cost+" 金",cost===null?"本武器已满阶。":!order?.ready?"金币不足。":undefined,
+        chapterEquippedWeaponNote(id,cost!==null));
+    }
+    for(const [i,offer] of j.offers.entries()){
+      const id="chapter-forge-pick-"+i, order=chapterForgeSingleQuote(s,i);
+      const cost=order?.quote.cost??price(s);
+      const projection=chapterForgeProjection(s,i,cost);
+      const {row,b}=addTrade(forgeSection,FOREST_CARDS.get(offer.id)?.name??offer.id,id,offer.id,order?.quote,
+        projection??{current:"当前 "+(s.player.upgrades[offer.id]??0)+" 层",next:"购买 "+offer.layers+" 层"},cost+" 金",
+        !order?.ready?j.gold<cost?"金币不足。":"这个报价当前不可用。":undefined,chapterForgeNote(s,i));
+      const option=redraw[i];
+      if(option){
+        const wrapper=rerollRow(s,b,option);
+        b.remove();row.append(b);wrapper.prepend(row);forgeSection.items[forgeSection.items.length-1]=wrapper;
+      }
+    }
+    const batch=chapterForgeBatchQuote(s);
+    if(batch)addTrade(forgeSection,"连续锻体（最多 5 次）","chapter-forge-batch","haste",batch.quote,
+      {current:"首笔 "+price(s)+" 金",next:"每笔按实时价格、获得结果和余额单独结算"}, "开始锻体",
+      batch.ready?undefined:"当前无法完成首笔。",
+      "优先取最高层候选；同层取左侧。余额不足自动停止。");
+    for(const {quote,name:label,ready:enabled} of toggles){
+      addTrade(build,label,"chapter-toggle-"+quote.id,FOREST_WEAPONS[quote.id].card,quote,
+        {current:"当前 "+(quote.enabled?"停用":"启用")+" · "+quote.tier+" 阶",next:quote.enabled?"启用后占用 1 格":"停用后释放 1 格，不再攻击"},
+        quote.enabled?"启用":"停用",enabled?undefined:"当前通用栏已满。");
+    }
+    const cards=Object.entries(s.player.upgrades).filter(([id,count])=>count>0&&FOREST_CARDS.get(id)?.category!=="instant");
+    if(cards.length){
+      const detail=document.createElement("details"),summary=document.createElement("summary");
+      detail.className="cp-shop-held";summary.textContent="查看持牌清单（"+cards.length+" 项）";detail.append(summary);
+      const list=document.createElement("ul");
+      for(const [id,count] of cards){
+        const row=document.createElement("li");row.textContent=(FOREST_CARDS.get(id)?.name??id)+" ×"+count;list.append(row);
+      }
+      detail.append(list);build.items.push(detail);
+    }
+    if(wheel){
+      const open=addButton("查看真实合成条件",()=>wheel.click(),"cp-shop-mastery");
+      open.disabled=busy;masterySection.items.push(open);
+    }
+    const buySkill=(title:string,id:string,slotId:0|1|2|"advance",cost:number,command:
+      {kind:"buy-chapter-q";quote:NonNullable<typeof q>}|{kind:"buy-chapter-skill";quote:typeof skillQuotes[number]})=>{
+      const b=addButton(title,()=>{
+        if(!slot||!shopOpen||!scene.paused||busy||world?.s!==s||paidCarrying()||fenced(s))return;
+        const revision=slot.revision, beforeGold=j.gold;
+        void exclusive(async()=>{
+          const next=await updateChapterEditionPair(revision,{...command,run:s});
+          const committed=next.campaign.current;
+          if(!committed?.journey||!committed.forestedCombat||!s.forestedCombat||committed.recordId!==s.recordId)
+            throw Error("未找到已保存的招式成长。");
+          acceptEdition(next);
+          s.forestedCombat.advanced=committed.forestedCombat.advanced;
+          if(slotId!=="advance")s.player.skillLevels[s.player.skills[slotId]]=committed.player.skillLevels[committed.player.skills[slotId]];
+          s.journey!.gold=committed.journey.gold;
+          lastShop="";refreshSkills(s);lastShopReceipt="已存档："+title+" · 余额 "+beforeGold+" → "+s.journey!.gold+" 金";
+          say(lastShopReceipt);
+        }).then(ok=>{if(!ok){lastShopReceipt="没有提交这次技能升级。";lastShop="";paintWorld();}});
+      },id);
+      b.disabled=busy||j.gold<cost||paidCarrying();
+      const info=slotId==="advance"?{current:"尚未进阶",next:"启用本职业的进阶能力"}:chapterSkillProjection(s,slotId);
+      if(info)skillSection.items.push(shopArticle(b,"starfall",info.current,info.next,cost+" 金",
+        paidCarrying()?"同局无尽接续不开放该购买。":j.gold<cost?"金币不足。":undefined));
+    };
+    if(q)buySkill("Q · "+(forestSkill(s,0)?.name??""),"chapter-q-trial-buy",0,q.cost,{kind:"buy-chapter-q",quote:q});
+    for(const quote of skillQuotes){
+      if(q&&quote.stage===0)continue;
+      buySkill((quote.stage==="advance"?"进阶":("QER"[quote.stage]))+" · "+quote.name,
+        "chapter-skill-trial-"+quote.stage,quote.stage,quote.cost,{kind:"buy-chapter-skill",quote});
+    }
+    paintChapterProgressShop(shop,{runId:s.recordId!,balance:j.gold,quoteRevision:String(slot?.revision??""),busy,
+      sections,receipt:lastShopReceipt||undefined,close:closeShop,closeKey:desktop?.bindings.shop} satisfies ChapterProgressShop);
   }
   function drawShop(s:Run) {
     shop.hidden=!shopOpen;
-    if(!shopOpen)return;
+    if(!shopOpen){if(completeChapterEdition())closeChapterProgressOverlay(shop,htmlButton("chapter-shop-toggle"));return;}
     const j=s.journey!, universal=chapterWeaponQuotes(s), q=chapterQQuote(s), trialSkills=chapterSkillQuotes(s);
     const toggles=completeChapterEdition()?chapterWeaponToggles(s):[];
     const key=toggles.map(x=>x.quote.id+"."+x.quote.enabled+"."+x.ready).join(",")+":"+j.gold+":"+j.offers.map(c=>c.id+"."+c.layers).join(",")+":"+j.changed.join(",")+":"+s.rng+":"+
       universal.map(x=>x.id+"."+x.tier+"."+x.cost).join(",")+":"+(q?.cost??"")+":"+trialSkills.map(x=>x.stage+"."+x.from).join(",");
-    if(key===lastShop)return;lastShop=key;
+    const current=completeChapterEdition()?key+":"+busy+":"+j.rolls+":"+slot?.revision+":"+lastShopReceipt+":"+!!htmlButton("mastery-qa-open"):key;
+    if(current===lastShop)return;lastShop=current;
+    if(completeChapterEdition()){drawCompleteShop(s);return;}
     const redraw=withForestV2?chapterRerollQuotes(s,"forge"):[];
     const tools:HTMLElement[]=j.offers.map((c,i)=>{
       const b=addButton((FOREST_CARDS.get(c.id)?.name??c.id)+" "+c.layers+"层 · "+price(s)+"金",()=>{
@@ -679,7 +889,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
   function paintWorld() {
     const s=world?.s;
     if(!s)return;
-    if(updateCamp)observeRun(s);
+    if(menu)observeRun(s);
     const inFence=fenced(s);
     music?.setAudible(!document.hidden&&!scene.paused&&!inFence&&!finished(s));
     const playing=!busy&&!scene.paused&&!inFence&&s.phase==="playing";
@@ -708,12 +918,25 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
       const item=find("chapter-cd-"+i);
       if(item?.textContent!==label&&item)item.textContent=label;
       const blocked=i===3?!forestDashReady(s):(cd>.05&&!(i===0&&extra))||(i===2&&forestRRecastLocked(s));
-      item?.parentElement?.setAttribute("aria-disabled",String(!playing||blocked));
+      const button=item?.parentElement;
+      button?.setAttribute("aria-disabled",String(!playing||blocked));
+      if(battleEdition&&button){
+        if(cd>.05)cdScale[i]=Math.max(cdScale[i],cd);else cdScale[i]=0;
+        const recharge=(!cdScale[i]||!blocked?100:Math.round((1-cd/cdScale[i])*100))+"%";
+        if(button.style.getPropertyValue("--skill-recharge")!==recharge)button.style.setProperty("--skill-recharge",recharge);
+        const key=button.querySelector<HTMLElement>("[data-battle-key]");
+        const code=desktop?.bindings[(["q","e","r","dash"] as const)[i]];
+        const hint=touch.enabled?(i===3?"闪避":"QER"[i]):code?chapterKeyLabel(code):i===3?"空格":"QER"[i];
+        if(key&&key.textContent!==hint)key.textContent=hint;
+      }
     }
     htmlButton("chapter-pause").disabled=busy||inFence||finished(s);
     htmlButton("chapter-shop-toggle").disabled=busy||s.phase!=="playing"||inFence;
     htmlButton("chapter-save").disabled=busy||finished(s);
     htmlButton("chapter-home").disabled=busy;
+    if(abandonButton)abandonButton.disabled=busy||finished(s);
+    battle?.paint({run:s,playing,shop:shopOpen,canPause:s.phase==="playing"&&!htmlButton("chapter-pause").disabled,notice:notice.textContent??""});
+    pauseUi?.sync();
     drawChoices(s);drawShop(s);showLiveResult(s);
     if(paidCarrying()||paidStandard()){
       if(thisPaidTerminal(s)){
@@ -812,7 +1035,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     text.textContent=detail+(join?" 保留装备、金币与进度，满血继续。"+paidStageLabel(host,s)+"。":"");
     text.setAttribute("aria-live","polite");
     box.replaceChildren(header,text);
-    if(join){
+    if(join&&!completeChapterEdition()){
       const joinBtn=addButton("同局满血继续",()=>{},target+"-result-continue");
       joinBtn.onclick=e=>{unlockFeedback(e);void beginPaid(host);};
       joinBtn.disabled=busy;box.append(joinBtn);
@@ -820,7 +1043,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     if(retry)box.append(addButton("重试保存结算",()=>{void finishPaid(s);},target+"-settle-retry"));
     // One scrollable field hosts both the common result and its paid-map actions.
     // A second #chapter-choice overlay would cover this panel and the short HUD.
-    if(!box.isConnected)liveResult.append(box);
+    if(!box.isConnected)(liveResult.querySelector("[data-cp-result-extra]")??liveResult).append(box);
     liveResult.hidden=false;
   }
   async function finishPaid(s:Run){
@@ -888,26 +1111,31 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     finally{busy=false;paintCamp();paintWorld();}
   }
   function returnCamp() {
-    if(naturalMastery){const tray=find("mastery-qa-tray");if(tray)tray.hidden=true;}
+    if(naturalMastery)closeMastery();
     music?.leave();feedback?.stopVoices();
     scene.paused=true;scene.showWorld=false;touch.reset();touch.setActive(false);world=undefined;carrying=false;caveCarrying=false;caveStandard=false;gardenCarrying=false;gardenStandard=false;castleCarrying=false;castleStandard=false;forestSettlementError=false;caveSettlementError=false;
-    showLiveResult();play.hidden=true;camp.hidden=false;paintCamp();
+    closeChapterProgressOverlay(choices);closeChapterProgressOverlay(shop);
+    pauseUi?.close(false);battle?.show(false);
+    showLiveResult();play.hidden=true;camp.hidden=false;menu?.home();paintCamp();
   }
   async function adopt(s:Run,continued=false,paidMap?:PaidHost) {
-    if(naturalMastery){const tray=find("mastery-qa-tray");if(tray)tray.hidden=true;}
+    if(naturalMastery)closeMastery();
     music?.leave();feedback?.stopVoices();
     const run=decodeChapterRun(s,chapterLane);
     say("正在准备此关与本局选中的首领素材。");
     await scene.prepareChapterArt(run);
     world=new World(run); carrying=continued;caveCarrying=paidMap==="cavern";gardenCarrying=paidMap==="garden";castleCarrying=paidMap==="castle";
-    if(updateCamp&&!chapterPreview())world.onEnemyDefeated=discoveredKill;
+    if(menu&&!chapterPreview())world.onEnemyDefeated=discoveredKill;
     castleStandard=!!castleLedger?.enrolled&&castleLedger.enrolled===run.recordId&&run.mode==="standard";
     gardenStandard=!!gardenLedger?.enrolled&&gardenLedger.enrolled===run.recordId&&run.mode==="standard";
     caveStandard=!!caveLedger?.enrolled&&caveLedger.enrolled===run.recordId&&run.mode==="standard";
-    forestSettlementError=false;caveSettlementError=false;shopOpen=false; settling=false; lastChoice=""; lastShop=""; choices.replaceChildren();
+    forestSettlementError=false;caveSettlementError=false;
+    closeChapterProgressOverlay(choices);closeChapterProgressOverlay(shop);
+    shopOpen=false;shopOpenedPaused=false;settling=false;lastChoice="";lastShop="";lastShopReceipt="";choices.replaceChildren();
     if(feedback)world.chapterFeedback=new Set();
     showLiveResult();camp.hidden=true;play.hidden=false; refreshSkills(s); touch.reset();
     scene.privateQaRoleArt=s.character;scene.setWorld(world);scene.paused=false;scene.showWorld=true;
+    cdScale.fill(0);battle?.show(true);
     const actualMap=run.environment?.mapId;
     if(music&&isChapterId(actualMap))music.enter(run.recordId,actualMap);
     fitArena();
@@ -935,13 +1163,14 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
   if(caveAccept)caveAccept.onclick=e=>{unlockFeedback(e);void beginPaid("cavern");};
   if(gardenAccept)gardenAccept.onclick=e=>{unlockFeedback(e);void beginPaid("garden");};
   if(castleAccept)castleAccept.onclick=e=>{unlockFeedback(e);void beginPaid("castle");};
-  htmlButton("chapter-start").onclick=e=>{unlockFeedback(e);void exclusive(async()=>{
+  async function beginSelectedRun(map:ChapterId,who:ChapterHero,type:Mode,round?:ChapterRoundMode){
     if(forestInProgress(forestLedger)||hasPaidActive())return;
     if(slot?.current&&!finished(slot.current)&&!window.confirm("新开将当前对局保留为本档备份。继续吗？"))return;
     const id=crypto.randomUUID().replaceAll("-","");
-    await store({kind:"start",chapter,hero,mode,seed:crypto.getRandomValues(new Uint32Array(1))[0],id,roundMode});
-    if(slot?.current)await adopt(slot.current);
-  });};
+    await store({kind:"start",chapter:map,hero:who,mode:type,seed:crypto.getRandomValues(new Uint32Array(1))[0],id,roundMode:round});
+    if(slot?.current){chapter=map;hero=who;mode=type;roundMode=round;await adopt(slot.current);}
+  }
+  htmlButton("chapter-start").onclick=e=>{unlockFeedback(e);void exclusive(async()=>beginSelectedRun(chapter,hero,mode,roundMode));};
   htmlButton("chapter-continue").onclick=e=>{unlockFeedback(e);void exclusive(async()=>{await reloadSlot();if(!hasPaidActive()&&slot?.current&&!finished(slot.current))await adopt(slot.current);});};
   htmlButton("chapter-restore").onclick=e=>{unlockFeedback(e);void exclusive(async()=>{
     if(forestInProgress(forestLedger)||hasPaidActive()||!window.confirm("将此档备份恢复为当前对局？原当前档会交换到备份。"))return;
@@ -951,7 +1180,8 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
   htmlButton("chapter-save").onclick=()=>{void exclusive(async()=>{
     if(world){scene.paused=true;music?.setAudible(false);feedback?.stopVoices();await saveCurrentWorld(world.s);say(castleCarrying?"城堡无尽进度已保存。":gardenCarrying?"庭院无尽进度已保存。":caveCarrying?"洞窟无尽进度已保存。":carrying?"森林无尽进度已保存。":"本私有四关档已保存。");}
   });};
-  htmlButton("chapter-home").onclick=()=>{void exclusive(async()=>{
+  async function requestHome(route?:"camp"|"maps"){
+    return exclusive(async()=>{
     if(world&&freshEndlessRun(world.s)&&chapterTerminal(world.s)&&!freshReceipt(world.s))throw Error("请先重试保存本次独立无尽结算。");
     if(world&&thisPaidTerminal(world.s)&&(paidCarrying()||paidStandard())&&!paidReceipt(world.s))
       throw Error("请先重试保存本次"+paidLabel(runPaidHost(world.s))+"结算。");
@@ -960,19 +1190,45 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     if(world&&!finished(world.s)){scene.paused=true;music?.setAudible(false);feedback?.stopVoices();await saveCurrentWorld(world.s);}
     const kept=carrying&&forestInProgress(forestLedger), keptCave=caveCarrying&&activeCave(), keptGarden=gardenCarrying&&activeGarden(), keptCastle=castleCarrying&&activeCastle();
     returnCamp(); say(keptCastle?"已回营，城堡同局无尽可随时继续。":keptGarden?"已回营，庭院同局无尽可随时继续。":keptCave?"已回营，洞窟同局无尽可随时继续。":kept?"已回营，森林无尽可随时继续。":"已回营；旧普通与独立夹具档未更改。");
-  });};
+    if(route){
+      camp.dispatchEvent(new CustomEvent("roguelab-camp-route",{detail:{page:route},bubbles:true}));
+      if(route==="maps")maps.get(chapter)?.focus({preventScroll:true});
+    }
+    });
+  }
+  htmlButton("chapter-home").onclick=()=>{void requestHome();};
+  if(abandonButton)abandonButton.onclick=()=>{
+    const s=world?.s;
+    if(!slot||!s?.recordId||busy||finished(s)||
+       !window.confirm("确定放弃本局？不会获得结算奖励，也不能再从本局存档继续；无关备份、已取得的星尘和成绩保留。"))return;
+    const paused=scene.paused,revision=slot.revision,id=s.recordId;
+    scene.paused=true;scene.clearQueuedInput();
+    void exclusive(async()=>{
+      if(world?.s!==s||finished(s))throw Error("当前远征已变化，未放弃。");
+      const changed=await updateChapterEditionPair(revision,{kind:"abandon-chapter",runId:id});
+      acceptEdition(changed);returnCamp();camp.dispatchEvent(new CustomEvent("roguelab-camp-route",{detail:{page:"camp"},bubbles:true}));
+      say("已放弃本局。未发放或扣除星尘，其他存档保留。");
+    }).then(ok=>{if(!ok&&world?.s===s){scene.paused=paused;paintWorld();}});
+  };
   scene.onPause=()=>{
-    if(!world || busy || finished(world.s) || fenced(world.s))return;
-    if(naturalMastery){const tray=find("mastery-qa-tray");if(tray)tray.hidden=true;}
-    if(shopOpen)shopOpen=false; scene.paused=!scene.paused;
-    if(scene.paused)feedback?.stopVoices();
-    scene.clearQueuedInput();paintWorld();
+    if(!world || busy || finished(world.s) || fenced(world.s) || (battle&&world.s.phase!=="playing"))return;
+    if(naturalMastery)closeMastery();
+    if(shopOpen){
+      if(completeChapterEdition()){closeShop();return;}
+      shopOpen=false;
+    }
+    scene.paused=!scene.paused;
+    if(scene.paused){feedback?.stopVoices();pauseUi?.open();}
+    else pauseUi?.close();
+    scene.clearQueuedInput();touch.reset();paintWorld();
   };
   htmlButton("chapter-pause").onclick=e=>{if(scene.paused)unlockFeedback(e);scene.onPause?.();};
   const toggleShop=()=>{
     if(!chapterShopCanToggle(world?.s,busy,scene.paused,shopOpen,
       !!world&&fenced(world.s)||!!document.querySelector("dialog[open],[aria-modal=true]:not([hidden])")))return false;
-    shopOpen=!shopOpen;scene.paused=shopOpen;if(shopOpen)feedback?.stopVoices();scene.clearQueuedInput();paintWorld();
+    if(completeChapterEdition()&&shopOpen){closeShop();return true;}
+    shopOpenedPaused=scene.paused;shopOpen=!shopOpen;lastShop="";
+    scene.paused=shopOpen;if(shopOpen)feedback?.stopVoices();scene.clearQueuedInput();paintWorld();
     return true;
   };
   htmlButton("chapter-shop-toggle").onclick=()=>{toggleShop();};
@@ -1001,7 +1257,10 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     if(completeChapterEdition()&&shouldPauseChapterOnBlur(displayPrefs,world?.s.phase,scene.paused,busy,
       !!world&&(finished(world.s)||fenced(world.s))))scene.onPause?.();
   };
-  const onVisibility=()=>{if(document.hidden)onFocusLost();else resetKeyHolds();};
+  const onVisibility=()=>{
+    if(battleEdition)scene.setBattleVisibility(document.hidden);
+    if(document.hidden)onFocusLost();else {resetKeyHolds();battle?.schedule();}
+  };
   const focusKeyHolds=(e:FocusEvent)=>{if(chapterKeyboardBlocked(e.target))resetKeyHolds();};
   document.addEventListener("keydown",desktopDown);
   document.addEventListener("keyup",desktopUp);
@@ -1042,11 +1301,17 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     scene.settings.desktopCast=(e.target as HTMLSelectElement).value==="indicator"?"indicator":"instant";
     scene.clearQueuedInput();
   };
+  const closeMastery=()=>{
+    const tray=find("mastery-qa-tray");if(!tray)return;
+    if(tray instanceof HTMLDialogElement&&tray.open)tray.close();
+    tray.hidden=true;
+  };
   if(naturalMastery)void import("./ui/chapterMasteryQa").then(({masteryPanel})=>{
-    const tray=document.createElement("section");
+    const tray=completeChapterEdition()?document.createElement("dialog"):document.createElement("section");
     tray.id="mastery-qa-tray";tray.hidden=true;
     tray.setAttribute("aria-label","精通与星轨裁剪");
-    tray.style.cssText="position:absolute;inset:.5rem;z-index:15;overflow:auto;padding:.65rem;border:1px solid #8299ba;border-radius:.6rem;background:#132343;color:#fff;touch-action:pan-y";
+    tray.style.cssText=(tray instanceof HTMLDialogElement?"position:fixed;margin:auto;width:min(94vw,52rem);max-height:88dvh;":"position:absolute;")+
+      "inset:.5rem;z-index:15;overflow:auto;padding:.65rem;border:1px solid #8299ba;border-radius:.6rem;background:#132343;color:#fff;touch-action:pan-y";
     find("chapter-field").append(tray);
     const showMastery=(index:number)=>exclusive(async()=>{
       if(!world||!tray.hidden||finished(world.s)||fenced(world.s))return;
@@ -1055,23 +1320,29 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
       const paid=castleCarrying?"castle":gardenCarrying?"garden":caveCarrying?"cavern":undefined;
       const forest=carrying;
       const scope:StarCutScope=paid?`${paid}-active`:forest?"forest-active":"ordinary";
-      scene.paused=true;tray.hidden=true;
-      await saveCurrentWorld(source.s);
+      const beforePause=scene.paused,returnToShop=completeChapterEdition()&&shopOpen,oldShopParent=shopOpenedPaused;
+      scene.paused=true;closeMastery();
+      try{await saveCurrentWorld(source.s);}
+      catch(err){scene.paused=beforePause;throw err;}
       const current=paid==="castle"?castleLedger?.current:paid==="garden"?gardenLedger?.current:paid==="cavern"?caveLedger?.current:
         forest?forestLedger?.current:slot?.current;
-      if(!slot||!current||world!==source)return;
+      if(!slot||!current||world!==source){if(world===source)scene.paused=beforePause;return;}
       masteryPanel(tray,{...slot,current},commit=>{void exclusive(async()=>{
         if(world!==source||!scene.paused||tray.hidden)throw Error("试验预览已过期。");
         const checked=await commit();
         if(!checked.current)throw Error("已提交试验效果后没有读回。");
         await reloadSlot();
         if(slot?.revision!==checked.revision)throw Error("另一标签已更新，回营重新读取。");
-        if(updateCamp&&index>=0)discoveredCard("star_cut");
+        if(menu&&index>=0)discoveredCard("star_cut");
         await adopt(checked.current,forest,paid);
-        scene.paused=true;tray.hidden=true;paintWorld();
+        scene.paused=completeChapterEdition()?beforePause:true;
+        if(returnToShop&&world?.s.phase==="playing"){shopOpen=true;shopOpenedPaused=oldShopParent;}
+        closeMastery();paintWorld();
       });},scope,index);
-      tray.prepend(addButton("关闭并保留当前选择",()=>{tray.hidden=true;},"mastery-qa-close"));
+      const close=()=>{if(busy)return;closeMastery();if(completeChapterEdition()){scene.paused=beforePause;scene.clearQueuedInput();paintWorld();}};
+      tray.prepend(addButton("关闭并保留当前选择",close,"mastery-qa-close"));
       tray.hidden=false;
+      if(tray instanceof HTMLDialogElement){tray.oncancel=e=>{e.preventDefault();close();};tray.showModal();}
     });
     openNaturalStarCut=showMastery;
     const open=addButton("持牌与精通",()=>showMastery(-1),"mastery-qa-open");
@@ -1140,6 +1411,32 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     htmlButton("chapter-display-reset").onclick=()=>{displayPrefs=defaultChapterDisplayPrefs();save();};
     apply();panel.hidden=false;
   }
+  if(battleEdition){
+    const viewport=document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    if(viewport&&!viewport.content.includes("viewport-fit"))viewport.content+=", viewport-fit=cover";
+    battle=mountChapterBattleFrame({play,skills:schools,joy:joyButton,touch:()=>touch.enabled,
+      resize:view=>{if(scene.game)scene.setBattleViewport(view);applyTouchPlacement(view.width,view.height);},
+      interrupt:()=>{touch.reset();scene.clearQueuedInput();},shop:htmlButton("chapter-shop-toggle"),
+      pause:e=>{if(scene.paused)unlockFeedback(e);scene.onPause?.();},
+      build:e=>{
+        if(!world||busy||scene.paused||world.s.phase!=="playing"||fenced(world.s))return;
+        scene.onPause?.();pauseUi?.open("build",e.currentTarget as HTMLElement);
+      }});
+    pauseUi=mountChapterBattlePause({play,run:()=>world?.s,bindings:()=>desktop?.bindings,busy:()=>busy,
+      save:htmlButton("chapter-save"),home:htmlButton("chapter-home"),notice:()=>notice.textContent??"",
+      abandonButton:()=>document.querySelector<HTMLButtonElement>("#chapter-abandon")??undefined,
+      fallbackFocus:()=>play.querySelector('[data-battle-action="pause"]'),
+      settings:()=>[
+        ...["chapter-desktop-keyboard","chapter-touch-settings","chapter-display-settings"].map(id=>find(id)),
+        ...["chapter-cast","chapter-audio-volume","chapter-music-enabled","chapter-music-volume"].map(id=>find(id)?.closest("label")),
+      ].filter((node):node is HTMLElement=>!!node),
+      atlas:host=>openBook(slot?.progress,host),
+      fullscreen:()=>battle!.fullscreen(),
+      onResume:e=>{if(e)unlockFeedback(e);scene.onPause?.();},
+      onAbandon:()=>{if(world&&!busy&&scene.paused){returnCamp();say("已回营，保留最近一次存档。");}},
+    });
+    scene.setBattleVisibility(document.hidden);
+  }
   let last=0,lastRecurringArt="";
   scene.onFrame=()=>{
     if(feedback&&world?.chapterFeedback)feedback.frame(world.chapterFeedback,!scene.paused&&!busy&&!document.hidden);
@@ -1164,13 +1461,13 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
   };
   game=new Phaser.Game({type:Phaser.CANVAS,parent:arena,backgroundColor:"#101b38",
     scale:{mode:Phaser.Scale.NONE,width:800,height:420},scene:[scene],
-    fps:{target:60,smoothStep:false},audio:{noAudio:true},banner:false});
+    fps:battleEdition?{limit:0,forceSetTimeOut:false,smoothStep:false}:{target:60,smoothStep:false},audio:{noAudio:true},banner:false});
   const observer=new ResizeObserver(fitArena);
   observer.observe(arena);
   game.events.once(Phaser.Core.Events.DESTROY,()=>{document.removeEventListener("keydown",desktopDown);document.removeEventListener("keyup",desktopUp);
     document.removeEventListener("focusin",focusKeyHolds);document.removeEventListener("visibilitychange",onVisibility);
     window.removeEventListener("blur",onFocusLost);touchMedia?.removeEventListener("change",refreshTouchMedia);shortMedia?.removeEventListener("change",updateShortViewport);
     window.removeEventListener("resize",updateShortViewport);window.visualViewport?.removeEventListener("resize",updateShortViewport);
-    observer.disconnect();music?.close();feedback?.close();});
+    observer.disconnect();pauseUi?.destroy();battle?.destroy();music?.close();feedback?.close();});
 }
 
