@@ -1,3 +1,4 @@
+import {figure05} from "../data/art05";
 import type {EnemyId} from "../core/types";
 import { PRIVATE_CHAPTERS, PRIVATE_CHAPTER_HEROES, CHAPTER_ENCOUNTERS,type ChapterHero } from "../core/chapterRules";
 import { FOREST_CHARACTERS } from "../data/characters";
@@ -18,12 +19,13 @@ export type CampaignAtlasMedia={
 export function campaignAtlasEntries(discovered?:ReadonlySet<string>,image:(...ids:string[])=>string|undefined=(...ids)=>ids.map(artUrl).find(Boolean),media?:CampaignAtlasMedia):CampaignAtlasEntry[]{
   const art=(fallback:string|undefined,mapped?:CampaignAtlasArtDescriptor)=>mapped&&media?
     {image:media.resolve(mapped.path),crop:mapped.crop}:{image:fallback};
+  const face=(id:string)=>{const path=figure05(id,"-face");return path&&media?.resolve(path);};
   const rows:CampaignAtlasEntry[]=[];
   const known=(id:string)=>discovered?discovered.has(id):undefined;
   for(const id of PRIVATE_CHAPTER_HEROES){
     const person=FOREST_CHARACTERS[id];
     const skills=FOREST_SKILLS[id];
-    rows.push({id:"hero:"+id,kind:"少女",name:person.name,image:image("forest.portrait."+id)??image("portrait."+id),
+    rows.push({id:"hero:"+id,kind:"少女",thumbnail:face(id),name:person.name,image:image("forest.portrait."+id)??image("portrait."+id),
       description:person.role+"。"+person.desc+" 初始生命 "+person.hp+"；无相之力 "+person.power+"；移速 "+person.speed+"。",
       related:skills.map((_,i)=>"skill:"+id+":"+i)});
     skills.forEach((s,i)=>rows.push({id:"skill:"+id+":"+i,kind:"技能",name:["Q","E","R"][i]+" · "+s.name,
@@ -38,7 +40,7 @@ export function campaignAtlasEntries(discovered?:ReadonlySet<string>,image:(...i
   }
   for(const [id,e] of Object.entries(ENEMIES)){
     if(e.boss&&!bosses.has(id))continue;
-    rows.push({id:"enemy:"+id,kind:bosses.has(id)?"首领":"怪物",name:id==="witch"?"黑猫蒂娜":e.name,
+    rows.push({id:"enemy:"+id,thumbnail:face(id),kind:bosses.has(id)?"首领":"怪物",name:id==="witch"?"黑猫蒂娜":e.name,
       description:"基础生命 "+e.hp+"；基础接触伤害 "+e.damage+"。实战数值随关卡和阶段变化。",...art(image("forest.enemy."+id)??image("enemy."+id),media?.enemy?.(id as EnemyId)),related:PRIVATE_CHAPTERS.filter(map=>
         CHAPTER_ENCOUNTERS[map].some(encounter=>encounter.leader===id||encounter.partner===id)).map(map=>"map:"+map)});
   }

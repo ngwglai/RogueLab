@@ -1,0 +1,116 @@
+﻿施法者,技能或动作标识,判定形状或类别,起手、主体与收尾进度,音色与触发进度,已有证据,整体验收
+lief,lief:auto 弓箭,弹体,搭弓、箭矢、羽片,bow，动作事件分层，实际接触按角色收声,待录,待验收
+lief,lief:q 箭岚,扇形多弹,开弓、扇面箭束、入靶,liefArrows，动作事件分层，实际接触按角色收声,preview/skill-ranger-0.png,待验收
+lief,lief:e 疾风,自身,起风、风痕、消散,liefGust，动作事件分层，实际接触按角色收声,preview/skill-ranger-1.png,待验收
+lief,lief:r 环天齐射,圆域,聚弓、落箭、目标接触,liefVolleyCharge / liefVolley，动作事件分层，实际接触按角色收声,preview/skill-ranger-2.png,待验收
+eirin,eirin:auto 挥砍,扇形,挥剑、刃光、回收,forestCleave，动作事件分层，实际接触按角色收声,待录,待验收
+eirin,eirin:q 蓄势重斩,扇形,蓄势、下一击、收势,heavyReady / forestCleave，动作事件分层，实际接触按角色收声,preview/skill-warrior-0.png,待验收
+eirin,eirin:e 护身战意,自身护盾,格挡、护盾、消退,eirinGuard，动作事件分层，实际接触按角色收声,preview/skill-warrior-1.png,待验收
+eirin,eirin:r 剑刃风暴,自身圆域,起旋、持续斩击、停转,eirinStorm，动作事件分层，实际接触按角色收声,preview/skill-warrior-2.png,待验收
+luna,luna:auto 光束,直线,抬杖、贯穿、碎光,lunaBeam，动作事件分层，实际接触按角色收声, 录像约 0.02 s,待验收
+luna,luna:q 聚光,直线,蓄光、贯穿、消退,charge / lunaFocus，动作事件分层，实际接触按角色收声,preview/skill-forest-luna-0.png,待验收
+luna,luna:e 强化魔力,自身,亮起、增幅、减弱,lunaAmp，动作事件分层，实际接触按角色收声,preview/skill-forest-luna-1.png 录像约 3.27 s,待验收
+luna,luna:r 星界坠击,圆域,棱晶汇聚、垂直坠击、散开,charge / lunaImpact，动作事件分层，实际接触按角色收声,preview/skill-forest-luna-2.png 录像约 0.12–1.58 s,待验收
+meilu,meilu:auto 盾击,近身,出手、接触、回收,meilu，动作事件分层，实际接触按角色收声,待录,待验收
+meilu,meilu:q 坚守,自身,盾印、保持、消退,meiluWard，动作事件分层，实际接触按角色收声,preview/skill-forest-meilu-0.png,待验收
+meilu,meilu:e 圣光震荡,圆域,花瓣、治疗与伤害、余光,meiluBloom / meiluRing，动作事件分层，实际接触按角色收声,preview/skill-forest-meilu-1.png,待验收
+meilu,meilu:r 逆转守护,自身,举盾、承伤转化、收束,meiluReverse / meiluConvert，动作事件分层，实际接触按角色收声,preview/skill-forest-meilu-2.png,待验收
+feiye,feiye:auto 火球,弹体,投射、飞行、接触,ember，动作事件分层，实际接触按角色收声, 录像约 5.23 s,待验收
+feiye,feiye:q 灼热之地,圆域,地裂、火舌与脉冲、熄灭,feiyeBorn / crackle / feiyePulse，动作事件分层，实际接触按角色收声,preview/skill-forest-feiye-0.png 录像约 5.31–9.31 s,待验收
+feiye,feiye:e 恐惧,圆域,暗焰、惊惧、消散,feiyeDread，动作事件分层，实际接触按角色收声,preview/skill-forest-feiye-1.png 录像约 8.67 s,待验收
+feiye,feiye:r 炽焰狂热,自身,点燃、追加火坑、结束,feiyeFrenzy，动作事件分层，实际接触按角色收声,preview/skill-forest-feiye-2.png,待验收
+warden,forestSpikes,圆,待逐技重构,warden，区域和动作触发,待录,待制作
+warden,forestSlam,条形,待逐技重构,warden，区域和动作触发,待录,待制作
+warden,bramble,障碍,待逐技重构,warden，区域和动作触发,待录,待制作
+wolfKing,forestBite,突进,待逐技重构,wolfKing / forestPackCall，召唤预告待拆分,待录,待制作
+wolfKing,forestHunt,突进,待逐技重构,wolfKing / forestPackCall，召唤预告待拆分,待录,待制作
+wolfKing,forestPackCall,召唤,待逐技重构,wolfKing / forestPackCall，召唤预告待拆分,待录,待制作
+wolfKing,forestSummonCall,召唤,待逐技重构,wolfKing / forestPackCall，召唤预告待拆分,待录,待制作
+wolfKing,forestLoneRoar,圆,吸气聚拢、冲击气刃、尘屑散开,inhale / wolfKing，按区域延迟切换,录像约 1.18–1.85 s,待验收
+witch,pattern0,扇弹,待逐技重构,witch，弹幕入场与施法触发,待录,待制作
+witch,pattern1,旋转弹,待逐技重构,witch，弹幕入场与施法触发,待录,待制作
+witch,pattern2,月体,待逐技重构,witch，弹幕入场与施法触发,待录,待制作
+witch,pattern3,回溯,待逐技重构,witch，弹幕入场与施法触发,待录,待制作
+flora,cultivate,召唤,待逐技重构,flora，落区与施法触发,待录,待制作
+flora,forestPetals,圆,待逐技重构,flora，落区与施法触发,待录,待制作
+flora,forestPetals.hard,多圆,待逐技重构,flora，落区与施法触发,待录,待制作
+titan,smash,圆,读取当前落点、晶簇生长、起手结束后交回原打击表现,quartz / titan,待录,待验收
+titan,smash.step,环上多圆,读取当前落点、晶簇生长、起手结束后交回原打击表现,quartz / titan,待录,待验收
+titan,smash.overload,加密多圆,读取当前落点、晶簇生长、起手结束后交回原打击表现,quartz / titan,待录,待验收
+titan,throw,圆,读取当前落点、晶簇生长、起手结束后交回原打击表现,quartz / titan,待录,待验收
+titan,charge,胶囊,待逐技重构,titan,待录,待制作
+alice,bash,胶囊,待逐技重构,alice,待录,待制作
+alice,combo,扇,待逐技重构,alice,待录,待制作
+alice,combo.step2,胶囊,待逐技重构,alice,待录,待制作
+alice,guard,盾与直线,待逐技重构,alice,待录,待制作
+alice,wall,圆,读取圆形预警、晶簇生长、消退，闪现路径另查,quartz / alice,待录,待验收
+alice,dance,圆,读取圆形预警、晶簇生长、消退，闪现路径另查,quartz / alice,待录,待验收
+alice,flash,多圆,读取圆形预警、晶簇生长、消退，闪现路径另查,quartz / alice,待录,待验收
+crystalQueen,create,多圆,待逐技重构,quartz / crystalQueen，预告与生效,待录,待制作
+crystalQueen,ray,折线,待逐技重构,quartz / crystalQueen，预告与生效,待录,待制作
+crystalQueen,chain,多圆,待逐技重构,quartz / crystalQueen，预告与生效,待录,待制作
+crystalQueen,orbit,旋转射线,待逐技重构,quartz / crystalQueen，预告与生效,待录,待制作
+narlie,swap,换位,预告、连线或原有攻击表现、释放回执,narlie 预告 / swap 实际释放,待录,待验收
+narlie,beam,连线,预告、连线或原有攻击表现、释放回执,narlie 预告 / beam 实际释放,待录,待验收
+narlie,cross,夹击,预告、连线或原有攻击表现、释放回执,narlie 预告 / cross 实际释放,待录,待验收
+narlie,shot,扇形弹,预告、连线或原有攻击表现、释放回执,narlie 预告 / shot 实际释放,待录,待验收
+narlie,bind,圆,星链交织收紧,narlie 预告 / bind 实际释放,待录,待验收
+narlie,protect,护盾,同伴结晶护盾,narlie 预告 / protect 实际释放,待录,待验收
+narlie,phantom,条形,预告、连线或原有攻击表现、释放回执,narlie 预告 / phantom 实际释放,待录,待验收
+narlie,solo,自身,决意光环待重画,独立转阶段音待做,待录,待制作
+noya,swap,换位,预告、连线或原有攻击表现、释放回执,noya 预告 / swap 实际释放,待录,待验收
+noya,beam,连线,预告、连线或原有攻击表现、释放回执,noya 预告 / beam 实际释放,待录,待验收
+noya,cross,夹击,预告、连线或原有攻击表现、释放回执,noya 预告 / cross 实际释放,待录,待验收
+noya,lance,胶囊,预告、连线或原有攻击表现、释放回执,noya 预告 / lance 实际释放,待录,待验收
+noya,sweep,圆,扇刃扫过真实半径,noya 预告 / sweep 实际释放,待录,待验收
+noya,leap,落点圆,落点晶枪聚拢散开,noya 预告 / leap 实际释放,待录,待验收
+noya,solo,自身,决意光环待重画,独立转阶段音待做,待录,待制作
+mimi,rain,散落圆点,待逐技重构,mimi,待录,待制作
+mimi,roll,滚动路径,待逐技重构,mimi,待录,待制作
+mimi,caramel,圆池,待逐技重构,mimi,待录,待制作
+mimi,reverse,反转,待逐技重构,mimi,待录,待制作
+mimi,feast,阶段,待逐技重构,mimi,待录,待制作
+pudding,vacuum,扇形吸入,待逐技重构,pudding,待录,待制作
+pudding,leap,圆,待逐技重构,pudding,待录,待制作
+pudding,cream,圆,待逐技重构,pudding,待录,待制作
+pudding,split,召唤,待逐技重构,pudding,待录,待制作
+pudding,stuffed,阶段,待逐技重构,pudding,待录,待制作
+nicole,red,发条盒,待逐技重构,nicole,待录,待制作
+nicole,blue,发条盒,待逐技重构,nicole,待录,待制作
+nicole,yellow,发条盒,待逐技重构,nicole,待录,待制作
+nicole,black,发条盒,待逐技重构,nicole,待录,待制作
+nicole,wind,阶段,待逐技重构,nicole,待录,待制作
+aili,knight,人偶,待逐技重构,aili,待录,待制作
+aili,archer,人偶,待逐技重构,aili,待录,待制作
+aili,dancer,人偶,待逐技重构,aili,待录,待制作
+aili,doctor,人偶,待逐技重构,aili,待录,待制作
+aili,bear,人偶,待逐技重构,aili,待录,待制作
+aili,link,连线,待逐技重构,aili,待录,待制作
+eina,splash,圆,待逐技重构,eina,待录,待制作
+eina,stroke,路径,待逐技重构,eina,待录,待制作
+eina,gallery,画框,待逐技重构,eina,待录,待制作
+eina,portrait,画框,待逐技重构,eina,待录,待制作
+eina,flood,路径,待逐技重构,eina,待录,待制作
+shion,adagio,音符,待逐技重构,shion,待录,待制作
+shion,allegro,音符,待逐技重构,shion,待录,待制作
+shion,rhapsody,音符,待逐技重构,shion,待录,待制作
+shion,rest,阶段,待逐技重构,shion,待录,待制作
+shion,staff,谱线,待逐技重构,shion,待录,待制作
+mia,arrow,投射,待逐技重构,mia,待录,待制作
+mia,arc,弧,待逐技重构,mia,待录,待制作
+mia,ember,投射,待逐技重构,mia,待录,待制作
+mia,orbit,环绕,待逐技重构,mia,待录,待制作
+mia,summon,召唤,待逐技重构,mia,待录,待制作
+mia,beam,光束,待逐技重构,mia,待录,待制作
+mia,frost,范围,待逐技重构,mia,待录,待制作
+mia,lightning,范围,待逐技重构,mia,待录,待制作
+mia,ward,盾,待逐技重构,mia,待录,待制作
+mia,heal,治疗,待逐技重构,mia,待录,待制作
+selena,star,弹幕,待逐技重构,selena,待录,待制作
+selena,crescent,弧,待逐技重构,selena,待录,待制作
+selena,fall,落点,待逐技重构,selena,待录,待制作
+selena,links,连线,待逐技重构,selena,待录,待制作
+selena,gravity,圆,待逐技重构,selena,待录,待制作
+selena,mark,标记,待逐技重构,selena,待录,待制作
+selena,wave,缺口环,待逐技重构,selena,待录,待制作
+selena,finale,咏唱,待逐技重构,selena,待录,待制作

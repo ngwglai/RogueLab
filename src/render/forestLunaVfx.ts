@@ -80,6 +80,23 @@ export function paintLunaCharge(
       k = fraction(s.time, r.from, r.at),
       x = sx(r.center.x),
       y = sy(r.center.y);
+    if(s.chapterTerrain04){
+      // Shards descend and converge only while the live wind-up exists.
+      for(let i=0;i<(high?14:8);i++){
+        const angle=i*2.4+k*1.8, t=(k*1.9+i*.618)%1;
+        const d=r.radius*(.95-.79*t),px=x+d*Math.cos(angle),py=y+d*Math.sin(angle);
+        const size=(2+5*k)*Math.sin(t*Math.PI);
+        g.lineStyle(1.2,prism,.55).lineBetween(px,py,px+size*2*Math.cos(angle),py+size*2*Math.sin(angle));
+        g.fillStyle(moon,.9).fillTriangle(px-size,py,px,py-size*2,px+size,py);
+        g.fillStyle(lavender,.9).fillTriangle(px-size,py,px,py+size*2,px+size,py);
+      }
+      const height=190-170*k,wide=7+14*k;
+      g.fillStyle(prism,.15+k*.18).fillTriangle(x-wide,y-height-170,x+wide,y-height-170,x,y-height);
+      for(let i=0;i<8;i++){
+        const a=i*TAU/8+k, d=i%2?wide*.35:wide;
+        g.fillStyle(i%2?moon:prism,.88).fillTriangle(x,y-height,x+d*Math.cos(a),y-height+d*Math.sin(a),x+wide*.34*Math.cos(a+.65),y-height+wide*.34*Math.sin(a+.65));
+      }
+    }
     // The outer border is the actual still-locked hit radius. Pulse/fill brightness
     // communicate time only, and do not masquerade as a growing hitbox.
     g.lineStyle(1.6, lavender, 0.64 + 0.27 * k).strokeCircle(x, y, r.radius);

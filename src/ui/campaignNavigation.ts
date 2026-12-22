@@ -1,5 +1,6 @@
 import "./campaignNavigation.css";
-import campBackdrop from "./campaignAssets/nightfall-camp.webp";
+import "./observatory05.css";
+import campBackdrop from "./campaignAssets/observatory05.webp";
 
 const pages={home:"星夜少女弹幕录",maps:"地图与模式",heroes:"选择出战角色",roster:"角色",talents:"星轨天赋",atlas:"图鉴",records:"远征记录",settings:"设置与帮助"} as const;
 export type CampaignPage=keyof typeof pages;
@@ -86,7 +87,7 @@ export function mountCampaignNavigation(host:HTMLElement,adapter:CampaignMenuAda
   home.append(footer);sections.append(home);
   for(const [page,panel] of Object.entries(adapter.panels)){
     if(!panel)continue;
-    const view=make("section");view.className="campaign-content";
+    const view=make("section");view.className="campaign-content";view.dataset.page=page;
     view.append(panel);containers[page as CampaignPage]=view;sections.append(view);
     if(page==="maps"){
       nextHero=button("选择角色",e=>{

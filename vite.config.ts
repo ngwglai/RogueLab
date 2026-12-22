@@ -100,6 +100,10 @@ export default defineConfig(({ command, mode }) => {
         art.set(relative(qaRoot, file).split(sep).join("/"), readFileSync(file));
     }
   }
+  if(mode==="chapter-complete"){
+    for(const file of assetFiles(resolve(qaRoot,"assets","v05")))
+      if(file.endsWith(".webp"))art.set(relative(qaRoot,file).split(sep).join("/"),readFileSync(file));
+  }
   if(mode==="chapter-complete"&&chapterArtEnv.VITE_CHAPTER_LIBRARY_ART==="1") {
     for(const kind of ["prism","ward","bloom"]){
       art.set("assets/v04-library/"+kind+".svg",readFileSync(new URL("./art/v04/icons/"+kind+".svg",import.meta.url)));

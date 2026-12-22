@@ -1,0 +1,103 @@
+.campaign-navigation {
+ --gold:#ffdf9a;--sky:#a1ccff;
+ background:linear-gradient(#0d1c44a3,#0a1739b0),url("./campaignAssets/observatory05.webp") center/cover;
+ border:1px solid #a59785;color:#fff6e2; font-family:"Noto Sans SC","Microsoft YaHei",sans-serif;
+}
+.campaign-navigation>header{padding:.7rem 1.4rem;background:#0b1844a6;border-bottom:1px solid #d6bc78}
+.campaign-navigation h1,.campaign-navigation h2{font-family:"Noto Serif SC","Songti SC",serif;letter-spacing:.055em}
+.campaign-navigation h1{font-size:clamp(1.3rem,2.2vw,2.25rem);text-shadow:0 2px 6px #0a1546}
+.campaign-navigation h1:before{content:"☾";color:var(--gold);margin-right:.45em}
+.campaign-navigation button{border-color:#a6caff99;border-radius:.85rem;background:linear-gradient(160deg,#355d9fef,#132757ef);box-shadow:inset 0 0 8px #84caff41}
+.campaign-navigation button:is([aria-pressed=true],[aria-current=true],:hover:not(:disabled)){
+ background:linear-gradient(140deg,#fffde3,#ffdf9f);color:#362441;border-color:#fff6cd;box-shadow:0 0 10px #ffba4aab,inset 0 0 0 2px #c68e43 }
+.campaign-navigation button:disabled{opacity:.58}
+.campaign-home .campaign-portrait{filter:drop-shadow(0 6px 12px #0d103f90)}
+.campaign-content[data-page=atlas]{padding:.75rem 1.3rem 1.2rem;max-height:none}
+.campaign-content .campaign-atlas{
+ display:grid;grid-template-columns:30% minmax(0,1fr) 36%;grid-template-rows:auto auto minmax(16rem,calc(100svh - 16rem));gap:.7rem;
+}
+.book-tabs{grid-column:1/-1;display:flex;gap:.45rem;overflow-x:auto;padding:.3rem;scrollbar-width:thin}
+.book-tabs button{flex:1 0 4em;border-radius:2rem;padding:.35rem .7rem;font-weight:600;letter-spacing:.07em}
+.campaign-atlas-controls{padding:0 .35rem;font-size:.88rem}
+.campaign-atlas-controls input,.campaign-atlas-controls select{background:#0c1c43d9;border:1px solid #7994bf;border-radius:.7rem;min-height:38px}
+.campaign-atlas-controls input{width:min(17rem,40vw);flex:1 1 9em}
+.campaign-atlas-controls input::placeholder{color:#bac9e0}
+.campaign-atlas-controls output{margin-left:auto}
+.campaign-atlas-controls select[aria-label="图鉴类别"]{display:none}
+.campaign-atlas>ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:.6rem;max-height:none;min-height:0;scrollbar-color:#edcb83 #172751;scrollbar-width:thin;background:#101f49cd;border:1px solid #8cb3ea;border-radius:1.15rem;padding:.8rem;box-shadow:inset 0 0 20px #82b4ff50}
+.campaign-atlas li+li{margin:0}
+.campaign-atlas li button{width:100%;height:100%;display:flex;flex-flow:column;align-items:center;justify-content:center;gap:.3em;padding:.4em;line-height:1.5;font-size:clamp(.8rem,1.05vw,1.12rem);overflow-wrap:anywhere}
+.campaign-atlas li button.book-actor{background:linear-gradient(#305db0,#c7e2ff 84%,#f4f4ff);color:#121c42;font-weight:bold;padding:0 0 .25em}
+.campaign-atlas li button.book-actor[aria-current=true]{border:3px solid #fff3b9;background:linear-gradient(#967fd4,#fff3c3 85%);box-shadow:0 0 12px #ffbb49}
+.campaign-atlas li img,.book-twin,.campaign-atlas li .campaign-atlas-emblem{display:block;width:min(80%,5rem);aspect-ratio:1;object-fit:contain}
+.campaign-atlas li .book-actor img{width:100%;height:clamp(5rem,14svh,13rem);object-fit:contain;border-radius:.7rem}
+.book-twin{background-size:600% 100%;background-position:5% 0}
+.book-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:.8rem}
+.book-stage>img{min-height:0;max-width:100%;max-height:90%;object-fit:contain;filter:drop-shadow(0 4px 14px #afcfff6b)}
+.book-stage button{min-height:40px;padding:.4rem 1.6rem;border-radius:2rem}
+.campaign-atlas>article{box-sizing:border-box;overflow:auto;scrollbar-width:thin;min-width:0;line-height:1.65;padding:clamp(.9rem,2vw,2rem);background:linear-gradient(135deg,#fffdf3,#ffefd8);border:4px double #bf9055;border-radius:1.2rem;color:#232951;box-shadow:inset 0 0 26px #cd933431,0 4px 16px #0003}
+.campaign-atlas article h2{font-size:clamp(1.2rem,1.85vw,2.3rem);text-align:center;margin:0;color:#18244a;border-bottom:1px solid #c79655;padding-bottom:.65em}
+.campaign-atlas article small{display:block}
+.campaign-atlas article button{margin:.3em .2em .3em 0}
+.campaign-atlas article .book-ability{width:100%;text-align:left;display:grid;grid-template-columns:clamp(40px,4.4vw,72px) 1fr;gap:.15em .7em;font-weight:bold;color:#21274a;background:#fff8e9;border-color:#dbbb80;padding:.65em}
+.book-ability small{font-weight:400;line-height:1.55}
+.campaign-atlas article .book-ability img{width:100%;grid-row:1/3;align-self:center;border-radius:.6em}
+.campaign-atlas dialog{border:1px solid var(--gold);background:#16244c;border-radius:1rem}
+.campaign-atlas dialog::backdrop{background:#091631ce}
+.icon05{border-radius:17%;box-shadow:0 0 0 1px #ffcf80;overflow:hidden}
+.campaign-atlas-emblem:has(.icon05){display:block;border:0;background:none}
+.campaign-atlas-emblem svg.icon05{width:100%;display:block}
+.campaign-content:not([data-page=atlas]){background:#101e41bd;padding:clamp(.8rem,2vw,2rem)}
+.campaign-content[data-page=roster]>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.85rem}
+.campaign-content[data-page=roster] img{width:100%;display:block;max-height:36svh;object-fit:contain}
+@media(min-width:950px) and (min-height:630px){
+ .campaign-home .campaign-portrait{inset:7% auto 11% 29%;width:42%;height:82%}
+ .campaign-home .campaign-home-rail{width:18%;top:21%}
+ .campaign-home .campaign-home-rail button{border-radius:0 2em 2em 0;border-left:4px solid var(--gold);background-color:#102352;font-size:1.12em;letter-spacing:.14em}
+ .campaign-content[data-page=heroes]>div,.campaign-content[data-page=maps]>div{display:grid;grid-template-columns:minmax(13rem,24%) 1fr;gap:1rem}
+ .campaign-content :is(#chapter-heroes,#chapter-maps,#chapter-modes){display:flex;flex-direction:column;gap:.6em}
+ .campaign-content .campaign-dossier{grid-area:1/2/4/3;margin:0;max-width:none}
+}
+@media(max-width:760px){
+ .campaign-navigation>header{padding:.45rem .65rem}
+ .campaign-content[data-page=atlas]{padding:.45rem}
+ .campaign-content .campaign-atlas{grid-template-columns:minmax(0,36fr) minmax(0,64fr);grid-template-rows:auto auto auto minmax(14rem,calc(100svh - 24rem));gap:.45rem}
+ .campaign-atlas>ul{grid-column:1/-1;display:flex;overflow:auto;gap:.4rem;padding:.5rem;max-height:9.5rem}
+ .campaign-atlas li{flex:0 0 6.1rem}
+ .campaign-atlas li .book-actor img{height:5rem}
+ .campaign-atlas li button{font-size:.78rem}
+ .campaign-atlas article{font-size:.84rem;padding:.65rem}
+ .campaign-atlas article .book-ability{grid-template-columns:2.2rem 1fr}
+ .book-ability small{grid-column:1/-1}
+ .book-stage button{font-size:.8rem;padding:.25rem .6rem}
+ .campaign-atlas-controls{font-size:.75rem}
+ .campaign-atlas-controls output{max-width:100%}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .campaign-content .campaign-atlas{grid-template-columns:26% minmax(0,1fr) 42%;grid-template-rows:auto auto 15rem}
+ .campaign-atlas>ul{display:grid;grid-column:1;max-height:none}
+ .campaign-atlas li .book-actor img{height:4rem}
+}
+svg.icon05{overflow:hidden!important}
+.campaign-atlas article p{color:#28365a;line-height:1.78}
+.campaign-navigation .book-tabs{margin:0;flex-wrap:nowrap}
+.campaign-content .campaign-atlas>ul{touch-action:pan-y}
+.campaign-navigation .campaign-dossier{background:linear-gradient(115deg,#243965e8,#121b3aea);border:1px solid #7298cf}
+.campaign-navigation .campaign-dossier img.campaign-dossier-portrait{max-inline-size:40%;max-block-size:51svh}
+.campaign-home>.campaign-portrait{grid-area:auto}
+.campaign-navigation:has(.campaign-home:not([hidden]))>header{background:linear-gradient(#0a163ad6,transparent);border-bottom:none}
+.campaign-content[data-page=atlas] .campaign-atlas article .book-ability small{color:#263455}
+body:has(#chapter-camp:not([hidden]) .campaign-navigation){margin:0}
+main:has(#chapter-camp:not([hidden]) .campaign-navigation){padding:.55rem;max-width:none}
+main:has(.campaign-navigation) #startup:not([hidden]){position:fixed;bottom:.25rem;left:.75rem;background:#101a36ef;z-index:8;pointer-events:none;font-size:.78rem;padding:.35rem}
+main:has(.campaign-navigation) #startup p{margin:0}
+@media(max-width:760px){
+ .campaign-content .campaign-atlas>ul{touch-action:pan-x pan-y}
+ .campaign-navigation .campaign-home>.campaign-portrait{grid-area:1/2/3/3}
+ .campaign-content .campaign-atlas{grid-template-rows:auto auto auto minmax(14rem,calc(100svh - 22rem))}
+ .campaign-atlas-controls output{font-size:.75rem}
+}
+@media(min-width:761px) and (max-width:999px){.campaign-home>.campaign-portrait{grid-area:1/2/3/3}}
+.cp-insignia:has(.icon05){aspect-ratio:1;max-width:100%;height:auto}
+.campaign-navigation .campaign-atlas-controls select[aria-label="图鉴类别"]{display:none}
+.campaign-navigation .book-stage img{min-width:0}

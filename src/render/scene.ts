@@ -1,3 +1,4 @@
+import {selectArt05,bossPose05,heroPose05} from "../data/art05";
 import {segmentDistance} from "../core/math";
 import {arrivalBodyProgress04,rememberBossPose04,retiredBossBodies04,washedBossPoseTexture04} from "./v04BossLifecycle";
 import {RangerGait04,rangerWalkFrame04,v04RangerWalkEnabled,v04WalkId} from "./v04RangerGait";
@@ -6,7 +7,7 @@ import {stepVisualEvents04} from "../core/chapterVisualEvents04";
 import {appendV04TerrainKeys,v04TerrainDecoration,v04TerrainFloor,v04TerrainProp,v04TerrainWallRuns,terrainWallAnchorKey04} from "./v04TerrainSprites";
 import {paintTerrainBoundary04,terrainPresentation04,terrainProp04,terrainPropTexture04} from "./chapterTerrainPaint04";
 import {chapterClientToWorld,type ViewRect,CHAPTER_FIXED_STEP,CHAPTER_MAX_FRAME,CHAPTER_STEP_EPSILON,type ChapterViewSize} from "../input/chapterBattleView";
-import {paintAuthoredSkillVfx04,paintHostedCombatVfx04,paintHostilePrisms04,v04SkillVfxEnabled} from "./v04SkillVfx";
+import {paintCavern05,paintAuthoredSkillVfx04,paintHostedCombatVfx04,paintHostilePrisms04,v04SkillVfxEnabled} from "./v04SkillVfx";
 import {appendV04BossKeys,v04BossArtEnabled,v04BossAction,v04BossNeutral,v04OrdinaryEnemy} from "./v04BossArt";
 import {drawTwinLance04,twinLanceTrace04} from "./v04TwinReadability";
 import { liveV04PlayerFrame, v04PlayerArtEnabled, v04PlayerArtId } from "./v04PlayerArt";
@@ -297,6 +298,7 @@ export class GameScene extends Phaser.Scene {
     if(s.chapterTerrain04&&v04BossArtEnabled())appendV04BossKeys(keys,s.environment?.mapId);
     const walk=s.chapterTerrain04&&v04RangerWalkEnabled()?v04WalkId(s.character):undefined;
     if(walk)keys.add(walk);
+    selectArt05(keys,s);
     appendV04TerrainKeys(keys,s);
     if(!keys.size)return;
     await Promise.allSettled(artTasks(this.textures,false,false,false,keys).map(item=>item.prepare(0)));
@@ -1192,13 +1194,14 @@ export class GameScene extends Phaser.Scene {
         castleArt&&artReady(castleArt)?castleArt:gardenArt&&artReady(gardenArt)?gardenArt:
         cavernArt&&artReady(cavernArt)?cavernArt:s.ruleset==="forest-sample-v1"&&artReady(newEnemy)?newEnemy:undefined);
       const bossAction=!twin?v04BossAction(s,e,standardBossArt,v04EnemyArt,artReady):undefined;
-      const newBoss=bossAction??v04BossNeutral(s,e,standardBossArt,v04EnemyArt,artReady);
+      const pose05=bossPose05(s,e,artReady);
+      const newBoss=pose05??bossAction??v04BossNeutral(s,e,standardBossArt,v04EnemyArt,artReady);
       if(!twin&&newBoss){
         const yOffset=e.r*(newBoss.floating?.33:.56),size=e.r*2.7;
         const alpha=(e.hit>0?.55:1)*(lifecycle?.82+.18*arrivalBodyProgress04(s,e):1);
         const drawn=this.sprite(newBoss.id,{x:e.x,y:e.y+yOffset},size,0,alpha,
-          e.hit>0?0xffffff:e.freeze>0?0x91dafa:e.burn>0?0xffb888:undefined,undefined,bossAction?.flip,authoredFoot);
-        if(drawn&&lifecycle)rememberBossPose04(s,e,{id:newBoss.id,flip:drawn.flipX,size,yOffset,foot:authoredFoot});
+          e.hit>0?0xffffff:e.freeze>0?0x91dafa:e.burn>0?0xffb888:undefined,pose05?.frame,pose05?.flip??bossAction?.flip,authoredFoot);
+        if(drawn&&lifecycle)rememberBossPose04(s,e,{id:newBoss.id,frame:pose05?2:undefined,flip:drawn.flipX,size,yOffset,foot:authoredFoot});
       }
       const ordinary=twin||newBoss?undefined:v04OrdinaryEnemy(s,e,v04EnemyArt,artReady);
       if(!twin&&!newBoss) this.sprite(
@@ -1365,7 +1368,7 @@ export class GameScene extends Phaser.Scene {
       custom?.fps || CHARACTER_ACTIONS[actor.action].fps,
     );
     const ward=w.meiluCue;
-    const authoredArt=liveV04PlayerFrame(s,actor.action,phase,v04PlayerArtEnabled(),key=>this.textures.exists("builtin:"+key),
+    const authoredArt=heroPose05(s,actor.action,phase,artReady)??liveV04PlayerFrame(s,actor.action,phase,v04PlayerArtEnabled(),key=>this.textures.exists("builtin:"+key),
       ward?.kind==="ward"&&s.time>=ward.at&&s.time-ward.at<.17)
       ??(!phase&&s.phase==="playing"?rangerWalkFrame04(this.rangerGait04,actor.action,s.character,!!s.chapterTerrain04,
         key=>this.textures.exists("builtin:"+key),undefined,true):undefined);
@@ -1485,6 +1488,7 @@ export class GameScene extends Phaser.Scene {
     if(s.chapterTerrain04&&v04SkillVfxEnabled()){
       const project=(p:{x:number;y:number})=>({x:sx(p.x),y:sy(p.y)});
       paintAuthoredSkillVfx04(own,s,w.effects,project,{width:W,height:H},this.settings.quality==="high"?7:4);
+      paintCavern05(danger,s,project,{width:W,height:H});
       paintHostedCombatVfx04(danger,s,w.effects,project,{width:W,height:H},this.settings.quality==="high"?6:3);
       paintHostilePrisms04(danger,s.bullets,project,{width:W,height:H});
     }

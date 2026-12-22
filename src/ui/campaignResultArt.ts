@@ -1,3 +1,4 @@
+import {figure05} from "../data/art05";
 import {v04ChapterHeroPortrait} from "../data/v04LibraryArt";
 import {artUrl,EXPERIMENTAL_VISUALS} from "../data/visuals";
 import {forestCharacter} from "../data/characters";
@@ -21,7 +22,7 @@ export function createCampaignResultArt(doc:Document,data:Pick<ChapterResultDeta
   const native=(resolve??approvedCampaignResultImage)(data.hero,data.outcome);
   const heroPortrait=v04ChapterHeroPortrait(data.hero);
   const key="forest.portrait."+data.hero;
-  const source=native?.path??heroPortrait?.path??EXPERIMENTAL_VISUALS[key];
+  const source=(!resolve&&native?figure05(data.hero,native.pose==="defeat"?"-fall":""):undefined)??native?.path??heroPortrait?.path??EXPERIMENTAL_VISUALS[key];
   const src=source?resourceUrl("assets/"+source):artUrl(key)??artUrl("portrait."+data.hero);
   if(!src)return frame;
   frame.dataset.pose=native?.pose??"portrait";

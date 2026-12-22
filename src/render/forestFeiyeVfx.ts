@@ -77,7 +77,21 @@ export function paintFeiyeField(
       y,
       r,
     );
-    if (high && decorated++ < 10) {
+    if(s.chapterTerrain04&&decorated<10){
+      const pulse=.5+.5*Math.cos(phase*TAU);
+      g.fillStyle(0x381626,.32).fillCircle(x,y,r*.94);
+      for(let i=0;i<(high?11:6);i++){
+        const a=i*2.4+p.id*.7,d=r*(.27+.48*((i*.618)%1));
+        const u=x+Math.cos(a)*d,v=y+Math.sin(a)*d;
+        const mx=x+Math.cos(a+.35)*d*.62,my=y+Math.sin(a+.35)*d*.62;
+        g.lineStyle(3,0xe55224,.5).lineBetween(x,y,mx,my).lineBetween(mx,my,u,v);
+        g.lineStyle(1,0xffc75e,.65+.3*pulse).lineBetween(mx,my,u,v);
+        const h=(9+Math.sin(i*3+s.time*13)*4+9*pulse)*Math.min(1,r/58);
+        g.fillStyle(0xff6926,.76).fillTriangle(u-6,v,u+5,v,u+Math.sin(s.time*9+i)*6,v-h*1.45);
+        g.fillStyle(0xffeb8a,.9).fillTriangle(u-3,v,u+3,v,u-2,v-h*.85);
+      }
+    }
+    if (decorated++ < 10 && high) {
       for (let i = 0; i < 3; i++) {
         const a = p.id * 0.127 + (i * TAU) / 3 + s.time * 0.33,
           d = r * (0.35 + 0.22 * i);

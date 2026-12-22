@@ -1,3 +1,5 @@
+import {cavernTell} from "../core/cavernBoss";
+import {twinRelease04,twinLinkVisible} from "../core/cavernTwins";
 import type Phaser from "phaser";
 import type {Bullet,Effect,Run,Vec,Zone} from "../core/types";
 import {moonRingRadius} from "../core/castleMoonRings";
@@ -75,6 +77,20 @@ function authoredBurst(g:G,k:ReturnType<typeof authoredCue04>&{},point:Vec){
     diamond(g,c,Math.min(8,width*.37),theta,fade*.46,0xebffff,0x7464b6);
    }
  }else if(kind==="star-impact"){
+   const peak=Math.max(0,1-u*2.7);
+   if(peak>0){
+    for(const [width,color,alpha] of [[.23,0x8264ff,.25],[.12,0x8fffff,.55],[.05,0xfffcef,.96]]){
+      const dx=r*width*peak,h=Math.min(500,2.5*r);
+      polygon(g,[{x:point.x-dx,y:point.y-h},{x:point.x+dx,y:point.y-h},
+       {x:point.x+dx*.65,y:point.y},{x:point.x-dx*.65,y:point.y}],color,alpha*peak);
+    }
+   }
+   for(let i=0;i<12;i++){
+    const angle=i*Math.PI/6+.21;
+    const end=radial(point,r*(.36+.63*Math.sqrt(u)),angle);
+    const mid=interp(point,end,.52);
+    polygon(g,[point,radial(mid,6*fade,angle+1.57),end,radial(mid,3*fade,angle-1.57)],i%2?0xffefaf:0x99eafa,.63*fade);
+   }
    // Released/impact token only; no fake waiting time for falling art.
    for(let i=0;i<6;i++){
     const a=i*Math.PI/3 + .37, c=radial(point,r*(.31+.39*u),a);
@@ -250,6 +266,20 @@ function paintZoneBodies(g:G,zones:readonly Zone[]|undefined,enemies:Run["enemie
  if(!zones?.length)return;
  let n=0;
  for(const z of zones){
+   if(z.enemy&&z.life>0&&z.kind==="forestLoneRoar"&&z.source==="wolfKing"){
+     const p=project(z),d=z.r;
+     if(!onScreen(p,d,screen.width,screen.height))continue;
+     const waiting=z.delay>0,k=waiting?1-Math.min(1,z.delay/.7):1-Math.min(1,z.life/.22);
+     for(let i=0;i<11;i++){
+       const a=i*Math.PI*2/11+.2;
+       const r=d*(waiting?.88-.59*k:.3+.69*k);
+       const v=radial(p,r,a),w=radial(p,r*.72,a+.15);
+       blade(g,p,r,a,a+.46,waiting?.38:.83,0xfff5cc,0xe78a6f);
+       polygon(g,[v,w,radial(w,8,a+1.5)],i%2?0xfbbc77:0xe4edb5,.75);
+     }
+     if(++n>=budget)break;
+     continue;
+   }
    const cue=zoneBody04(z);if(!cue)continue;
    if(cue.owner!==undefined&&enemies&&!enemies.some(e=>e.id===cue.owner&&e.hp>0))continue;
    const p=project(z),extent=cue.extent;
@@ -459,5 +489,62 @@ function paintRoleContact04(g:G,event:VisualEvent04,project:Project,screen:{widt
   const tip=radial(p,r*(.39+.93*u),a),tail=radial(p,r*(.23+.48*u),a);
   g.lineStyle(1.1,materialTint[m],f*.80).lineBetween(tail.x,tail.y,tip.x,tip.y);
   diamond(g,tip,Math.min(r*.28,5.1)*f,a,f*.90,materialTint[m],m==="ember"?0xcb572d:0xb181d1);
+ }
+}
+
+// Read the same tell objects and successful release receipts as the collision code.
+// The crystals grow at the next actual impact sites, leaving the centre of a ring clear.
+export function paintCavern05(g:G,s:Run,project:Project,screen:{width:number;height:number}){
+ for(const e of s.enemies){
+  if(e.hp<=0)continue;
+  const boss=e.cavernBoss;
+  if(boss?.mode==="tell")for(const n of cavernTell(boss)){
+   if(n.kind!=="circle")continue;
+   const p=project(n.at),r=n.r;
+   if(!onScreen(p,r,screen.width,screen.height))continue;
+   const k=1-Math.min(1,n.time/.86);
+   for(let j=0;j<6;j++){
+    const a=j*Math.PI/3+boss.step*.22;
+    const q=radial(p,r*(.78-.21*k),a);
+    diamond(g,q,Math.min(34,r*.36)*(.32+.68*k),a,.55+.4*k,0xe4fffd,j%2?0x4385f4:0xc961da);
+    polygon(g,[radial(p,r*.16,a),q,radial(q,3,a+1.57)],0xc3ffff,.37+k*.37);
+   }
+  }
+  const twin=e.cavernTwin;
+  if(!twin)continue;
+  const t=twin.tell,shot=twinRelease04(s,e.id);
+  const age=shot?s.time-shot.at:Infinity;
+  const kind=t?.kind??(age>=0&&age<.26?shot?.kind:undefined);
+  if(!kind)continue;
+  const a=project(e),k=t?1-Math.min(1,t.seconds/.65):age/.26;
+  const fade=t?.52+.36*k:1-k;
+  if(kind==="bind"||kind==="leap"||kind==="sweep"){
+   const p=kind==="sweep"?a:project(t?.point??shot!.point);
+   const r=kind==="bind"?81:kind==="leap"?114:136;
+   if(kind==="sweep"&&t){g.lineStyle(2,0xffbee7,.85);g.strokeCircle(p.x,p.y,r);}
+   for(let j=0;j<6;j++){
+    const angle=j*Math.PI/3+(kind==="sweep"?k*1.7:k*.38);
+    if(kind==="bind"){
+     const q=radial(p,r*(t?.86-.25*k:.6-.46*k),angle);
+     diamond(g,q,12,angle+.74,fade,0xfffcdf,0xbc74ed);
+     const next=radial(p,r*(t?.86-.25*k:.6-.46*k),angle+Math.PI*.67);
+     g.lineStyle(2,0xdca3fd,fade*.75);g.lineBetween(q.x,q.y,next.x,next.y);
+    }else if(kind==="sweep")blade(g,p,r*(t?.54+.38*k:.96),angle,angle+1.01,fade,0xffecd6,0xe064ae);
+    else {
+     const q=radial(p,r*(t?.85-.55*k:.21+.69*k),angle);
+     diamond(g,q,16,angle,fade,0xfffae3,0xf878ac);
+     polygon(g,[q,radial(q,27,angle+.17),radial(q,19,angle-.13)],0xffb7cc,fade*.72);
+    }
+   }
+  }else if(kind==="beam"||kind==="cross"||kind==="swap"||kind==="protect"){
+   const peer=s.enemies.find(x=>x.id===twin.partner&&x.hp>0);
+   if(!peer||!twinLinkVisible(s,e,peer))continue;
+   const b=project(peer);
+   for(let j=0;j<8;j++){
+    const u=(j+k)/8;
+    const p=kind==="protect"?radial(b,peer.r+6,j*Math.PI/4+k):interp(a,b,j%2?u:1-u);
+    diamond(g,p,kind==="protect"?13:7,s.time*3+j,fade,0xfff7e8,j%2?0x62d2ff:0xf27fcb);
+   }
+  }
  }
 }

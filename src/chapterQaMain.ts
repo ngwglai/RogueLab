@@ -1439,6 +1439,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
   }
   let last=0,lastRecurringArt="";
   scene.onFrame=()=>{
+    if(feedback&&world&&completeChapterEdition())feedback.combatFrame(world.s,world.effects,!scene.paused&&!busy&&!document.hidden);
     if(feedback&&world?.chapterFeedback)feedback.frame(world.chapterFeedback,!scene.paused&&!busy&&!document.hidden);
     if(timestamp()-last<=120)return;
     last=timestamp();
