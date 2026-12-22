@@ -1,3 +1,4 @@
+import {chapterPreview} from "../core/chapterEdition";
 import {freshEndlessRun} from "./chapterFreshEndlessPayment";
 import {COMPLETE_CHAPTER_EDITION,completeChapterEdition,keepsChapterPurchasedSkills} from "../core/chapterEdition";
 import { applyChapterShopQuote, type ChapterShopQuote } from "../core/chapterShopActions";
@@ -29,6 +30,7 @@ export const CHAPTER_QA_DATABASE = "roguelab-private-four-chapters-v1";
 export const CHAPTER_V2_DATABASE = "roguelab-four-chapters-forest-cards-v2";
 export type ChapterStorageLane = "chapters" | "chapters-v2";
 export function chapterDatabaseName(lane:ChapterStorageLane){
+  if(lane==="chapters-v2"&&chapterPreview())return "roguelab-four-chapters-complete-v1-preview";
   if(lane==="chapters")return CHAPTER_QA_DATABASE;
   if(lane==="chapters-v2")return completeChapterEdition()?"roguelab-four-chapters-complete-v1":masteryNaturalMode()?"roguelab-mastery-natural-qa-v1":masteryFixtureTestMode()?"roguelab-mastery-isolated-qa-v1":CHAPTER_V2_DATABASE;
   throw Error("未知的四关存档隔离区。");
@@ -582,3 +584,4 @@ async function chapterForestTransaction(revision?:number,command?:ForestPairComm
     tx.onabort=()=>reject(fault??Error("森林接续事务失败，未写入存档。"));
   });
 }
+

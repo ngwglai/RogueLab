@@ -57,6 +57,7 @@ import { activeUniversalWeapons } from "./forestGrowthState";
 import { createForestUniversalPort, stepForestUniversalWeapons } from "./forestUniversalWeapons";
 import { activeForestSolids, moveForestPlayer } from "./forestGeometry";
 export class World extends Combat {
+  onEnemyDefeated?:(kind:import("./types").EnemyId)=>void;
   constructor(s: Run) {
     super(s, forestGrowth(s) ? playableForestGrowth : undefined);
     ensureDeck(s);
@@ -330,6 +331,7 @@ export class World extends Combat {
       settleGardenBoss(s,e);
       if(usesGardenWorld(s)&&(e.gardenBoss?.kind==="pudding"||e.gardenNicole||e.gardenAili))
         for(const child of s.enemies)if(child.gardenFood?.owner===e.id||child.gardenProp?.owner===e.id)child.hp=0;
+      this.onEnemyDefeated?.(e.kind);
       s.stats.kills = Math.min(LIMITS.number, s.stats.kills + 1);
       const def = ENEMIES[e.kind];
       this.sound(def.boss ? "bossDefeat" : "death");
@@ -408,3 +410,4 @@ export class World extends Combat {
     pruneForestImpactClocks(s);
   }
 }
+

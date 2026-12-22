@@ -143,3 +143,8 @@ export function keepsChapterRerolls(a:Run,b:Run){
   };
   return identity(a)!==identity(b)||j.rerolled.every(i=>k.rerolled.includes(i)&&a.choices[i]===b.choices[i]);
 }
+
+
+export function fullChapterRanks():ChapterTalentRanks {
+  return Object.fromEntries(chapterTalents.map(key=>[key,talents[key][1]]));
+}

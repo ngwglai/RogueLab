@@ -1,3 +1,7 @@
+import {chapterPreview} from "./core/chapterEdition";
+import {fullChapterRanks} from "./core/chapterForestTalents";
+import {mountCamp,observeRun,discoveredKill,discoveredCard} from "./ui/starLibrary";
+import "./ui/starCamp.css";
 import { CHAPTER_COMPLETE_SHORT_QUERY, chapterShortHeight } from "./ui/chapterShortViewport";
 import {paintChapterContinuationButton,stageChapterContinuationButton} from "./ui/chapterContinuationButton";
 import {freshEndlessRun} from "./services/chapterFreshEndlessPayment";
@@ -276,9 +280,10 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     const gardenEarned=gardenLedger?gardenDust(gardenLedger):0;
     const castleEarned=castleLedger?castleDust(castleLedger):0;
     const earned=forestEarned+caveEarned+gardenEarned+castleEarned, spent=chapterTalentSpend(forestLedger.talents??{});
-    const expeditionRows=chapterTalentPath(forestLedger.talents??{},earned);
-    const armamentRows=chapterTalentPath(forestLedger.talents??{},earned,"armament");
-    const guardianRows=chapterTalentPath(forestLedger.talents??{},earned,"guardian");
+    const ranks=chapterPreview()?fullChapterRanks():forestLedger.talents??{};
+    const expeditionRows=chapterTalentPath(ranks,earned);
+    const armamentRows=chapterTalentPath(ranks,earned,"armament");
+    const guardianRows=chapterTalentPath(ranks,earned,"guardian");
     const key=[slot.revision,busy,talentConfirm?.kind,talentConfirm?.kind==="train"?talentConfirm.key:"",
       !!world].join(":");
     if(key===talentPaintKey)return;
@@ -288,6 +293,10 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     find("chapter-talent-scope").textContent="四关新开局生效；已开局和同局续战保留原天赋。命运改写最短 "+CHAPTER_REWRITE_COST+
       " 星尘；远征全满 "+CHAPTER_TALENT_MAX_SPEND+"，武装 "+CHAPTER_ARMAMENT_MAX_SPEND+"，守护 "+CHAPTER_GUARDIAN_MAX_SPEND+
       "，总计 "+CHAPTER_CONSTELLATION_MAX_SPEND+" 星尘。";
+    if(chapterPreview()){
+      find("chapter-talent-balance").textContent="开发版 · 全部天赋已满级";
+      find("chapter-talent-scope").textContent="新开局自动生效，不消耗星尘。";
+    }
     const item=(row:typeof expeditionRows[number])=>{
       const li=document.createElement("li"), effect=document.createElement("small");
       const id="chapter-talent-"+row.key;
@@ -298,12 +307,14 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
         chooseTalent({kind:"train",key:row.key,rank:row.rank+1,fee:row.fee,revision:slot.revision,focus:id});
       },id);
       button.disabled=unavailable()||!!talentConfirm||row.state!=="ready";
+      li.dataset.track=row.branch;
       effect.textContent=row.branch+" · "+(row.max>1?"每级：":"")+row.effect;li.append(button,effect);return li;
     };
     find("chapter-talent-list").replaceChildren(...expeditionRows.map(item));
     find("chapter-talent-armament-list").replaceChildren(...armamentRows.map(item));
     find("chapter-talent-guardian-list").replaceChildren(...guardianRows.map(item));
     const reset=htmlButton("chapter-talent-reset");
+    reset.hidden=chapterPreview();
     reset.textContent=spent?"免费洗点 · 返还 "+spent+" 星尘":"免费洗点 · 暂无投入";
     reset.disabled=unavailable()||!!talentConfirm||!spent;
     reset.onclick=()=>{
@@ -384,7 +395,9 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     const b=addButton(name(id),()=>{hero=id;roundMode=undefined;paintCamp();},"chapter-hero-"+id);
     find("chapter-heroes").append(b); return [id,b] as const;
   }));
+  const updateCamp=completeChapterEdition()?mountCamp(camp):undefined;
   function paintCamp() {
+    updateCamp?.(hero,chapter,slot?.progress);
     if(talentConfirm&&talentConfirm.revision!==slot?.revision)talentConfirm=undefined;
     for(const [id,b] of maps) {
       const n=slot ? chapterBest(slot.progress,id) : 0;
@@ -411,7 +424,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     const caveActive=activeCave(), gardenActive=activeGarden(), castleActive=activeCastle(), paidActive=caveActive||gardenActive||castleActive;
     start.disabled=locked()||!available||forestActive||paidActive||!!talentConfirm;
     start.textContent=roundMode===CAVERN_MULTI_MODE?"从第1波新开洞窟多轮":
-      roundMode===GARDEN_MULTI_MODE?"从第1波新开庭院多轮":roundMode===CASTLE_MULTI_MODE?"从第1波新开城堡多轮":"从第1波新开";
+      roundMode===GARDEN_MULTI_MODE?"从第1波新开庭院多轮":roundMode===CASTLE_MULTI_MODE?"从第1波新开城堡多轮":updateCamp?"✦  开始冒险  ✦":"从第1波新开";
     find("chapter-mode-scope").textContent=chapterModeScope(chapter,hero,mode,available,roundMode)+
       (withForestV2?(" 存档 v2：从新档开始，不读取或改动旧版存档。"+
         (supportsChapterForestPool(chapter,hero)?(available?
@@ -525,7 +538,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     const scroll=choices.scrollTop;
     choices.replaceChildren(...ids.map((id,i)=>{
       const pick=chapterDrawPick(s,id,i,()=>({
-        busy,current:world?.s,choose:option=>world?.choose(option)??false,paint:paintWorld,
+        busy,current:world?.s,choose:option=>{const ok=world?.choose(option)??false;if(ok&&updateCamp)discoveredCard(option);return ok;},paint:paintWorld,
         preview:naturalMastery?openNaturalStarCut:undefined,
       }));
       const b=addButton(FOREST_CARDS.get(id)?.name??UPGRADES.find(u=>u.id===id)?.name??id,()=>{void pick();},"chapter-draw-pick-"+i);
@@ -666,6 +679,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
   function paintWorld() {
     const s=world?.s;
     if(!s)return;
+    if(updateCamp)observeRun(s);
     const inFence=fenced(s);
     music?.setAudible(!document.hidden&&!scene.paused&&!inFence&&!finished(s));
     const playing=!busy&&!scene.paused&&!inFence&&s.phase==="playing";
@@ -886,6 +900,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     say("正在准备此关与本局选中的首领素材。");
     await scene.prepareChapterArt(run);
     world=new World(run); carrying=continued;caveCarrying=paidMap==="cavern";gardenCarrying=paidMap==="garden";castleCarrying=paidMap==="castle";
+    if(updateCamp&&!chapterPreview())world.onEnemyDefeated=discoveredKill;
     castleStandard=!!castleLedger?.enrolled&&castleLedger.enrolled===run.recordId&&run.mode==="standard";
     gardenStandard=!!gardenLedger?.enrolled&&gardenLedger.enrolled===run.recordId&&run.mode==="standard";
     caveStandard=!!caveLedger?.enrolled&&caveLedger.enrolled===run.recordId&&run.mode==="standard";
@@ -1051,6 +1066,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
         if(!checked.current)throw Error("已提交试验效果后没有读回。");
         await reloadSlot();
         if(slot?.revision!==checked.revision)throw Error("另一标签已更新，回营重新读取。");
+        if(updateCamp&&index>=0)discoveredCard("star_cut");
         await adopt(checked.current,forest,paid);
         scene.paused=true;tray.hidden=true;paintWorld();
       });},scope,index);
@@ -1142,7 +1158,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
   scene.onPrepared=async warnings=>{
     try {
       await reloadSlot();ready=true;paintCamp();
-      say(warnings.length?"已开营，部分可选资源使用替代。":completeChapterEdition()?"已开营（全新版本存档）。旧档不会被读取或修改。":withForestV2?
+      say(warnings.length?"已开营，部分可选资源使用替代。":completeChapterEdition()?"已开营。选择角色与关卡，开始冒险。":withForestV2?
         "已开营（存档 v2）。此前的四关档未改；本版不读取它们。":"已开营。选择角色、关卡和模式。");
     } catch(err){say(String(err));}
   };
@@ -1157,3 +1173,4 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     window.removeEventListener("resize",updateShortViewport);window.visualViewport?.removeEventListener("resize",updateShortViewport);
     observer.disconnect();music?.close();feedback?.close();});
 }
+

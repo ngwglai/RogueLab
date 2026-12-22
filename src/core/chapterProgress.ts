@@ -1,3 +1,5 @@
+import {chapterPreview} from "./chapterEdition";
+import {fullChapterRanks} from "./chapterForestTalents";
 import {FRESH_ROLE_ENDLESS_UNIFIED, ROLE_ENDLESS_MAX_WAVE} from "./chapterRules";
 import {COMPLETE_CHAPTER_EDITION,completeChapterEdition} from "./chapterEdition";
 import { forestImpactTrialEnabled } from "./forestImpactCards";
@@ -29,6 +31,7 @@ export const chapterBest = (p: ChapterProgress, chapter: ChapterId) =>
   p.results.reduce((best,record)=>record.chapter===chapter ? Math.max(best,record.stars) : best,0);
 export function chapterAvailable(p:ChapterProgress,chapter:unknown,mode:unknown) {
   if (!isChapterId(chapter) || (mode!=="standard" && mode!=="endless")) return false;
+  if(chapterPreview())return true;
   const prior = PRIVATE_CHAPTERS.indexOf(chapter)-1;
   if (mode==="endless") return chapterBest(p,chapter)===3;
   return prior < 0 || chapterBest(p,PRIVATE_CHAPTERS[prior])>=1;
@@ -36,7 +39,7 @@ export function chapterAvailable(p:ChapterProgress,chapter:unknown,mode:unknown)
 const ordinaryBase = (progress:ChapterProgress):Profile => {
   const p = blank();
   for (const map of PRIVATE_CHAPTERS) {
-    const stars = chapterBest(progress,map);
+    const stars = chapterPreview()?3:chapterBest(progress,map);
     if (stars) p.stars[map] = stars;
   }
   return {version:1,records:[],unlocks:[],best:0,progress:p};
@@ -58,7 +61,8 @@ export function createChapterRun(progress:ChapterProgress,chapter:unknown,hero:u
   if(roundMode!==undefined)run.chapterRoundMode=roundMode;
   if(cardPool!==undefined)run.chapterCardPool=cardPool;
   const profile=ordinaryBase(progress);
-  if(talents)profile.progress!.ranks=readChapterTalentRanks(talents);
+  if(chapterPreview())profile.progress!.ranks=fullChapterRanks();
+  else if(talents)profile.progress!.ranks=readChapterTalentRanks(talents);
   begin(run,profile);
   return run;
 }
@@ -108,3 +112,4 @@ export function readChapterProgress(value:unknown):ChapterProgress {
   }
   return valid;
 }
+

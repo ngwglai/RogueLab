@@ -14,3 +14,7 @@ export function keepsChapterPurchasedSkills(before:Run,after:Run){
     Object.keys(a.skillLevels).length===Object.keys(b.skillLevels).length&&
     Object.entries(a.skillLevels).every(([id,rank])=>b.skillLevels[id as keyof typeof b.skillLevels]===rank);
 }
+
+
+// Pages previews use a separate slot. Build with VITE_PROGRESS_MODE=release for earned progression.
+export const chapterPreview=()=>completeChapterEdition() && import.meta.env.VITE_PROGRESS_MODE!=="release";

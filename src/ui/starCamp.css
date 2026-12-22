@@ -1,0 +1,549 @@
+.starEdition {
+  background: #101633;
+  color-scheme: dark;
+  font-family: "Microsoft YaHei", system-ui, sans-serif;
+}
+.starEdition body:has(#chapter-camp:not([hidden])) {
+  margin: 0;
+  background: linear-gradient(160deg, #16173e, #343766);
+  isolation: isolate;
+}
+.starEdition body:has(#chapter-camp:not([hidden])):before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #11132d66, transparent 30%),
+    url(./starfall.webp) 55% 28% / cover;
+  z-index: -2;
+}
+.starEdition
+  body:has(
+    #chapter-camp[data-hero]:not([data-hero="ranger"]):not([hidden])
+  ):before {
+  background-position: left;
+  background-size: auto 160%;
+  filter: blur(8px) brightness(0.55);
+}
+.starEdition main:has(#chapter-camp:not([hidden])) {
+  max-width: 1500px;
+  padding: 3vh 4vw 5vh;
+}
+.starEdition main:has(#chapter-camp:not([hidden])) > h1 {
+  margin: 0 0 3vh;
+  width: 42%;
+  text-align: center;
+  font:
+    italic 900 clamp(32px, 4.5vw, 78px)/1.25 "Noto Serif CJK SC",
+    serif;
+  background: linear-gradient(white 25%, #ffe8ba 69%, #fff);
+  color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 3px 6px #17143f);
+}
+.starEdition main:has(#chapter-camp:not([hidden])) > h1:after {
+  content: "✦   S T A R F A L L    ·    R O G U E L A B   ✦";
+  display: block;
+  font: 600 11px/2 Georgia;
+  letter-spacing: 0.24em;
+  color: #ffe4ae;
+}
+.starPortrait {
+  position: fixed;
+  right: 1%;
+  top: 9vh;
+  width: 52%;
+  height: 88vh;
+  object-fit: contain;
+  z-index: -1;
+  filter: drop-shadow(0 0 22px #f0ceff88);
+}
+.starEdition button {
+  cursor: pointer;
+  border-radius: 16px;
+  border: 1px solid #d9c8ed88;
+  transition:
+    filter 0.16s,
+    box-shadow 0.16s;
+  background: linear-gradient(135deg, #393f78, #27284f);
+}
+.starEdition button:hover:enabled {
+  filter: brightness(1.14);
+  box-shadow: 0 0 12px #ffe8a977;
+}
+.starEdition button:active:enabled {
+  filter: brightness(0.9);
+}
+.starEdition button:disabled {
+  cursor: default;
+}
+.starEdition button:focus-visible {
+  outline: 3px solid #ffae31;
+  outline-offset: 3px;
+}
+.starTop {
+  position: absolute;
+  right: 3vw;
+  top: 2vh;
+  gap: 10px;
+}
+.starTop button,
+.starBook header button {
+  border-radius: 32px;
+  padding: 0.55em 1.45em;
+  color: #fff0cf;
+  background: #181939df;
+  border-color: #efd499;
+}
+.starPane {
+  width: 43%;
+  min-width: 420px;
+  max-width: 620px;
+  box-sizing: border-box;
+  padding: clamp(14px, 2vw, 32px);
+  border-radius: 36px;
+  background: linear-gradient(130deg, #fffdf7f7, #f0ecfff2);
+  box-shadow:
+    0 0 0 3px #fff4e2,
+    0 0 0 5px #cdab79,
+    0 12px 50px #130f4266;
+  outline: 1px solid #ddc79a;
+  outline-offset: -6px;
+  color: #323353;
+}
+.starPane h2 {
+  font:
+    700 clamp(15px, 1.3vw, 22px)/1.35 "Noto Serif CJK SC",
+    serif;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 1.5vh 0 1vh;
+  letter-spacing: 0.12em;
+}
+.starPane h2:before {
+  content: "✥";
+  color: #a17848;
+}
+.starPane h2:after {
+  content: "";
+  height: 1px;
+  background: linear-gradient(90deg, #a47d62, transparent);
+  flex: 1;
+}
+.starPane .row {
+  justify-content: center;
+  margin: 0;
+}
+.starPane button {
+  background: #f6f3ff;
+  color: #343451;
+  border-color: #c5b8d0;
+  font-weight: bold;
+}
+.starPane .row button[aria-pressed] {
+  min-width: 36%;
+  border-radius: 50px;
+}
+.starPane button[aria-pressed="true"],
+.starBook button:is([aria-pressed="true"], [aria-current]) {
+  color: #fff4d5;
+  background: linear-gradient(120deg, #232858, #51598e);
+  outline: 2px solid #f7bd5d;
+  box-shadow: 0 0 13px #f2b347aa;
+}
+.starPane #chapter-maps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.starPane #chapter-maps button {
+  min-height: clamp(62px, 10.5vh, 134px);
+  padding: 0.65em 0.25em;
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  color: white;
+  text-shadow: 0 1px 4px #050619;
+  background:
+    linear-gradient(transparent 12%, #131337f5),
+    var(--preview) center/cover;
+  font-size: clamp(12px, 1.03vw, 17px);
+  border: 2px solid white;
+}
+.starPane #chapter-maps button:last-child {
+  background:
+    linear-gradient(#78205033, #240d2ede),
+    url(./starfall.webp) 0 56%/320%;
+}
+.starPane #chapter-heroes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2%;
+  margin-bottom: 2.4vh;
+}
+.starPane #chapter-heroes button {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 14px;
+  color: #50446b;
+  box-shadow: none;
+  outline: none;
+}
+.starPane #chapter-heroes button:before {
+  content: "";
+  display: block;
+  aspect-ratio: 1;
+  width: 89%;
+  margin: 2px auto 6px;
+  border-radius: 50%;
+  background:
+    var(--face) center/cover,
+    #cbc5ed;
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px #ad90a7;
+}
+.starPane #chapter-heroes button[aria-pressed="true"]:before {
+  box-shadow:
+    0 0 0 3px #fbaf38,
+    0 0 16px orange;
+}
+.starPane #chapter-heroes button:focus-visible {
+  text-decoration: underline;
+}
+.starPane #chapter-start {
+  flex-basis: 72%;
+  border: 3px double #a56831;
+  border-radius: 50px;
+  background: linear-gradient(110deg, #ffda86, #fff9cc, #fcca71);
+  font:
+    900 clamp(18px, 1.65vw, 30px)/1.2 "Noto Serif CJK SC",
+    serif;
+  color: #482840;
+  letter-spacing: 0.12em;
+  box-shadow: 0 4px 12px #d5975544;
+}
+.starPane :is(#chapter-continue, #chapter-restore):disabled {
+  display: none;
+}
+.starEdition #chapter-camp > :is(details, section),
+.starEdition main:has(#chapter-camp:not([hidden])) > label,
+.starEdition main:has(#chapter-camp:not([hidden])) > #chapter-notice {
+  display: block;
+  background: #151936ee;
+  border: 1px solid #dec49380;
+  border-radius: 18px;
+  padding: 14px 20px;
+  margin: 14px 0;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.starEdition #chapter-camp > .starPane + section,
+.starEdition #chapter-camp > .starPane + details {
+  margin-top: 6vh;
+}
+.starEdition summary {
+  cursor: pointer;
+  color: #ffe7bc;
+  font-weight: bold;
+}
+.starEdition #chapter-talents ol {
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+  gap: 12px;
+  list-style: none;
+}
+.starEdition #chapter-talents li {
+  display: grid;
+  gap: 6px;
+  background: #34355c;
+  border-radius: 16px;
+  padding: 10px;
+}
+.starEdition #chapter-talents button:disabled {
+  opacity: 1;
+  color: #ffedbb;
+}
+.starEdition #chapter-choice button[id*="pick"],
+.starEdition #chapter-shop button:enabled,
+.starEdition .chapter-result-panel {
+  border-color: #dfbd88;
+  background: linear-gradient(135deg, #383774, #1f2147);
+  color: #fff5dc;
+}
+.starEdition #chapter-choice button[id*="pick"] {
+  border-top: 3px solid #ffd887;
+}
+.starBook,
+.artView {
+  width: min(1100px, 94vw);
+  height: min(760px, 90dvh);
+  box-sizing: border-box;
+  border: 2px solid #f2d19a;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #fffaf6, #e8ecff);
+  color: #302f59;
+  padding: clamp(10px, 2vw, 26px);
+}
+.starBook[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.starEdition dialog::backdrop {
+  background: #080b29ad;
+  backdrop-filter: blur(6px);
+}
+.starBook header,
+.starBook .filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.starBook header {
+  justify-content: space-between;
+}
+.starBook strong {
+  font: 900 1.45rem serif;
+}
+.starBook nav {
+  margin: 0;
+  flex-wrap: nowrap;
+  overflow: auto;
+  padding: 4px;
+}
+.starBook nav button {
+  flex: 1;
+  white-space: nowrap;
+}
+.starBook :is(select, input) {
+  border-radius: 12px;
+  padding: 0.65em;
+  border: 1px solid #bcb5cf;
+  color: #303059;
+  background: white;
+  min-width: 0;
+}
+.starBook input {
+  flex: 1;
+  min-width: 120px;
+}
+.starBook .pages {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  gap: 12px;
+  min-height: 0;
+  flex: 1;
+}
+.starBook :is(section, article) {
+  overflow: auto;
+  padding: 6px;
+}
+.starBook section button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  white-space: pre-line;
+  line-height: 1.65;
+  margin-bottom: 9px;
+  color: #4c4773;
+  background: white;
+  border: 1px solid #d5c9e6;
+}
+.starBook section img {
+  width: 52px;
+  height: 55px;
+  object-fit: contain;
+}
+.starBook article {
+  padding: 18px;
+  background: #ffffffb8;
+  border: 1px solid #d4c6da;
+  border-radius: 20px;
+}
+.starBook article img,
+.starBook article svg {
+  display: block;
+  margin: auto;
+  width: 100%;
+  height: min(30vh, 300px);
+  object-fit: contain;
+}
+.starBook article p {
+  white-space: pre-line;
+  line-height: 1.75;
+  color: #45466b;
+}
+.starBook article button {
+  margin: 0.2em;
+}
+.artView {
+  background: #191735;
+  cursor: zoom-out;
+}
+.artView img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@media (max-width: 850px) {
+  .starEdition main:has(#chapter-camp:not([hidden])) > h1 {
+    width: 54%;
+    font-size: 5.2vw;
+  }
+  .starPane {
+    min-width: 0;
+    width: 56%;
+    padding: 14px;
+  }
+  .starTop button {
+    padding: 0.5em 0.85em;
+  }
+  .starPane #chapter-maps button {
+    min-height: 50px;
+  }
+  .starBook .pages {
+    grid-template-columns: 40% 1fr;
+  }
+}
+@media (max-width: 610px) {
+  .starEdition main:has(#chapter-camp:not([hidden])) > h1 {
+    margin-top: 7vh;
+    width: 100%;
+    font-size: 9vw;
+    margin-bottom: 23vh;
+  }
+  .starEdition body:has(#chapter-camp:not([hidden])):before {
+    background-size: auto 75vh;
+    background-position: 65% 10vh;
+    background-repeat: no-repeat;
+  }
+  .starPortrait {
+    top: 17vh;
+    width: 100%;
+    height: 57vh;
+  }
+  .starPane {
+    width: 100%;
+  }
+  .starBook strong {
+    font-size: 1rem;
+  }
+  .starBook section img {
+    display: none;
+  }
+  .starBook section button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .starBook article {
+    padding: 10px;
+  }
+  .starBook .pages {
+    gap: 0;
+  }
+  .starBook :is(select, input) {
+    padding: 5px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .starEdition main:has(#chapter-camp:not([hidden])) > h1 {
+    font-size: 6vh;
+    margin-bottom: 2vh;
+  }
+  .starEdition main:has(#chapter-camp:not([hidden])) > h1:after,
+  .starPane h2 {
+    display: none;
+  }
+  .starPane {
+    padding: 10px 16px;
+    border-radius: 20px;
+  }
+  .starPane #chapter-maps {
+    gap: 5px;
+  }
+  .starPane #chapter-maps button {
+    min-height: 11vh;
+    padding: 5px;
+    font-size: 12px;
+  }
+  .starPane #chapter-heroes button:before {
+    width: min(75%, 11vh);
+  }
+  .starPane #chapter-heroes {
+    margin-bottom: 1vh;
+  }
+  .starPane .row button {
+    padding: 5px 10px;
+  }
+  .starBook[open] {
+    gap: 4px;
+    padding: 6px;
+  }
+  .starBook :is(input, select, button) {
+    padding: 5px;
+  }
+}
+.starBadge {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  color: #fff5d4;
+  background: #171638bd;
+  padding: 0.35em 0.9em;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+.starBack {
+  display: block;
+  margin: 16px auto;
+}
+.starPane #chapter-hero-ranger:before {
+  background: url(./starfall.webp) 68% 20%/580%;
+}
+.starEdition #chapter-talents ol {
+  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: row dense;
+  gap: 18px;
+}
+.starEdition #chapter-talents li {
+  position: relative;
+  text-align: center;
+}
+.starEdition #chapter-talents li[data-track="主干"] {
+  grid-column: 1/3;
+  width: 60%;
+  justify-self: center;
+}
+.starEdition #chapter-talents li[data-track="左支"] {
+  grid-column: 1;
+}
+.starEdition #chapter-talents li[data-track="右支"] {
+  grid-column: 2;
+}
+.starEdition #chapter-talents li + li:before {
+  content: "✦";
+  color: #ffe09f;
+  position: absolute;
+  top: -21px;
+  left: 49%;
+}
+@media (max-width: 610px) {
+  .starEdition #chapter-talents ol {
+    gap: 16px 5px;
+  }
+  .starEdition #chapter-talents li {
+    padding: 4px;
+  }
+  .starEdition #chapter-talents li button {
+    padding: 6px;
+  }
+  .starBadge {
+    font-size: 11px;
+  }
+}
