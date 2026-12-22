@@ -20,11 +20,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Build with isolated save slot for this Pages site
+      - name: Build development preview with isolated save slot
         env:
           ROGUELAB_PAGES_EDITION: chapters-complete-v1
           VITE_CHAPTER_EDITION: chapters-complete-v1
-          VITE_PROGRESS_MODE: release
+          # Public Pages stays fully unlocked during development. Switch to release only for an explicit release.
+          VITE_PROGRESS_MODE: preview
           VITE_CHAPTER_TERRAIN: chapter-terrain-04-v1
           VITE_CHAPTER_TERRAIN_ART: '1'
           VITE_CHAPTER_PORTRAIT_ART: '1'
@@ -42,9 +43,9 @@ jobs:
           test -s dist/legacy.html
           test -s dist/chapters/chapters-qa.html
           grep -qF './chapters/chapters-qa.html' dist/index.html
-          grep -lF '"roguelab-four-chapters-04-rooms-v1"' dist/chapters/assets/*.js > /dev/null
-          if grep -lF '"roguelab-four-chapters-04-rooms-v1-preview"' dist/chapters/assets/*.js; then
-            echo 'Unexpected preview save identity in earned-progress build' >&2
+          grep -lF '"roguelab-four-chapters-04-rooms-v1-preview"' dist/chapters/assets/*.js > /dev/null
+          if grep -lF '"roguelab-four-chapters-04-rooms-v1"' dist/chapters/assets/*.js; then
+            echo 'Unexpected release save identity in development preview build' >&2
             exit 1
           fi
           for map in cavern garden castle; do
