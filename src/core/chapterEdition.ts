@@ -1,8 +1,8 @@
 import {CHAPTER_V2_BUILD_MODE} from "./chapterCardEdition";
 export const COMPLETE_CHAPTER_EDITION="chapters-complete-v1" as const;
-export const completeChapterEdition=()=>import.meta.env.MODE==="chapter-complete"&&import.meta.env.VITE_CHAPTER_EDITION===COMPLETE_CHAPTER_EDITION;
+export const completeChapterEdition=()=>import.meta.env?.MODE==="chapter-complete"&&import.meta.env?.VITE_CHAPTER_EDITION===COMPLETE_CHAPTER_EDITION;
 
-export const chapterPresentationMode=()=>import.meta.env.MODE===CHAPTER_V2_BUILD_MODE||completeChapterEdition();
+export const chapterPresentationMode=()=>import.meta.env?.MODE===CHAPTER_V2_BUILD_MODE||completeChapterEdition();
 
 import type {Run} from "./types";
 /** Ranked skill changes are owned by the explicit purchase command, not snapshot saves. */

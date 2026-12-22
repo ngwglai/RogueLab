@@ -17,7 +17,7 @@ export function naturalMasteryRun(s:Run){
   return !!expected&&s.chapterRoundMode===expected;
 }
 export const privateMasteryRun=(s:Run)=>naturalMasteryRun(s)||
-  (masteryQaMode()||import.meta.env.DEV&&import.meta.env.MODE==="test")&&ownsChapterForestPool(s)&&s.mode==="standard";
+  (masteryQaMode()||import.meta.env?.DEV&&import.meta.env?.MODE==="test")&&ownsChapterForestPool(s)&&s.mode==="standard";
 export function ownedMastery(s:Run):Mastery|undefined {
   if(!privateMasteryRun(s))return;
   const u=s.player.upgrades;

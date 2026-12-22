@@ -358,7 +358,7 @@ export async function readChapterSharedWallet(){
 }
 /** Isolated test adapter. It is intentionally not a player command or a serialized option. */
 export async function confirmApprovedChapterStarCut(proof:ForestStarCutProof):Promise<ChapterSlot>{
-  if(!masteryQaMode()&&(!import.meta.env.DEV||import.meta.env.MODE!=="test"))throw Error("此构建不支持实验确认。");
+  if(!masteryQaMode()&&(!import.meta.env?.DEV||import.meta.env?.MODE!=="test"))throw Error("此构建不支持实验确认。");
   const {acknowledgeForestStarCutCommit,stageApprovedForestStarCut,starCutProofRevision,starCutProofScope}=await import("../core/forestStarCut");
   const revision=starCutProofRevision(proof);
   if(revision===undefined||starCutProofScope(proof)!=="ordinary")throw Error("没有可信的星轨裁剪确认。");
@@ -432,7 +432,7 @@ async function chapterForestTransaction(revision?:number,command?:ForestPairComm
         const c=before.campaign,l=before.continuation;
         if(c.revision!==revision)throw Error("四关档已在另一页面变化，请重新读取后继续。");
         if(c.revision>=Number.MAX_SAFE_INTEGER)throw Error("存档版本超限，不会覆盖当前对局。");
-        if((masteryQaMode()||import.meta.env.DEV&&import.meta.env.MODE==="test")&&stageCut){
+        if((masteryQaMode()||import.meta.env?.DEV&&import.meta.env?.MODE==="test")&&stageCut){
           if(cutScope==="forest-active"){
             if(!masteryQaMode()||command||!l.current||!forestInProgress(l)||
                 cavernInProgress(cavern)||gardenInProgress(garden)||castleInProgress(castle))

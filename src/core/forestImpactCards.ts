@@ -18,7 +18,7 @@ type ForestImpactId=typeof FOREST_IMPACT_IDS[number];
 export const isForestImpactCard=(id:string):id is ForestImpactId=>(FOREST_IMPACT_IDS as readonly string[]).includes(id);
 // An accidentally inherited trial variable does not activate the default Pages edition.
 export const forestImpactTrialEnabled=()=>completeChapterEdition()||import.meta.env?.VITE_CHAPTER_CARD_TRIAL==="private-impact-v1"&&
-  (masteryNaturalMode()||import.meta.env.DEV&&import.meta.env.MODE==="test");
+  (masteryNaturalMode()||import.meta.env?.DEV&&import.meta.env?.MODE==="test");
 export const forestImpactAllowed=(s:Run)=>forestImpactTrialEnabled()&&s.chapterImpactTrial===1&&isPrivateChapterRun(s);
 export type ForestImpactState={
   pullUntil?:number;

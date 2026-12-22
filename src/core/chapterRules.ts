@@ -112,7 +112,7 @@ export const PAID_ROLE_ENDLESS_W30 = "paid-role-endless-w30-v1" as const;
 export const PAID_ROLE_ENDLESS_UNIFIED="paid-role-endless-unified-v1" as const;
 export const FRESH_ROLE_ENDLESS_UNIFIED="fresh-role-endless-unified-v1" as const;
 export type RoleEndlessTrial = typeof FRESH_ROLE_ENDLESS_UNIFIED| typeof PAID_ROLE_ENDLESS_UNIFIED| typeof PAID_ROLE_ENDLESS_W25|typeof PAID_ROLE_ENDLESS_W30;
-export const roleEndlessTrialConfig=()=>completeChapterEdition()?"private-unified-v1":import.meta.env.DEV&&import.meta.env.MODE==="test"?import.meta.env.VITE_CHAPTER_ROLE_ENDLESS:undefined;
+export const roleEndlessTrialConfig=()=>completeChapterEdition()?"private-unified-v1":import.meta.env?.DEV&&import.meta.env?.MODE==="test"?import.meta.env?.VITE_CHAPTER_ROLE_ENDLESS:undefined;
 export const unifiedRoleEndlessEnabled=()=>roleEndlessTrialConfig()==="private-unified-v1";
 export const roleEndlessTrialEnabled=()=>roleEndlessTrialConfig()==="private-w25-v1"||roleEndlessTrialConfig()==="private-w30-v1";
 export const isRoleEndlessTrialPair=(host:unknown,role:unknown)=>

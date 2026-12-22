@@ -23,7 +23,7 @@ const policy:Readonly<Record<ChapterHero,readonly Row[]>>={
 const advanceNames:Readonly<Record<ChapterHero,string>>={
  ranger:"双弦",warrior:"巨刃","forest-luna":"常驻聚光","forest-feiye":"余火","forest-meilu":"反击",
 };
-export const chapterSkillGrowthEnabled=()=>completeChapterEdition()||import.meta.env.VITE_CHAPTER_Q_TRIAL==="private-skill-growth-v2";
+export const chapterSkillGrowthEnabled=()=>completeChapterEdition()||import.meta.env?.VITE_CHAPTER_Q_TRIAL==="private-skill-growth-v2";
 export type ChapterSkillQuote=Readonly<Row & {runId:string; map:string; hero:ChapterHero; name:string}>;
 export function chapterSkillQuotes(s:Run):ChapterSkillQuote[] {
   const g=forestGrowth(s),j=s.journey,f=s.forestedCombat,map=s.environment?.mapId,runId=s.recordId;

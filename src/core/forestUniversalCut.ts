@@ -8,7 +8,7 @@ import { syncForestGrowth } from "./forestGrowth";
 import { ownsChapterForestPool } from "./chapterRules";
 import type { Run } from "./types";
 
-const qa=()=>masteryQaMode() || import.meta.env.DEV&&import.meta.env.MODE==="test";
+const qa=()=>masteryQaMode() || import.meta.env?.DEV&&import.meta.env?.MODE==="test";
 type Cut = Readonly<{kind:"weapon";id:UniversalWeaponId;card:string;layers:number;tier:number;enabled:boolean}>
  | Readonly<{kind:"rack";card:"rack_expansion";layers:number;before:number;after:number;choose:readonly UniversalWeaponId[];tiers:Readonly<Partial<Record<UniversalWeaponId,number>>>}>;
 export function quotePrivateUniversalCut(s:Run,card:string):Cut|undefined {

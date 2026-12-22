@@ -5,7 +5,7 @@ import type { Run } from "./types";
 
 // Trial only. Default/release builds do not offer this purchase.
 export const CHAPTER_Q_TRIAL = {
-  enabled: () => import.meta.env.VITE_CHAPTER_Q_TRIAL === "private-q-v1",
+  enabled: () => import.meta.env?.VITE_CHAPTER_Q_TRIAL === "private-q-v1",
   cost: 180,
   firstReward: 1,
 } as const;
