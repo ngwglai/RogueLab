@@ -1,0 +1,40 @@
+{
+  "role": "archer",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.192,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "1cbe800aee08545a0cfcc9f96a16a2e1a78e9ec9ee1b7fe124f6d7025fd085eb",
+      "source_support_px": [
+        231,
+        1076
+      ],
+      "source_root_px": [
+        625,
+        1076
+      ],
+      "source_alpha128_bbox": [
+        91,
+        93,
+        1162,
+        1078
+      ],
+      "frame_alpha128_bbox": [
+        90,
+        53,
+        295,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "45b73772a100cef8e4305de93b8cc15310d397b60c6e073d3684bc2a875f000b"
+}

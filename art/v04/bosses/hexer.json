@@ -1,0 +1,40 @@
+{
+  "role": "hexer",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.19,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "b4f7f64005b37229cecc523ac2142182587e31249791fe6e5cc9293512cfb346",
+      "source_support_px": [
+        470,
+        1201
+      ],
+      "source_root_px": [
+        625,
+        1201
+      ],
+      "source_alpha128_bbox": [
+        143,
+        71,
+        1040,
+        1203
+      ],
+      "frame_alpha128_bbox": [
+        100,
+        27,
+        271,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "48c95c82628365e42ff5cb94c09d8fb5eea8756b17e31ecfe003708ee81b55c7"
+}

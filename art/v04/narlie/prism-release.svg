@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 96">
+<defs>
+ <linearGradient id="beam" x1="0" x2="100%" y1="0" y2="0">
+  <stop stop-color="#c6f9ff" stop-opacity=".72"/><stop offset=".14" stop-color="#d2f9ff"/><stop offset=".62" stop-color="#91a9ee"/><stop offset="1" stop-color="#8f7ad6" stop-opacity=".22"/>
+ </linearGradient>
+ <linearGradient id="face" x2="55%" y2="100%"><stop stop-color="#eaffff"/><stop offset=".43" stop-color="#93d9ed"/><stop offset="1" stop-color="#7879c3"/></linearGradient>
+</defs>
+<!-- Active release art only. Local source (0,0) aligns to physical muzzle through export metadata. Do not interpret path width/length as authoritative. -->
+<path d="M20 48 48 34C130 43 199 32 285 38s144 4 188 6l27 4-27 5c-67-1-132 5-188 7C196 61 126 53 48 63Z" fill="url(#beam)" opacity=".7"/>
+<path d="m25 48 31-7c101 6 142-1 234 1 63 1 134 6 190 4l21 2-21 2c-55-2-124 3-190 4-88 1-134-3-234 2Z" fill="#d4faff"/>
+<path d="m33 48 31-2h203l213 2-213 2H64Z" fill="#f9fcf2"/>
+<path d="M46 29c6-9 17-14 30-12-11 2-19 7-22 12 5 5 8 7 10 14-6-5-12-9-18-14ZM46 67c6 9 17 13 30 11-11-2-19-6-22-11 5-5 8-7 10-14-6 5-12 9-18 14Z" fill="#c9dafa"/>
+<path d="m39 15 8 8-5 12-3-8-7-2 2-5zM128 24l13-3-6 13-10 4 2-7zM186 69l13 6-13 8-3-6zM250 22l13 4-5 7-11 2zM317 60l14 7-13 6-3-7zM384 25l10 3-4 9-11-4z" fill="url(#face)" stroke="#c3d1f1" stroke-width=".8"/>
+<path d="m8 48 14-7 8-14 7 14 15 7-15 7-7 13-8-13z" fill="#edfaff" stroke="#8da1d8" stroke-width="1.2"/>
+</svg>

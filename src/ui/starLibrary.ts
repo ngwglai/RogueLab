@@ -1,3 +1,4 @@
+import {v04ChapterHeroPortrait} from "../data/v04LibraryArt";
 import { chapterPreview } from "../core/chapterEdition";
 import {
   CHAPTER_ENCOUNTERS,
@@ -40,8 +41,10 @@ const art = (...keys: string[]) => {
   return path ? resourceUrl("assets/" + path) : "";
 };
 const picture = (src: string) => (src ? '<img alt="" src="' + src + '">' : "✦");
-const portrait = (h: ChapterHero) =>
-  art("forest.portrait." + h, "portrait." + h);
+const portrait = (h: ChapterHero) => {
+  const path=v04ChapterHeroPortrait(h)?.path;
+  return path?resourceUrl("assets/"+path):art("forest.portrait." + h, "portrait." + h);
+};
 const backdrop = (id: ChapterId) => art(mapDefinition(id).preview, "ui.world");
 const storageKey =
   "starfall-library-v1-" + (chapterPreview() ? "preview" : "release");
@@ -69,6 +72,7 @@ export function observeRun(s: Run) {
   for (const e of s.enemies) if (e.bossOrdinal) keys.push("boss:" + e.kind);
   remember(keys);
 }
+export const campaignDiscovered=(key:string)=>chapterPreview()||seen.has(key);
 export function discoveredCard(id: string) {
   remember(["card:" + id]);
 }
@@ -281,14 +285,19 @@ function catalogue(progress?: ChapterProgress) {
 }
 const el = (id: string) => document.getElementById(id)!;
 const known = (e: Entry) => chapterPreview() || !e.key || seen.has(e.key);
-function openBook(progress?: ChapterProgress) {
-  const book = document.createElement("dialog");
+export function openBook(progress?: ChapterProgress, host?: HTMLElement) {
+  const book = host ? document.createElement("div") : document.createElement("dialog");
   book.className = "starBook";
   book.innerHTML =
     '<header><strong>✧ 星夜图书馆</strong><span></span><button aria-label="关闭图鉴">关闭 ×</button></header><nav></nav><div class="filters"><input type="search" placeholder="搜索名称或效果" aria-label="搜索图鉴"><select aria-label="收集状态"><option>全部状态</option><option>已解锁</option><option>未解锁</option></select></div><div class="pages"><section></section><article></article></div>';
-  document.body.append(book);
-  book.onclose = () => book.remove();
-  book.querySelector("button")!.onclick = () => book.close();
+  (host??document.body).append(book);
+  if(book instanceof HTMLDialogElement){
+    book.onclose=()=>book.remove();
+    book.querySelector("button")!.onclick=()=>book.close();
+  }else{
+    book.classList.add("starBookEmbedded");
+    book.querySelector("button")!.remove();
+  }
   const groups = catalogue(progress),
     nav = book.querySelector("nav")!,
     input = book.querySelector("input")!,
@@ -321,6 +330,7 @@ function openBook(progress?: ChapterProgress) {
       const zoom = document.createElement("button");
       zoom.textContent = "放大鉴赏";
       zoom.onclick = () => {
+        if(host){ img.classList.toggle("starBookImageExpanded");zoom.textContent=img.classList.contains("starBookImageExpanded")?"缩小图像":"放大鉴赏";return; }
         const view = document.createElement("dialog");
         view.className = "artView";
         view.append(img.cloneNode());
@@ -394,8 +404,9 @@ function openBook(progress?: ChapterProgress) {
     nav.append(b);
   }
   input.oninput = state.onchange = paint;
-  book.showModal();
+  if(book instanceof HTMLDialogElement)book.showModal();
   change(tab);
+  return ()=>book.remove();
 }
 export function mountCamp(camp: HTMLElement) {
   document.documentElement.classList.add("starEdition");

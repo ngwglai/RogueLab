@@ -1,0 +1,40 @@
+{
+  "role": "alice",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.183,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "bb08f8bd9e7266a58673b7602c223203863e1a13fdb7cd1c3672340ae5200aa8",
+      "source_support_px": [
+        492,
+        1234
+      ],
+      "source_root_px": [
+        702,
+        1234
+      ],
+      "source_alpha128_bbox": [
+        52,
+        22,
+        1205,
+        1235
+      ],
+      "frame_alpha128_bbox": [
+        73,
+        20,
+        284,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "8432afa7eb75ff940d50dc7910f42ac58dcf10dbe1e0e15d8dc22a82a06a1777"
+}

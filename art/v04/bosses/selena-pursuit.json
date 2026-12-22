@@ -1,0 +1,40 @@
+{
+  "role": "selena-pursuit",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.183,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "dc8dcb5727e2831cbce18e46761f306c38f58811c49ae2f9695e74d68085334f",
+      "source_support_px": [
+        906,
+        1170
+      ],
+      "source_root_px": [
+        625,
+        1170
+      ],
+      "source_alpha128_bbox": [
+        94,
+        65,
+        1170,
+        1172
+      ],
+      "frame_alpha128_bbox": [
+        95,
+        40,
+        292,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "530e54b3faf5693043a7e122867f4faac571e5437aca584694893e13517821aa"
+}

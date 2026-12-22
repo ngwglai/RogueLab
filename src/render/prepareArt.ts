@@ -1,3 +1,9 @@
+import {V04_GAIT_VISUALS,v04RangerWalkEnabled,rangerWalkSheet04} from "./v04RangerGait";
+import {V04_TERRAIN_VISUALS,v04TerrainArtEnabled} from "./v04TerrainSprites";
+import {V04_BOSS_VISUALS,v04BossArtEnabled} from "./v04BossArt";
+import { V04_PLAYER_VISUALS, v04PlayerArtEnabled,v04PlayerSheet } from "./v04PlayerArt";
+import { V04_TWIN_ART_IDS, V04_TWIN_SHEETS } from "./v04TwinPose";
+const twinSheet=(id:string)=>id===V04_TWIN_ART_IDS[0]||id===V04_TWIN_ART_IDS[1]?V04_TWIN_SHEETS[id]:undefined;
 import type Phaser from "phaser";
 import { CHARACTER_SHEETS, FRAME_SIZE } from "../data/characterAnimations";
 import { EFFECT_SHEETS } from "../data/effects";
@@ -29,7 +35,11 @@ export function artTasks(
   const files = new Map<string, string[]>();
   const visuals = { ...VISUALS, ...(includeCavernQa||selectedChapterKeys ? CAVERN_QA_VISUALS : {}),
     ...(includeGardenQa||selectedChapterKeys ? GARDEN_QA_VISUALS : {}),
-    ...(includeCastleBossQa||selectedChapterKeys ? CASTLE_QA_VISUALS : {}) };
+    ...(includeCastleBossQa||selectedChapterKeys ? CASTLE_QA_VISUALS : {}),
+    ...(selectedChapterKeys&&v04PlayerArtEnabled()?V04_PLAYER_VISUALS:{}),
+    ...(selectedChapterKeys&&v04RangerWalkEnabled()?V04_GAIT_VISUALS:{}),
+    ...(selectedChapterKeys&&v04BossArtEnabled()?V04_BOSS_VISUALS:{}),
+    ...(selectedChapterKeys&&v04TerrainArtEnabled()?V04_TERRAIN_VISUALS:{}) };
   for (const [id, path] of Object.entries(visuals)) {
     if(selectedChapterKeys&&(!selectedChapterKeys.has(id)||textures.exists("builtin:"+id)))continue;
     if (!files.has(path)) files.set(path, []);
@@ -39,7 +49,7 @@ export function artTasks(
   for (const [path, ids] of files) {
     tasks.push({
       group:
-        (ids[0].startsWith("cavern.") ? "洞窟验收素材" : ids[0].startsWith("garden.") ? "庭院验收素材" : ids[0].startsWith("castle.enemy.") ? "城堡首领验收素材" : categories[ids[0].split(".")[0]]) ??
+        (ids[0].startsWith("cavern.") ? "洞窟验收素材" : ids[0].startsWith("garden.") ? "庭院验收素材" : ids[0].startsWith("castle.enemy.") ? "城堡首领验收素材" : (Object.hasOwn(V04_PLAYER_VISUALS,ids[0])||Object.hasOwn(V04_GAIT_VISUALS,ids[0])) ? "04角色样稿" : Object.hasOwn(V04_BOSS_VISUALS,ids[0]) ? "04首领样稿" : categories[ids[0].split(".")[0]]) ??
         ASSET_IDS.find((a) => a.id === ids[0])!.group,
       name: path,
       async prepare(attempt) {
@@ -49,7 +59,7 @@ export function artTasks(
           const img = await decodeImage(url, 120000);
           for (const id of ids) {
             const key = "builtin:" + id;
-            const sheet = FOREST_MOTION_SHEETS[id] ?? (CHARACTER_SHEETS[id]
+            const sheet = twinSheet(id) ?? v04PlayerSheet(id) ?? rangerWalkSheet04(id) ?? FOREST_MOTION_SHEETS[id] ?? (CHARACTER_SHEETS[id]
               ? { frameWidth: FRAME_SIZE, frameHeight: FRAME_SIZE, frames: 8 }
               : EFFECT_SHEETS[id]);
             if (

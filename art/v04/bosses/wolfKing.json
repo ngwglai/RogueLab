@@ -1,0 +1,40 @@
+{
+  "role": "wolfKing",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.192,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "d1a023e449797d69b26b07c3f035a0f42a5b06ebc334774e1a3b0886a3666df0",
+      "source_support_px": [
+        771,
+        1101
+      ],
+      "source_root_px": [
+        625,
+        1101
+      ],
+      "source_alpha128_bbox": [
+        100,
+        76,
+        1152,
+        1103
+      ],
+      "frame_alpha128_bbox": [
+        91,
+        45,
+        293,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "0c6061cf8626e55cb95ef98299ca540369ed0465f89bff6a952b211f4cbcb8ee"
+}

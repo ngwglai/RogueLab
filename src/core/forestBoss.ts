@@ -1,3 +1,4 @@
+import {noteBossMotion04} from "./chapterBossMotion04";
 import { cavern25ForestOwner } from "./cavern25Context";
 import { FOREST_FLIGHT_LIMIT, startForestRewind } from "./forestGeometry";
 import type { Combat } from "./combat";
@@ -101,6 +102,7 @@ export function forestBossAI(c:Combat,e:Enemy,dt:number,spawn:Spawn,walkRatio=1)
     if(x){
       x.r=17; x.speed=0; x.damage=0; x.maxHp=x.hp=e.maxHp*.014;
       x.forestTarget={owner:e.id,kind:(["sun","thorn","bite","star"] as const)[i%4],born:s.time,ready:s.time+(hard?0:fast?3:7),expires:s.time+35,pulse:0};
+      if(s.chapterTerrain04)noteBossMotion04(s,e,"release",point.x-e.x);
     }
   };
   if(!b.initialized){ b.initialized=true;if(e.kind==="wolfKing")pack(); }

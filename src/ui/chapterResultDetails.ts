@@ -1,5 +1,11 @@
+import {chapterPreview} from "../core/chapterEdition";
+import {equippedWeaponRank} from "../core/forestRewards";
+import {forestGrowth} from "../core/forestGrowthState";
+import {FOREST_CARDS,FOREST_WEAPONS} from "../data/cards/starlight";
+import {forestCharacter} from "../data/characters";
+import {WEAPONS} from "../data/weapons";
 import { chapterAvailable, chapterBest, chapterResult, type ChapterResult } from "../core/chapterProgress";
-import { PRIVATE_CHAPTERS, isChapterId, isChapterHero, paidRoleStageLimit, ROLE_ENDLESS_MAX_WAVE, recurringCapForStop, type ChapterId } from "../core/chapterRules";
+import { PRIVATE_CHAPTERS, isChapterId, isChapterHero, paidRoleStageLimit, ROLE_ENDLESS_MAX_WAVE, recurringCapForStop, type ChapterHero, type ChapterId } from "../core/chapterRules";
 import type { Run } from "../core/types";
 import { mapDefinition } from "../data/maps";
 import { canJoinForest, forestInProgress, type ForestLedger } from "../services/chapterForestContinuation";
@@ -14,6 +20,9 @@ type Unlock={key:"next"|"endless"|"continue"|"cavern-continue"|"garden-continue"
 export type ChapterResultDetails={
   recordId:string;chapter:ChapterId;headline:string;detail:string;
   stars:number;previousBest:number;best:number;conditions:EarnedStar[];unlocks:Unlock[];
+  hero:ChapterHero;outcome:"victory"|"complete"|"defeat";seconds:number;
+  totals:{kills?:number;damage?:number;gold?:number;dust?:number;bosses:number;deaths:number};
+  finalBuild?:{cards:{label:string;layers:number}[];weapons:{label:string;tier:number;active:boolean}[]};
 };
 
 /** Explanations for an already recorded result; the stored star total owns the award. */
@@ -103,6 +112,8 @@ export function chapterResultDetails(
   const following=PRIVATE_CHAPTERS[PRIVATE_CHAPTERS.indexOf(row.chapter)+1];
   const unlock=(map:ChapterId,mode:"standard"|"endless",text:string)=>{
     if(!chapterAvailable(progress,map,mode))return text;
+    if(chapterPreview()&&(mode==="endless"?chapterBest(progress,map)<3:PRIVATE_CHAPTERS.indexOf(map)>0&&chapterBest(progress,PRIVATE_CHAPTERS[PRIVATE_CHAPTERS.indexOf(map)-1])<1))
+      return "开发版已开放；尚未取得正式解锁所需星级。";
     if(!isContinuation&&!chapterAvailable(old,map,mode)&&chapterAvailable(after,map,mode))return "本局解锁，回营可选。";
     return "已解锁，回营可选。";
   };
@@ -152,8 +163,37 @@ export function chapterResultDetails(
     (gardenContinuation&&gardenReceipt?.reason==="wave24")||(castleContinuation&&castleReceipt?.reason==="wave24");
   const independentReceipt=(row.chapter==="forest"?ledger:row.chapter==="cavern"?caveLedger:row.chapter==="garden"?gardenLedger:castleLedger)?.fresh?.find(p=>p.id===row.id);
   const cap=stage24?24:resultForCap.supportedStop?(recurringCapForStop(row.chapter,resultForCap.supportedStop)??25):undefined;
+  const ledgerForRow=row.chapter==="forest"?ledger:row.chapter==="cavern"?caveLedger:row.chapter==="garden"?gardenLedger:castleLedger;
+  const standardReceipt=ledgerForRow?.standard.find(x=>x.id===row.id);
+  const paidContinuation=forestContinuation?ledger?.endless.find(x=>x.id===row.id):
+    caveContinuation?caveReceipt:gardenContinuation?gardenReceipt:castleContinuation?castleReceipt:undefined;
+  const payout=isContinuation?paidContinuation:independentReceipt??standardReceipt;
+  const matching=[slot.current,slot.backup].find(r=>{
+    const latest=r&&chapterResult(r);return !!latest&&sameResult(row,latest);
+  });
+  const last=run??(isContinuation?ledgerForRow?.current:matching);
+  const frame=last?.recordId===row.id&&last.stats&&last.player&&
+    !!(isContinuation?paidContinuation:chapterResult(last))?last:undefined;
+  const finalBuild=frame?{
+    cards:[...FOREST_CARDS.values()].flatMap(c=>{
+      const layers=frame.player.upgrades[c.id]??0;
+      return c.category!=="instant"&&layers>0?[{label:c.name,layers}]:[];
+    }),
+    weapons:(()=>{
+      const guild=forestCharacter(frame.character)?.weapon;
+      const owned=Object.entries(forestGrowth(frame)?.universals??{}).flatMap(([key,value])=>{
+        const spec=FOREST_WEAPONS[key as keyof typeof FOREST_WEAPONS];
+        return spec&&value?[{label:spec.name,tier:value.tier,active:value.enabled}]:[];
+      });
+      return guild?[{label:WEAPONS[guild].name,tier:equippedWeaponRank(frame,guild),active:true},...owned]:owned;
+    })(),
+  }:undefined;
   return {
-    recordId:row.id,chapter:row.chapter,
+    recordId:row.id,chapter:row.chapter,hero:row.hero,seconds:frame?.time??resultForCap.seconds,
+    outcome:row.victory&&!isContinuation?"victory":cap!==undefined?"complete":"defeat",
+    totals:{kills:frame?.stats.kills??payout?.kills,damage:frame?.stats.damage,gold:frame?.journey?.gold,
+      dust:payout?.dust,bosses:frame?.stats.bosses??resultForCap.bosses,deaths:frame?.revival?.deaths??resultForCap.deaths},
+    ...(finalBuild?{finalBuild}:{}),
     headline:stage24?"本阶段第24波已结束":castleContinuation?(cap===undefined||cap===ROLE_ENDLESS_MAX_WAVE?"城堡同局无尽已结束":"城堡同局第"+cap+"波挑战已完成"):
       gardenContinuation?(cap===undefined||cap===ROLE_ENDLESS_MAX_WAVE?"庭院同局无尽已结束":"庭院同局第"+cap+"波挑战已完成"):
       caveContinuation?(cap===undefined||cap===ROLE_ENDLESS_MAX_WAVE?"洞窟同局无尽已结束":"洞窟同局第"+cap+"波挑战已完成"):

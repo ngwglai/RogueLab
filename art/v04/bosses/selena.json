@@ -1,0 +1,40 @@
+{
+  "role": "selena",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.183,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "e580dd1470c3f842f6aa8b1788d67cd143d779a1421cda687b4d60387932a3f2",
+      "source_support_px": [
+        464,
+        1225
+      ],
+      "source_root_px": [
+        625,
+        1225
+      ],
+      "source_alpha128_bbox": [
+        177,
+        25,
+        1075,
+        1227
+      ],
+      "frame_alpha128_bbox": [
+        110,
+        22,
+        274,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "38e2d41782703cf02f6661b0c19abc20799a21e38f065eab155b2fb9058f07ae"
+}

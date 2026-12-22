@@ -1,5 +1,7 @@
+import {chapterTerrain04Enabled} from "../core/chapterTerrain04";
 import {chapterPreview} from "../core/chapterEdition";
 import {freshEndlessRun} from "./chapterFreshEndlessPayment";
+import {paidChapterTerminal} from "./chapterPaidContinuation";
 import {COMPLETE_CHAPTER_EDITION,completeChapterEdition,keepsChapterPurchasedSkills} from "../core/chapterEdition";
 import { applyChapterShopQuote, type ChapterShopQuote } from "../core/chapterShopActions";
 import { buyChapterSkill, type ChapterSkillQuote } from "../core/chapterSkillGrowth";
@@ -12,7 +14,7 @@ import { chapterTalentSpend, keepsChapterRerolls, rerollChapterOption, sameChapt
 import { CHAPTER_FOREST_KEY, applyForestAction, decodeForestLedger, forestDust, forestInProgress, transitionForestWithCampaign, type ForestAction, type ForestLedger } from "./chapterForestContinuation";
 import type { Mode, Run } from "../core/types";
 import {
-  chapterAvailable, createChapterRun, freshChapterProgress, readChapterProgress,
+  chapterAvailable, chapterRecordId, createChapterRun, freshChapterProgress, readChapterProgress,
   recordChapterTerminal, type ChapterProgress,
 } from "../core/chapterProgress";
 import { unifiedRoleEndlessEnabled, roleEndlessTrialEnabled, roleEndlessTrialConfig, recurringChapter, chapterCrossState, chapterRecurringState, chapterCrossStop, chapterTerminal, isChapterCrossStop, isChapterId, PRIVATE_CHAPTER_VERSION, supportsChapterForestPool, type ChapterRoundMode } from "../core/chapterRules";
@@ -30,6 +32,7 @@ export const CHAPTER_QA_DATABASE = "roguelab-private-four-chapters-v1";
 export const CHAPTER_V2_DATABASE = "roguelab-four-chapters-forest-cards-v2";
 export type ChapterStorageLane = "chapters" | "chapters-v2";
 export function chapterDatabaseName(lane:ChapterStorageLane){
+  if(lane==="chapters-v2"&&completeChapterEdition()&&chapterTerrain04Enabled())return chapterPreview()?"roguelab-four-chapters-04-rooms-v1-preview":"roguelab-four-chapters-04-rooms-v1";
   if(lane==="chapters-v2"&&chapterPreview())return "roguelab-four-chapters-complete-v1-preview";
   if(lane==="chapters")return CHAPTER_QA_DATABASE;
   if(lane==="chapters-v2")return completeChapterEdition()?"roguelab-four-chapters-complete-v1":masteryNaturalMode()?"roguelab-mastery-natural-qa-v1":masteryFixtureTestMode()?"roguelab-mastery-isolated-qa-v1":CHAPTER_V2_DATABASE;
@@ -104,7 +107,7 @@ export function nextChapterSlot(
     const run=decodeChapterRun(command.run,lane), current=index.current;
     if (!current || current.recordId!==run.recordId || current.mode!==run.mode ||
         current.seed!==run.seed || current.character!==run.character || current.environment?.mapId!==run.environment?.mapId ||
-        current.chapterEdition!==run.chapterEdition || current.chapterRoleEndlessTrial!==run.chapterRoleEndlessTrial || current.chapterRoundMode!==run.chapterRoundMode || current.chapterCardPool!==run.chapterCardPool ||
+        current.chapterTerrain04!==run.chapterTerrain04 || current.chapterEdition!==run.chapterEdition || current.chapterRoleEndlessTrial!==run.chapterRoleEndlessTrial || current.chapterRoundMode!==run.chapterRoundMode || current.chapterCardPool!==run.chapterCardPool ||
         current.chapterImpactTrial!==run.chapterImpactTrial ||
         !keepsChapterPurchasedSkills(current,purchaseInput??run) ||
         (lane==="chapters-v2"&&(!sameChapterTalentRanks(current.journey!.ranks,run.journey!.ranks)||!keepsChapterRerolls(current,run)||!keepsPrivateStarCut(current,run))) ||
@@ -246,6 +249,7 @@ export function readChapterForestPair(){
 }
 export type ChapterForestReroll = {kind:"reroll-forest";run:Run;quote:ChapterRerollQuote;carrying:boolean};
 type ChapterMarketCommand = {kind:"chapter-shop";run:Run;quote:ChapterShopQuote};
+export type ChapterAbandon = Readonly<{kind:"abandon-chapter";runId:string}>;
 type ChapterReroll = {kind:"reroll-chapter";run:Run;quote:ChapterRerollQuote};
 type ChapterQPurchase = {kind:"buy-chapter-q";run:Run;quote:ChapterQQuote}|{kind:"buy-chapter-skill";run:Run;quote:ChapterSkillQuote};
 type ChapterTalentCommand={kind:"train-forest-talent";talent:ChapterForestTalent}|{kind:"reset-forest-talents"};
@@ -256,7 +260,7 @@ function verifyChapterOption(stored:Run|undefined,command:ChapterOptionCommand){
   const r=decodeV2(structuredClone(command.run));
   if(!stored||chapterTerminal(stored)||stored.recordId!==r.recordId||stored.mode!==r.mode||
      stored.seed!==r.seed||stored.character!==r.character||stored.environment?.mapId!==r.environment?.mapId||
-     stored.chapterEdition!==r.chapterEdition||stored.chapterRoleEndlessTrial!==r.chapterRoleEndlessTrial||stored.chapterRoundMode!==r.chapterRoundMode||stored.chapterCardPool!==r.chapterCardPool||stored.chapterImpactTrial!==r.chapterImpactTrial||
+     stored.chapterTerrain04!==r.chapterTerrain04||stored.chapterEdition!==r.chapterEdition||stored.chapterRoleEndlessTrial!==r.chapterRoleEndlessTrial||stored.chapterRoundMode!==r.chapterRoundMode||stored.chapterCardPool!==r.chapterCardPool||stored.chapterImpactTrial!==r.chapterImpactTrial||
      r.time+1e-7<stored.time||r.journey!.rolls<stored.journey!.rolls||
      !sameChapterTalentRanks(stored.journey!.ranks,r.journey!.ranks)||!keepsChapterRerolls(stored,r)||!keepsChapterPurchasedSkills(stored,r))
     throw Error("这组重抽不属于当前对局，或原位置已保存。");
@@ -326,7 +330,7 @@ export function updateChapterCastlePair(revision:number,command:CastleAction){
   return chapterForestTransaction(revision,command);
 }
 /** Compound snapshot for the real chapter menu; all fields come from one commit/revision. */
-export function updateChapterEditionPair(revision:number,command:ForestPairCommand|CavernAction|ChapterReroll|ChapterQPurchase|ChapterMarketCommand){
+export function updateChapterEditionPair(revision:number,command:ForestPairCommand|CavernAction|ChapterReroll|ChapterQPurchase|ChapterMarketCommand|ChapterAbandon){
   return chapterForestTransaction(revision,command);
 }
 
@@ -352,6 +356,41 @@ function changeChapterOption(before:ChapterEditionSnapshot,command:ChapterReroll
   }
   return {...before,...applyCampaignReroll(before,command,forestInProgress(continuation),verifiedOtherDust)};
 }
+/** Do not settle or buy a receipt for abandoning an active run. Only the same
+ * verified revision can remove an active body; old immutable receipts remain. */
+export function abandonChapterEdition(before:ChapterEditionSnapshot,revision:number,command:ChapterAbandon):ChapterEditionSnapshot{
+  const {campaign:c,continuation,cavern,garden,castle}=before;
+  if(!completeChapterEdition()||!chapterRecordId(command.runId)||revision!==c.revision||c.revision>=Number.MAX_SAFE_INTEGER)
+    throw Error("放弃确认已过期，当前存档未改动。");
+  const homes=[
+    ...(forestInProgress(continuation)?["forest" as const]:[]),
+    ...(cavernInProgress(cavern)?["cavern" as const]:[]),
+    ...(gardenInProgress(garden)?["garden" as const]:[]),
+    ...(castleInProgress(castle)?["castle" as const]:[]),
+  ];
+  const host=homes[0],current=host==="forest"?continuation.current:host?before[host].current:c.current;
+  const id=command.runId;
+  if(homes.length>1||!current||current.recordId!==id||current.chapterEdition!==COMPLETE_CHAPTER_EDITION||
+     !["playing","upgrade","revive"].includes(current.phase)||(host&&host!=="forest"?paidChapterTerminal(current):chapterTerminal(current))||
+     (!host&&c.progress.results.some(row=>row.id===id)))
+    throw Error("不存在这场待放弃的活跃远征。尚未改动存档。");
+  const campaign={...c,revision:c.revision+1};
+  // Active paid continuations reuse the completed standard ID; its terminal
+  // campaign row is historical and remains available to the records screen.
+  if(!host)delete campaign.current;
+  if(c.backup?.recordId===id)delete campaign.backup;
+  const forestRaw={...continuation};
+  if(host==="forest"||continuation.eligible===id){delete forestRaw.current;delete forestRaw.eligible;}
+  const caveRaw={...cavern},gardenRaw={...garden},castleRaw={...castle};
+  for(const l of [caveRaw,gardenRaw,castleRaw]){
+    if(l.enrolled!==id)continue;
+    delete l.enrolled;delete l.baseline;delete l.current;
+  }
+  // Existing validators prove every prior reward and owner; no new persistent
+  // status or stash makes abandoned bodies restorable or replayable.
+  return openEdition(campaign,forestRaw,caveRaw,gardenRaw,castleRaw);
+}
+
 /** Private wallet view: all four sources have been validated by the same storage read. */
 export async function readChapterSharedWallet(){
   const s=await chapterForestTransaction();
@@ -418,7 +457,7 @@ export async function confirmApprovedPaidActiveStarCut(host:"cavern"|"garden"|"c
   return committed;
 }
 
-async function chapterForestTransaction(revision?:number,command?:ForestPairCommand|CavernAction|GardenAction|CastleAction|ChapterReroll|ChapterQPurchase|ChapterMarketCommand,stageCut?: (current:Run,revision:number)=>Run|undefined,cutScope:StarCutScope="ordinary"){
+async function chapterForestTransaction(revision?:number,command?:ForestPairCommand|CavernAction|GardenAction|CastleAction|ChapterReroll|ChapterQPurchase|ChapterMarketCommand|ChapterAbandon,stageCut?: (current:Run,revision:number)=>Run|undefined,cutScope:StarCutScope="ordinary"){
   const db=await database("chapters-v2");
   return new Promise<ChapterEditionSnapshot>((resolve,reject)=>{
     const tx=db.transaction("chapters",(command||stageCut)?"readwrite":"readonly"), store=tx.objectStore("chapters");
@@ -486,6 +525,13 @@ async function chapterForestTransaction(revision?:number,command?:ForestPairComm
           return;
         }
         if(!command)return;
+        if(command.kind==="abandon-chapter"){
+          next=abandonChapterEdition(before,revision!,command);
+          store.put(next.campaign,"campaign");
+          store.put(next.continuation,CHAPTER_FOREST_KEY);store.put(next.cavern,CHAPTER_CAVERN_KEY);
+          store.put(next.garden,CHAPTER_GARDEN_KEY);store.put(next.castle,CHAPTER_CASTLE_KEY);
+          return;
+        }
         if(command.kind==="buy-chapter-q"||command.kind==="buy-chapter-skill"){
           if(forestInProgress(l)||cavernInProgress(cavern)||gardenInProgress(garden)||castleInProgress(castle))
             throw Error("先继续或结束当前接续，再强化有限局招式。");

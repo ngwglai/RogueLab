@@ -322,7 +322,10 @@ it("atomically pays new Cavern standard and continuation at real death/cap once 
 it("keeps one terminal field, with the existing short HUD and 44px Cavern result actions",()=>{
  const read=(f:string)=>readFileSync(new URL("../"+f,import.meta.url),"utf8");
  const code=read("src/chapterQaMain.ts"),html=read("chapters-qa.html");
- expect(code).toContain("if(!box.isConnected)liveResult.append(box)");
+ // The real complete-edition result dialog contains the shared Cavern actions;
+ // legacy rendering retains the same outer result host and short HUD reserve.
+ expect(code).toContain('if(!box.isConnected)(liveResult.querySelector("[data-cp-result-extra]")??liveResult).append(box)');
+ expect(read("src/ui/chapterProgressOverlay.ts")).toContain("cpResultExtra");
  expect(code).not.toContain("choices.append(box)");
  expect(code).toContain("drawChoices(s);drawShop(s);showLiveResult(s)");
  const returned=code.slice(code.indexOf("function returnCamp"),code.indexOf("async function adopt"));

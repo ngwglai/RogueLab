@@ -1,0 +1,40 @@
+{
+  "role": "crystalQueen",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.183,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "9cdb3504fb2c419920f0cb42063759f1511b91c8250ec2d098ec835a3484e3e2",
+      "source_support_px": [
+        470,
+        1236
+      ],
+      "source_root_px": [
+        627,
+        1236
+      ],
+      "source_alpha128_bbox": [
+        233,
+        13,
+        1017,
+        1239
+      ],
+      "frame_alpha128_bbox": [
+        120,
+        18,
+        263,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "01221b9ca7598698ade4d009744ce36ceb681335705fb9b83e5614a7890ddbf1"
+}

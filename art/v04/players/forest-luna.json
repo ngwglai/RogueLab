@@ -1,0 +1,194 @@
+{
+  "role": "forest-luna",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.188,
+  "frames": [
+    {
+      "name": "idle",
+      "index": 0,
+      "source_sha256": "473a55819aa3a555586ab25e17ee6b8e537e5e668a82690b3e8376fa6e9a443a",
+      "source_support_px": [
+        588,
+        1197
+      ],
+      "source_root_px": [
+        685,
+        1197
+      ],
+      "source_alpha128_bbox": [
+        209,
+        32,
+        1009,
+        1198
+      ],
+      "frame_alpha128_bbox": [
+        103,
+        23,
+        253,
+        242
+      ]
+    },
+    {
+      "name": "prepare",
+      "index": 1,
+      "source_sha256": "bf0bf1e4b5cefbb66e92eaeaf3975dfa8300cd43620b9601afde14d65e2c92c6",
+      "source_support_px": [
+        417,
+        1212
+      ],
+      "source_root_px": [
+        514,
+        1212
+      ],
+      "source_alpha128_bbox": [
+        186,
+        62,
+        1136,
+        1213
+      ],
+      "frame_alpha128_bbox": [
+        130,
+        26,
+        309,
+        242
+      ]
+    },
+    {
+      "name": "release",
+      "index": 2,
+      "source_sha256": "33cc700eb0d832e4ed25543734223ebe310d745a08024eb1429950fe523cea2a",
+      "source_support_px": [
+        256,
+        1192
+      ],
+      "source_root_px": [
+        353,
+        1192
+      ],
+      "source_alpha128_bbox": [
+        86,
+        56,
+        1223,
+        1193
+      ],
+      "frame_alpha128_bbox": [
+        142,
+        29,
+        355,
+        242
+      ]
+    },
+    {
+      "name": "hurt",
+      "index": 3,
+      "source_sha256": "094d90f5cdc5a9112cd5f6491a9037f087e5d9c4847b102690ee45263aec7c24",
+      "source_support_px": [
+        437,
+        1195
+      ],
+      "source_root_px": [
+        625,
+        1195
+      ],
+      "source_alpha128_bbox": [
+        171,
+        54,
+        1038,
+        1197
+      ],
+      "frame_alpha128_bbox": [
+        107,
+        28,
+        270,
+        242
+      ]
+    },
+    {
+      "name": "dash",
+      "index": 4,
+      "source_sha256": "a5ddcdfb4e19baaa1c40d769fd01bcf5b34027d32d456420da75ceca25393526",
+      "source_support_px": [
+        1069,
+        1117
+      ],
+      "source_root_px": [
+        640,
+        1117
+      ],
+      "source_alpha128_bbox": [
+        114,
+        92,
+        1122,
+        1119
+      ],
+      "frame_alpha128_bbox": [
+        93,
+        49,
+        283,
+        242
+      ]
+    },
+    {
+      "name": "defeat",
+      "index": 5,
+      "source_sha256": "6ba5b25fea8fa61b445f55e0e1c5b5ebb1848b361f820079d147fd2589143cc6",
+      "source_support_px": [
+        810,
+        1159
+      ],
+      "source_root_px": [
+        625,
+        1159
+      ],
+      "source_alpha128_bbox": [
+        180,
+        169,
+        1051,
+        1161
+      ],
+      "frame_alpha128_bbox": [
+        108,
+        56,
+        272,
+        242
+      ]
+    },
+    {
+      "name": "blink",
+      "index": 6,
+      "source_sha256": "df5e5763777a55deda73a36f38329ba9fef1f22b550f96899389ed63d64a5572",
+      "source_support_px": [
+        588,
+        1197
+      ],
+      "source_root_px": [
+        685,
+        1197
+      ],
+      "source_alpha128_bbox": [
+        209,
+        32,
+        1009,
+        1198
+      ],
+      "frame_alpha128_bbox": [
+        103,
+        23,
+        253,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "4d43c73b6292fbf64c0a899de64ec144cc8718bb681baaf4d46656fdbff4135e",
+  "grid": [
+    3,
+    3
+  ]
+}

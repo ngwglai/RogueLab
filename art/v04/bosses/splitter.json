@@ -1,0 +1,40 @@
+{
+  "role": "splitter",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.23,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "f48b1be087b8c8938b6bb47a431cc9c12ed04bb7de1b8c3ff9a53298b8a0a660",
+      "source_support_px": [
+        423,
+        980
+      ],
+      "source_root_px": [
+        625,
+        980
+      ],
+      "source_alpha128_bbox": [
+        104,
+        288,
+        1147,
+        982
+      ],
+      "frame_alpha128_bbox": [
+        72,
+        83,
+        312,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "6c7549e502baabac5ed16492240ed977d03707fe5492fb2ca8a961e38e3357f6"
+}

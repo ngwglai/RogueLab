@@ -1,3 +1,4 @@
+import {chapterCastCenters,type ClientBounds} from "./chapterBattleView";
 import type { Run, Settings, Vec } from "../core/types";
 import { TouchState, canvasPoint, touchAim, touchVisible } from "./touchState";
 import { forestRRecastLocked } from "../core/forestCooldownCards";
@@ -34,6 +35,7 @@ export class TouchControls {
     private canvas: () => HTMLCanvasElement | undefined,
     private size: () => Vec,
     private unlock: () => void,
+    private clientBounds?:()=>ClientBounds|undefined,
   ) {
     document.addEventListener("pointerdown", (e) => this.down(e));
     document.addEventListener("pointermove", (e) => this.move(e), {
@@ -315,7 +317,9 @@ export class TouchControls {
     const knob = document.createElement("i");
     wheel.setAttribute("aria-hidden", "true");
     wheel.setAttribute("data-touch-cast-wheel", "");
-    wheel.style.cssText = `position:fixed;z-index:60;pointer-events:none;border-radius:50%;box-sizing:border-box;width:100px;height:100px;left:${x - 50}px;top:${y - 50}px;border:2px solid #bcddd2bd;background:#25324955;`;
+    const bounds=this.clientBounds?.(), centers=bounds?chapterCastCenters(x,y,bounds):undefined;
+    const origin=centers?.wheel??{x,y};
+    wheel.style.cssText = `position:fixed;z-index:60;pointer-events:none;border-radius:50%;box-sizing:border-box;width:100px;height:100px;left:${origin.x - 50}px;top:${origin.y - 50}px;border:2px solid #bcddd2bd;background:#25324955;`;
     knob.style.cssText =
       "position:absolute;top:33px;left:33px;border-radius:50%;width:30px;height:30px;border:1px solid #f4ffed;background:#81bca9dd;transform:translate(var(--s-aim-x,0px),var(--s-aim-y,0px))";
     wheel.append(knob);
@@ -325,8 +329,8 @@ export class TouchControls {
     cancel.setAttribute("aria-label", "将技能拖入此处取消");
     cancel.innerHTML =
       '<b>×</b><small style="color:#fff5ef;opacity:.96;font-size:12px">取消</small>';
-    const cx = Math.max(40, Math.min(window.innerWidth - 42, x + 39)),
-      cy = Math.max(44, y - 115);
+    const cx = centers?.cancel.x ?? Math.max(40, Math.min(window.innerWidth - 42, x + 39)),
+      cy = centers?.cancel.y ?? Math.max(44, y - 115);
     cancel.style.cssText = `position:fixed;z-index:61;pointer-events:none;border-radius:50%;left:${cx - 36}px;top:${cy - 36}px;width:72px;height:72px;display:grid;place-content:center;text-align:center;color:#fff5ef;border:1px solid #e6c6d9bf;background:#271f3ac9;font-size:18px;line-height:1.05;`;
     this.cancelZone = cancel;
     document.body.append(wheel, cancel);

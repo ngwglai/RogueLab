@@ -1,3 +1,7 @@
+import {noteBossMotion04} from "./chapterBossMotion04";
+import {pursuit04} from "./chapterNavigation04";
+import {terrainBoundaryPath04} from "./chapterTerrain04";
+import {authoredSpawnPoint04} from "./chapterTerrain04";
 import { forestBossWalkRatio, forestEnemyImpactDt, forestStopOverlap } from "./forestImpactClocks";
 import type { GardenTravel } from "./gardenClockwork";
 import { cavern25OwnForestActor } from "./cavern25Context";
@@ -47,6 +51,9 @@ export function spawn(c: Combat, kind: EnemyId, position?: Vec, elite = false) {
   if (!position && distance(p, s.player) < 300) {
     p.x = s.player.x < 1800 ? s.player.x + 600 : s.player.x - 600;
   }
+  const r=def.r * (elite ? ENEMY_RULES.elite.r : 1);
+  const legal=authoredSpawnPoint04(s,p,r,kind);
+  if(!legal)return;
   const d = difficulty(s.time);
   const hp =
     def.hp *
@@ -57,10 +64,10 @@ export function spawn(c: Combat, kind: EnemyId, position?: Vec, elite = false) {
   const e = {
     id: s.nextId++,
     kind,
-    ...p,
+    ...legal,
     hp,
     maxHp: hp,
-    r: def.r * (elite ? ENEMY_RULES.elite.r : 1),
+    r,
     speed:
       def.speed *
       (1 + 0.04 * stage(s)) *
@@ -84,6 +91,7 @@ export function spawn(c: Combat, kind: EnemyId, position?: Vec, elite = false) {
   };
   move(e, 0, 0, e.r, s.rocks);
   s.enemies.push(e);
+  if(def.boss&&s.chapterTerrain04)noteBossMotion04(s,e,"arrive");
   return e;
 }
 export function director(c: Combat, dt: number) {
@@ -257,8 +265,13 @@ export function ai(c: Combat, dt: number, travel?:GardenTravel) {
         e.timer = 7 / Math.sqrt(difficulty(s.time).attackRate);
       }
     }
+    const heading=s.chapterTerrain04&&!e.charge&&(vx*n.x+vy*n.y)>.35?pursuit04(s,e):undefined;
+    if(heading){vx=heading.x;vy=heading.y;}
     // Local steering around sparse, separated circular obstacles; sliding prevents dead ends.
-    for (const rock of s.rocks) {
+    if(!heading)for (const rock of s.rocks) {
+      // Structural walls already use graph steering and exact collisions. Treating every
+      // tile as an independent repulsor can stop otherwise legal doorway travel.
+      if(rock.terrainStructure04===true)continue;
       if (distance(e, rock) < e.r + rock.r + 52) {
         const away = unit(e.x - rock.x, e.y - rock.y);
         if (vx * away.x + vy * away.y < 0.2) {
@@ -274,7 +287,9 @@ export function ai(c: Combat, dt: number, travel?:GardenTravel) {
       vx = norm.x;
       vy = norm.y;
     }
+    const prior=s.chapterTerrain04?{x:e.x,y:e.y}:undefined;
     move(e, vx * speed * actionDt, vy * speed * actionDt, e.r, s.rocks);
+    if(prior&&!terrainBoundaryPath04(s,prior,e,e.r))Object.assign(e,prior);
     if (distance(e, p) < e.r + 16) c.hurt(e.damage);
   }
 }

@@ -1,7 +1,9 @@
-import { defineConfig, type Plugin } from "vite";
+import {v04BossPoseAssets} from "./src/data/v04BossPoseAssets";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import { createHash } from "node:crypto";
 import { CHAPTER_V2_BUILD_MODE } from "./src/core/chapterCardEdition";
 import { CHAPTER_ORIGINAL_ART } from "./src/data/chapterOriginalArt";
+import {V04_PLAYER_ROLES} from "./src/render/v04PlayerArt";
 import { CHAPTER_ORIGINAL_LOOPS } from "./src/data/chapterOriginalLoops";
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve, relative, sep } from "node:path";
@@ -45,6 +47,7 @@ function privateBuildAssets(files: Map<string, Buffer>): Plugin {
   };
 }
 export default defineConfig(({ command, mode }) => {
+  const chapterArtEnv=mode==="chapter-complete"?loadEnv(mode,process.cwd(),"VITE_"):{};
   const masteryQa=mode==="chapter-mastery-natural-qa"||mode==="chapter-complete";
   const chapterAudio=masteryQa||mode==="chapter-audio-qa"||mode===CHAPTER_V2_BUILD_MODE;
   const allPrivateArt=mode==="private-qa"||chapterAudio;
@@ -95,6 +98,48 @@ export default defineConfig(({ command, mode }) => {
     for (const file of assetFiles(resolve(qaRoot, "assets", folder))) {
       if (/\.(webp|svg)$/.test(file))
         art.set(relative(qaRoot, file).split(sep).join("/"), readFileSync(file));
+    }
+  }
+  if(mode==="chapter-complete"&&chapterArtEnv.VITE_CHAPTER_LIBRARY_ART==="1") {
+    for(const kind of ["prism","ward","bloom"]){
+      art.set("assets/v04-library/"+kind+".svg",readFileSync(new URL("./art/v04/icons/"+kind+".svg",import.meta.url)));
+    }
+  }
+  if(mode==="chapter-complete"&&chapterArtEnv.VITE_CHAPTER_PORTRAIT_ART==="1") {
+    for(const file of assetFiles(resolve(qaRoot,"assets","v04-portraits"))) {
+      if(file.endsWith(".webp"))art.set(relative(qaRoot,file).split(sep).join("/"),readFileSync(file));
+    }
+  }
+  if(mode==="chapter-complete"&&chapterArtEnv.VITE_CHAPTER_TERRAIN_ART==="1") {
+    for (const file of assetFiles(resolve(qaRoot,"assets","v04-terrain"))) {
+      if(file.endsWith(".webp"))art.set(relative(qaRoot,file).split(sep).join("/"),readFileSync(file));
+    }
+  }
+  if(mode==="chapter-complete"&&chapterArtEnv.VITE_CHAPTER_BOSS_ART==="1") {
+    for(const file of Object.values(v04BossPoseAssets)){
+      const name="assets/"+file;art.set(name,readFileSync(resolve(qaRoot,name)));
+    }
+    for(const kind of ["witch","flora","alice","crystalQueen","mimi","pudding","aili","nicole","eina","shion","mia","selena","warden","wolfKing","titan","archer","seer","shaman","guard","bomber","butterfly","fairy","crab","splitter","ghost","mirror","protector","mimic-sleep","mimic-awake","summoner","hexer","alice-broken","queen-kaleidoscope","selena-pursuit","selena-finale"]){
+      const name="assets/v04-bosses/"+kind+".webp";
+      art.set(name,readFileSync(resolve(qaRoot,name)));
+    }
+  }
+  if(mode==="chapter-complete"&&chapterArtEnv.VITE_CHAPTER_CHARACTER_ART==="1") {
+    for(const kind of ["ranger","warrior","forest-luna","forest-meilu","forest-feiye"]){
+      const name="assets/v04-players/"+kind+".webp";
+      art.set(name,readFileSync(resolve(qaRoot,name)));
+    }
+  }
+  if(mode==="chapter-complete"&&chapterArtEnv.VITE_RANGER_GAIT_04==="1"){
+    for(const role of V04_PLAYER_ROLES){
+      const name="assets/v04-players/"+role+"-walk.webp";
+      art.set(name,readFileSync(resolve(qaRoot,name)));
+    }
+  }
+  if(mode==="chapter-complete"&&chapterArtEnv.VITE_CHAPTER_TWIN_ART==="1") {
+    for(const kind of ["narlie","noya"]){
+      const name="assets/v04-twins/"+kind+".webp";
+      art.set(name,readFileSync(resolve(qaRoot,name)));
     }
   }
   if (castle && !chapterAudio) for (const file of assetFiles(resolve(qaRoot,"audio","sfx"))) {

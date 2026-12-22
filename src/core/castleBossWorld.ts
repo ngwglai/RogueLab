@@ -1,3 +1,4 @@
+import {noteBossMotion04} from "./chapterBossMotion04";
 import { inPrivateChapter } from "./chapterRules";
 import { castleQaOnlyEnemy } from "../data/castleBossSample";
 import { defeatLateCastle,lateCastleNotices,tickLateCastle,validateLateCastle } from "./castleLateWorld";
@@ -19,6 +20,7 @@ function discharge(c:Combat,owner:Enemy,events:CastleFx[]){
  const s=c.s,p=s.player;
  let landed=false;
  for(const x of events){
+  if(x.type==="beat"&&owner.kind==="shion"&&s.chapterTerrain04)noteBossMotion04(s,owner,"release",p.x-owner.x);
   if(x.type==="hit"){
    const hp=p.hp+p.shield;c.hurt(x.damage);if(p.hp+p.shield<hp)landed=true;
    if(x.delta&&p.hp>0&&p.hp+p.shield<hp)move(p,x.delta.x,x.delta.y,16,s.rocks);
@@ -59,7 +61,13 @@ export function stepCastleWorldBoss(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,i
   if(item)item.hp=Math.min(item.hp,prop.hp);
   if(item&&item.hp<=0)discharge(c,e,damageCastleProp(boss,id,1));
  }
- discharge(c,e,stepCastleBoss(boss,arenaFor(s),dt));
+ const firstId=boss.next;
+ const events=stepCastleBoss(boss,arenaFor(s),dt);
+ if(s.chapterTerrain04&&boss.kind==="eina"&&events.some(x=>x.type==="cue"&&x.key==="castle-ena-brush")){
+  const emitted=boss.pigment.find(x=>x.id>=firstId);
+  if(emitted)noteBossMotion04(s,e,"release",emitted.p.x-e.x);
+ }
+ discharge(c,e,events);
  const list=boss.kind==="eina"?boss.frames:boss.instruments;
  for(const prop of props)if(!list.some(x=>x.id===prop.castleProp!.local))prop.hp=0;
  for(const item of [...list]){

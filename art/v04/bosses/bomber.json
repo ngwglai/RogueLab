@@ -1,0 +1,40 @@
+{
+  "role": "bomber",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.19,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "e52619fe29c3978be69232d67f779e675e733f0c3fdaa3fd22b5fbb1ac0f1e40",
+      "source_support_px": [
+        571,
+        1107
+      ],
+      "source_root_px": [
+        625,
+        1107
+      ],
+      "source_alpha128_bbox": [
+        131,
+        162,
+        1094,
+        1109
+      ],
+      "frame_alpha128_bbox": [
+        98,
+        62,
+        281,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "84b11e3d78df36c54b95f8e5878d280912e819237b6da378e8a7b79d416598a3"
+}

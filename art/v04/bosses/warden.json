@@ -1,0 +1,40 @@
+{
+  "role": "warden",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.192,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "2d2306a00310cd9c9c07be4e89782d23c2e7a82b8bfcba342d33a1d80f297f7e",
+      "source_support_px": [
+        277,
+        1144
+      ],
+      "source_root_px": [
+        625,
+        1144
+      ],
+      "source_alpha128_bbox": [
+        109,
+        83,
+        1183,
+        1146
+      ],
+      "frame_alpha128_bbox": [
+        93,
+        38,
+        299,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "95263dbe4338de8da0693a2364c81b8a6907e3bc31a56b168474de9ef8ed5b30"
+}

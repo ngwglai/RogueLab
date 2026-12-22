@@ -1,0 +1,40 @@
+{
+  "role": "pudding",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.183,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "4ac2c0514491e88ed8fb36970c1df159dde6021becc6a377b75f84a899d67f9c",
+      "source_support_px": [
+        727,
+        1237
+      ],
+      "source_root_px": [
+        596,
+        1237
+      ],
+      "source_alpha128_bbox": [
+        143,
+        9,
+        1048,
+        1238
+      ],
+      "frame_alpha128_bbox": [
+        109,
+        17,
+        275,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "4281438577bc8359c0e5faa2b00400d0a9add4d797ef20f899c0547001be580d"
+}

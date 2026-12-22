@@ -1,3 +1,4 @@
+import {terrainRocks04} from "../data/chapterTerrain04";
 import {castleSeriesState,gardenBorrowedCavern} from "./cavern25Context";
 import { inPrivateChapter } from "./chapterRules";
 import {
@@ -199,15 +200,16 @@ export function validateCastleSave(s: Run) {
   const env = s.environment;
   if (!hasCastleBells(s))
     return env?.castleBell === undefined && s.enemies.every((e) => e.castleBellOrdinal === undefined);
+  const authored=s.chapterTerrain04?terrainRocks04("castle"):CASTLE_PILLARS;
   const engineered=castleSeriesState(s)?s.rocks.filter(r=>!r.cavernObstacle):s.rocks;
   if(castleSeriesState(s)&&s.rocks.some(r=>r.cavernObstacle&&(r.crystalId!==undefined||
     !gardenBorrowedCavern(s,r.cavernObstacle.owner)||
     engineered.some(p=>Math.hypot(p.x-r.x,p.y-r.y)<p.r+r.r))))return false;
   if (!env || env.mapId !== CASTLE_MAP_ID || !castleSeed(s.seed) || !validClock(env.castleBell, s.time) ||
       env.candies.length || env.fields.length || env.crystals.length || env.destroyed.length ||
-      env.rule !== 0 || engineered.length !== CASTLE_PILLARS.length ||
-      !engineered.every((r, i) => r.x === CASTLE_PILLARS[i].x && r.y === CASTLE_PILLARS[i].y &&
-        r.r === CASTLE_PILLARS[i].r && r.crystalId === undefined)) return false;
+      env.rule !== 0 || engineered.length !== authored.length ||
+      !engineered.every((r, i) => r.x === authored[i].x && r.y === authored[i].y &&
+        r.r === authored[i].r && r.crystalId === undefined)) return false;
   let associated = 0;
   return s.enemies.every((e) => {
     if (e.castleBellOrdinal === undefined) return true;

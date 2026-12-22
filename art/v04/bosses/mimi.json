@@ -1,0 +1,40 @@
+{
+  "role": "mimi",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.183,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "324d844e5c12a898e73dad3163506c45e7c2b131e010604c3d0fa885f225c5dd",
+      "source_support_px": [
+        512,
+        1244
+      ],
+      "source_root_px": [
+        635,
+        1244
+      ],
+      "source_alpha128_bbox": [
+        155,
+        12,
+        1109,
+        1245
+      ],
+      "frame_alpha128_bbox": [
+        104,
+        17,
+        279,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "c1ac827b4c642a8cec241c8e587581b0bc5e0b17bb2356eff4b3fb9c08b27415"
+}

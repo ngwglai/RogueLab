@@ -1,0 +1,26 @@
+{
+  "source_sha256": "e08038166fe40291de3ff3a3d8d6e7e252e8dfe66655d779a6c15a88bcc3a317",
+  "payload_sha256": "6ce56c5e58f61d18c967a60605bb1d09f690f73660928f5bb8c9a5f9240d13a9",
+  "dimensions": [
+    512,
+    512
+  ],
+  "alpha128_box": [
+    18,
+    25,
+    494,
+    486
+  ],
+  "approxGroundCenterAtlas": [
+    255.207,
+    269.35
+  ],
+  "visualFootprintReferenceDiameterPx": 471.248,
+  "rawArtistSurveyCenter": [
+    625.0,
+    658.0
+  ],
+  "rawArtistSurveyDiameter": 1190.0,
+  "collisionSource": "CHAPTER_TERRAIN_04 center and radius only",
+  "notes": "Anchors are artistic visual estimates, not geometry proof. Preserve circles and runtime opacity independently of asset."
+}

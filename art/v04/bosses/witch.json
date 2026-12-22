@@ -1,0 +1,40 @@
+{
+  "role": "witch",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.183,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "3a245dd92056b63009d8a84a08474ba9801732d2f900bc5d15260629c082a82c",
+      "source_support_px": [
+        499,
+        1244
+      ],
+      "source_root_px": [
+        638,
+        1244
+      ],
+      "source_alpha128_bbox": [
+        73,
+        11,
+        1216,
+        1246
+      ],
+      "frame_alpha128_bbox": [
+        89,
+        16,
+        298,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "7b938cca853f0e593f9579e51848e2a3e00411f09f1b1bb4e109839d9d2d4cbb"
+}

@@ -1,3 +1,6 @@
+import {noteBossMotion04} from "./chapterBossMotion04";
+import {emitVisualEvent04,impactRole04} from "./chapterVisualEvents04";
+import {terrainBoundaryPath04,terrainStructureBlocks04} from "./chapterTerrain04";
 import { forestStopOverlap, forestTimedEnemyShot } from "./forestImpactClocks";
 import { gardenHostedDamage,gardenWorldDamage,onGardenDamageApplied } from "./gardenWorld";
 import { castleSeriesState, castleBorrowedGarden, cavern25ForestOwner, gardenBorrowedCavern } from "./cavern25Context";
@@ -188,12 +191,24 @@ export class Combat {
     e.hp -= value - absorbed;
     if(e.gardenProp||e.gardenFood)onGardenDamageApplied(this.s,e,actual);
     onCastlePropDamage(this,e,value-absorbed);
+    if(this.s.chapterTerrain04&&actual>0&&e.hp<=0){
+      const prop=e.gardenProp?.type;
+      if(prop||e.gardenFood||e.castleProp)emitVisualEvent04(this.s,{
+        kind:prop==="box"?"box-break":prop?"puppet-break":e.gardenFood?"box-break":"mirror-break",
+        id:e.id,p:e,radius:e.r,source:prop==="box"?"nicole":prop?"aili":e.gardenFood?"pudding":"mia",
+      });
+    }
     if (e.hp <= 0)
       for (const x of this.s.enemies)
         if (x.behavior?.shieldOwner === e.id) x.behavior.shield = 0;
     e.hit = 0.1;
     this.s.stats.damage = Math.min(LIMITS.number, this.s.stats.damage + actual);
     const credit = context.credit || source;
+    if(this.s.chapterTerrain04&&actual>0&&kind==="hit"&&type!=="card"&&origin&&context.attackId!==undefined){
+      const role=impactRole04(credit);
+      if(role)emitVisualEvent04(this.s,{kind:"role-contact",id:context.attackId,p:e,end:origin,
+        radius:Math.max(7,Math.min(19,e.r*.66)),source:role});
+    }
     this.s.stats.bySource[credit] = Math.min(
       LIMITS.number,
       (this.s.stats.bySource[credit] || 0) + actual,
@@ -782,6 +797,7 @@ export class Combat {
       if (!reverse) b.life -= dt;
       if (b.life <= 0) continue;
       const before = { x: b.x, y: b.y };
+      const tinaFirst=!!s.chapterTerrain04&&b.enemy&&b.source==="witch"&&b.motion&&f?.points.length===1&&!reverse;
       if (b.homing) {
         const target = closest(b, s.enemies, 220);
         if (target) {
@@ -808,6 +824,12 @@ export class Combat {
       }
       if (b.x < 0 || b.y < 0 || b.x > LIMITS.world || b.y > LIMITS.world)
         b.life = 0;
+      // A shot may cross a clearing, not the solid cliff between two concave pockets.
+      if(s.chapterTerrain04&&(!terrainBoundaryPath04(s,before,b,b.r)||terrainStructureBlocks04(s,before,b,b.r))){b.life=0;continue;}
+      if(tinaFirst&&b.life>0&&(b.x!==before.x||b.y!==before.y)){
+        const owner=s.enemies.find(e=>e.id===b.motion!.owner&&e.kind==="witch"&&e.hp>0);
+        if(owner)noteBossMotion04(s,owner,"release",b.vx);
+      }
       if (!b.enemy && b.kind !== "lance") {
         const rock = s.rocks.find(
           (r) => segmentDistance(r, before, b) < r.r + b.r,
@@ -943,6 +965,10 @@ export class Combat {
       }
       z.life -= dt;
       if (z.enemy && z.shape) {
+        if(s.chapterTerrain04&&z.source==="warden"&&z.kind==="forestSlam"){
+          const b=s.enemies.find(e=>e.id===z.shape!.owner&&e.kind==="warden"&&e.hp>0);
+          if(b)noteBossMotion04(s,b,"release",Math.cos(z.shape.angle));
+        }
         this.enemyZoneImpact(z);
         continue;
       }

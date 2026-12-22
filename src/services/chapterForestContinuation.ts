@@ -39,7 +39,7 @@ const earned=(s:Run|undefined):s is Run=>{
 export const canJoinForest=(c:ChapterSlot,l:ForestLedger|undefined)=>
   !!l&&!l.current&&!!basis(l)&&!final(l)&&earned(source(c,l));
 function covered(stored:Run,r:Run,start:Claim){
-  return keepsChapterPurchasedSkills(stored,r)&&forest(r)&&r.mode==="endless"&&r.phase!=="victory"&&r.recordId===stored.recordId&&r.seed===stored.seed&&
+  return r.chapterTerrain04===stored.chapterTerrain04&&keepsChapterPurchasedSkills(stored,r)&&forest(r)&&r.mode==="endless"&&r.phase!=="victory"&&r.recordId===stored.recordId&&r.seed===stored.seed&&
     r.character===stored.character&&r.chapterQa===stored.chapterQa&&r.chapterCardPool===stored.chapterCardPool&&r.chapterImpactTrial===stored.chapterImpactTrial&&r.chapterEdition===stored.chapterEdition&&r.chapterRoleEndlessTrial===stored.chapterRoleEndlessTrial&&
     r.chapterRoundMode===undefined&&r.chapterFence===undefined&&r.victoryClaimed===true&&
     r.journey?.paidKills===start.kills&&r.journey.paidBosses===start.bosses&&

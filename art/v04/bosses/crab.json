@@ -1,0 +1,40 @@
+{
+  "role": "crab",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.19,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "91efa9192ddf9b449b86d18fd60227a54d1131ec2ab88d5d2930aab6528bd535",
+      "source_support_px": [
+        490,
+        1145
+      ],
+      "source_root_px": [
+        625,
+        1145
+      ],
+      "source_alpha128_bbox": [
+        77,
+        131,
+        1191,
+        1147
+      ],
+      "frame_alpha128_bbox": [
+        88,
+        49,
+        300,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "7d0315964ec55655440be4913826581efa5f4eda5f1bc7ea283c4eb4b2157726"
+}

@@ -1,3 +1,5 @@
+import {terrainRocks04} from "../data/chapterTerrain04";
+import {chapterTerrain04Enabled,terrainRunFits04} from "../core/chapterTerrain04";
 import {COMPLETE_CHAPTER_EDITION,completeChapterEdition} from "../core/chapterEdition";
 import {masteryCard,naturalMasteryRun,privateMasteryRun,validPrivateMastery} from "../core/forestMasteryPrivate";
 import { forestImpactAllowed } from "../core/forestImpactCards";
@@ -137,6 +139,7 @@ export function validateRun(input: unknown, qaLane?: QaRunLane): Run {
   const s = value as unknown as Run;
   assert(validRulesetMarker(s.ruleset, s.environment?.mapId, s.character, s.chapterQa));
   assert(s.chapterEdition===undefined||(qaLane==="chapters-v2"&&completeChapterEdition()&&s.chapterEdition===COMPLETE_CHAPTER_EDITION));
+  assert(s.chapterTerrain04===undefined||(qaLane==="chapters-v2"&&chapterTerrain04Enabled()&&s.chapterEdition===COMPLETE_CHAPTER_EDITION&&s.chapterTerrain04==="chapter-terrain-04-v1"&&terrainRunFits04(s,s.player,16)));
   assert(s.chapterImpactTrial===undefined||(qaLane==="chapters-v2"&&forestImpactAllowed(s)));
   // Release validation (including old saves, recovery and terminal profiles) is the default.
   // A structurally valid QA run must be admitted by its own private codec, never a product slot.
@@ -512,7 +515,12 @@ export function validateRun(input: unknown, qaLane?: QaRunLane): Run {
         z.life < 30,
     ),
   );
-  assert(s.rocks.every((r) => r.r > 0 && r.r < 100));
+  const terrainMap=s.environment?.mapId;
+  const authored=s.chapterTerrain04&&terrainMap&&terrainMap!=="eclipse"?terrainRocks04(terrainMap):[];
+  const nativeMatch=(a:Run["rocks"][number],b:Run["rocks"][number])=>a.x===b.x&&a.y===b.y&&a.r===b.r&&
+    a.crystalId===undefined&&a.cavernObstacle===undefined&&a.terrainStructure04===b.terrainStructure04;
+  assert(authored.every(o=>s.rocks.filter(r=>nativeMatch(r,o)).length===1));
+  assert(s.rocks.every(r=>r.r>0&&((r.r<100&&r.terrainStructure04===undefined)||authored.some(o=>nativeMatch(r,o)))));
   assert(s.gems.every((g) => g.value > 0));
   for (const [k, v] of Object.entries(base.stats)) {
     assert(k in s.stats);

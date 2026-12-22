@@ -1,0 +1,40 @@
+{
+  "role": "shion",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.183,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "fbd478f4416cdb732ea7888fa91ae6a62cb2b5f6dcb2f97ea7dd7431d701c807",
+      "source_support_px": [
+        478,
+        1238
+      ],
+      "source_root_px": [
+        625,
+        1238
+      ],
+      "source_alpha128_bbox": [
+        144,
+        16,
+        1086,
+        1240
+      ],
+      "frame_alpha128_bbox": [
+        104,
+        18,
+        276,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "c72ae91730aa98b9e79db15596e3f22c8c7f50b8d234c808a8e3ea16a198fcd0"
+}

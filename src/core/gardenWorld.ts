@@ -1,3 +1,5 @@
+import {noteBossMotion04} from "./chapterBossMotion04";
+import {emitVisualEvent04} from "./chapterVisualEvents04";
 import { castleBorrowedGarden, castleSeriesState, castleMultiRoute, cavern25OwnsActiveActor, garden25Route, gardenMultiRoute } from "./cavern25Context";
 import { inPrivateChapter } from "./chapterRules";
 import { gardenQaOnlyEnemy } from "../data/gardenSample";
@@ -69,7 +71,11 @@ export function gardenWorldTick(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:En
    speed:"green",haste:"gold",heal:"pink",xp:"blue",slow:"purple",weak:"gray",
    curseHaste:"purple",curseCooldown:"gray",moon:"gold",
   } as const)[x.kind]})),rocks:s.rocks,size:LIMITS.world};
+ const beforeRolls=state.kind==="mimi"&&s.chapterTerrain04&&state.move==="roll"?state.rolls.slice():undefined;
  const ev=stepGarden(state,a,dt);
+ if(state.kind==="mimi"&&beforeRolls&&state.rolls.some(x=>!beforeRolls.includes(x))){
+  noteBossMotion04(s,e,"release",state.dir.x);
+ }
  e.x=state.p.x;e.y=state.p.y;e.r=state.r;e.hp=state.hp;
  if(state.kind==="pudding"){
    for(const x of carried)if(!state.food.some(o=>o.id===x.gardenFood!.local))x.hp=0;
@@ -94,8 +100,13 @@ export function gardenWorldTick(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:En
   }
   if(q.kind==="consume"&&x){
     const b=behavior(x); b.rewardless=true;x.gardenConsumed=true;x.hp=0;
+    if(s.chapterTerrain04)emitVisualEvent04(s,{kind:"consume",id:x.id,p:x,end:e,radius:x.r,source:"pudding"});
   }
   if(q.kind==="consume-sweet"){
+   if(s.chapterTerrain04){
+    const sweet=a.sweets.find(x=>x.id===q.target);
+    if(sweet)emitVisualEvent04(s,{kind:"consume",id:q.target,p:sweet.p,end:e,radius:13,source:"pudding"});
+   }
    if(castleBorrowedGarden(s,e.id)){const o=castleSeriesState(s)!;if(o.sweets)o.sweets=o.sweets.filter(x=>x.id!==q.target);}
    else if(s.environment)s.environment.candies=s.environment.candies.filter(x=>x.id!==q.target);
   }
@@ -160,8 +171,14 @@ function gardenSecondWave(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:EnemyId,
   if(y)y.hp=x.hp;
  }
  if(e.kind==="nicole"&&e.gardenNicole){
-  for(const out of stepNicole(e.gardenNicole,{...a,player:{...a.player,vx:travel?.velocity.x??0,vy:travel?.velocity.y??0}},dt,travel))if(out.type==="blast"){
+  for(const out of stepNicole(e.gardenNicole,{...a,player:{...a.player,vx:travel?.velocity.x??0,vy:travel?.velocity.y??0}},dt,travel)){
+    if(s.chapterTerrain04&&(out.type==="key-open"||out.type==="rewind"))
+      emitVisualEvent04(s,{kind:out.type==="key-open"?"clock-open":"clock-rewind",id:e.id,p:e,radius:e.r,source:"nicole"});
+    if(out.type!=="blast")continue;
+    if(s.chapterTerrain04)noteBossMotion04(s,e,"release",out.at.x-e.x);
    c.effect(out.at,"critical",out.range);
+   if(s.chapterTerrain04)emitVisualEvent04(s,{kind:"clock-blast",id:out.id,owner:e.id,
+    p:out.at,radius:out.range,source:"nicole"});
    for(const id of out.targets){
     if(id===0){
      if(!castleHosted||!s.rocks.some(r=>segmentDistance(r,out.at,p)<r.r))c.hurt(22);
@@ -172,8 +189,16 @@ function gardenSecondWave(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:EnemyId,
    }
   }
  }else if(e.gardenAili){
+  const previousHost=e.gardenAili.puppets.find(p=>p.id===e.gardenAili?.possess)?.p;
   for(const out of stepAili(e.gardenAili,a,dt)){
-    if(out.kind==="pull")move(p,out.delta.x,out.delta.y,16,s.rocks);
+    if(s.chapterTerrain04&&out.kind==="soul"){
+      const host=e.gardenAili.puppets.find(p=>p.id===out.host)?.p;
+      emitVisualEvent04(s,{kind:"soul-shift",id:e.id,p:host?e:previousHost??e,end:host??e,radius:e.r,source:"aili"});
+    }
+    if(out.kind==="pull"){
+      const beforeX=p.x,beforeY=p.y;move(p,out.delta.x,out.delta.y,16,s.rocks);
+      if(s.chapterTerrain04&&(beforeX!==p.x||beforeY!==p.y))noteBossMotion04(s,e,"release",p.x-e.x);
+    }
     if(out.kind==="damage")c.hurt(out.amount);
     if(out.kind==="puppetAttack"){
       const n={x:out.to.x-out.from.x,y:out.to.y-out.from.y},angle=Math.atan2(n.y,n.x);

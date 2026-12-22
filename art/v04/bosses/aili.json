@@ -1,0 +1,40 @@
+{
+  "role": "aili",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.183,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "edc9538a8914060ff0a339c2a58a9040ffb379ceb25eed36ec79e56038cf6963",
+      "source_support_px": [
+        499,
+        1238
+      ],
+      "source_root_px": [
+        625,
+        1238
+      ],
+      "source_alpha128_bbox": [
+        162,
+        18,
+        1093,
+        1240
+      ],
+      "frame_alpha128_bbox": [
+        107,
+        19,
+        278,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "f5e0c1b908e5848ce99cba16c7846658a5e66990f3b3f6b414fa158a8f17281c"
+}

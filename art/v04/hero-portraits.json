@@ -1,0 +1,42 @@
+{
+  "ranger": {
+    "source_sha256": "de3e826dca219b27bc2aea977c268f672ff06557f265728c9f4ef9647bd92c3f",
+    "webp_sha256": "40d946b69b10139c62e9ab218da9a6c231a5ad192f7b55b34d0bd937fcf2d245",
+    "size": [
+      640,
+      960
+    ]
+  },
+  "warrior": {
+    "source_sha256": "0e25319a92e420faaf5180e085fd7bfe2e2989b52ffe4d0b164cebb76997ad98",
+    "webp_sha256": "0699e082bc2a7633183529d82831c2b4a597dfbdace34829561e076860e85e0d",
+    "size": [
+      640,
+      960
+    ]
+  },
+  "forest-meilu": {
+    "source_sha256": "079d92295f6701dc33ed98ce75c7daf82eaa896a4ed875a7d080c8c21f8b3784",
+    "webp_sha256": "e327fdfa99e325242a2f15670e20e2e43cfbae9ee78fe515d6e7e9d10b59480c",
+    "size": [
+      640,
+      960
+    ]
+  },
+  "forest-luna": {
+    "source_sha256": "a44f33c719324430ec5f80eccb51d3f7bf3f30cb917b7d64e91a55eb2606e23e",
+    "webp_sha256": "29dcba7cdfa8b2875dd48078a8424fa8670c60c6b2903b3a03e8ec8ef79fd8c3",
+    "size": [
+      640,
+      960
+    ]
+  },
+  "forest-feiye": {
+    "source_sha256": "245368d44b0c6065b18b95e0a145009b6e1450753c204ba9daa6d0c6cdb28bef",
+    "webp_sha256": "c9f9543fc2f322599fb0f5cbc26d927f17a1b08d3322b8f34791590e7a5275ae",
+    "size": [
+      640,
+      960
+    ]
+  }
+}

@@ -1,3 +1,4 @@
+import {noteBossMotion04} from "./chapterBossMotion04";
 import type { Combat } from "./combat";
 import type { Bullet, Enemy, EnemyId, Run, Vec } from "./types";
 import { LIMITS } from "../data/content";
@@ -73,7 +74,10 @@ export function tickLateCastle(c:Combat,e:Enemy,dt:number,spawn:Spawn,walkRatio=
  if(z.kind==="mia"){
   const props=s.enemies.filter(x=>x.castleProp?.owner===e.id);
   for(const x of stepMia(z,e.hp,e.maxHp,e,a,dt)){
-   if(x.type==="attack")miaAttack(c,e,x.a);
+   if(x.type==="attack"){
+    const bullets=s.bullets.length,zones=s.zones.length;miaAttack(c,e,x.a);
+    if(s.chapterTerrain04&&!x.a.echo&&x.a.source===0&&(s.bullets.length>bullets||s.zones.length>zones))noteBossMotion04(s,e,"release",x.a.dir.x);
+   }
    else if(x.type==="heal")e.hp=Math.min(e.maxHp,e.hp+x.value);
    else if(x.type==="swap"){e.x=x.p.x;e.y=x.p.y;}
    else{

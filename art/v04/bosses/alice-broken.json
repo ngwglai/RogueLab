@@ -1,0 +1,40 @@
+{
+  "role": "alice-broken",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.183,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "bc4c980edc450e764b07a6acb58e59c0f1361ad755b658f44ce17b0132822de0",
+      "source_support_px": [
+        394,
+        1204
+      ],
+      "source_root_px": [
+        625,
+        1204
+      ],
+      "source_alpha128_bbox": [
+        143,
+        68,
+        1181,
+        1206
+      ],
+      "frame_alpha128_bbox": [
+        104,
+        34,
+        294,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "4d6cca766d7ec4f65c21422bf1f8f9afc912c030219547e3280ae5924bdd2a9e"
+}

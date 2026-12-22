@@ -49,7 +49,7 @@ const FLOOR = 122;
 
 /** Château ambience has no screen-covering overlay: it all lives under world drawings. */
 export function paintCastleBackdrop(
-  g: Graphics, s: Run, view: CastleViewport, low: boolean, textured = false,
+  g: Graphics, s: Run, view: CastleViewport, low: boolean, textured = false, hasArt?:(p:{x:number;y:number})=>boolean,
 ) {
   const { blackout, floorLight, lampStrength, lunarColor, bell } = castleVisualState(s);
   const clock = s.environment!.castleBell!.elapsed;
@@ -110,8 +110,10 @@ export function paintCastleBackdrop(
     }
   }
   // The stone perimeter is floor engraving confined to the existing arena bounds.
-  g.lineStyle(8, tone(0x59506a), .85).strokeRect(x(4), y(4), 3592, 3592);
-  g.lineStyle(2, tone(0xa57978), .55).strokeRect(x(18), y(18), 3564, 3564);
+  if(!s.chapterTerrain04){
+    g.lineStyle(8, tone(0x59506a), .85).strokeRect(x(4), y(4), 3592, 3592);
+    g.lineStyle(2, tone(0xa57978), .55).strokeRect(x(18), y(18), 3564, 3564);
+  }
 
   const wall = { x: 278, y: 240, w: 3044, h: 385 };
   if (boxIn(view, wall.x, wall.y - 240, wall.w, wall.h + 240)) {
@@ -146,7 +148,7 @@ export function paintCastleBackdrop(
   }
 
   for (const r of s.rocks) {
-    if(!r.cavernObstacle)paintCastlePillar(g,r,view,floorLight);
+    if(!r.cavernObstacle){if(!hasArt?.(r))paintCastlePillar(g,r,view,floorLight);}
     else if(r.cavernObstacle.kind!=="orbit"){
       const tint=r.cavernObstacle.kind==="white"?0xddf7ff:r.cavernObstacle.kind==="violet"?0x9b65f0:0x709abc;
       g.fillStyle(tint,.72).fillCircle(x(r.x),y(r.y),r.r);

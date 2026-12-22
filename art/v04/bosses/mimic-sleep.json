@@ -1,0 +1,40 @@
+{
+  "role": "mimic-sleep",
+  "pivot_px": [
+    192,
+    242
+  ],
+  "frameSize": [
+    384,
+    256
+  ],
+  "scale": 0.19,
+  "frames": [
+    {
+      "name": "neutral",
+      "index": 0,
+      "source_sha256": "51b4f26a08c8e2499e36b1320d2a543d982fe0d3a4e8211ef8dbea63d386d7be",
+      "source_support_px": [
+        778,
+        1063
+      ],
+      "source_root_px": [
+        625,
+        1063
+      ],
+      "source_alpha128_bbox": [
+        187,
+        180,
+        1039,
+        1065
+      ],
+      "frame_alpha128_bbox": [
+        109,
+        74,
+        271,
+        242
+      ]
+    }
+  ],
+  "atlas_sha256": "2dfb3151198b7ad6c53133302bfe5e4db30c9b18dae5c79a0d71331aaf834a55"
+}
