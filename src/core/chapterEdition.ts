@@ -17,4 +17,4 @@ export function keepsChapterPurchasedSkills(before:Run,after:Run){
 
 
 // Pages previews use a separate slot. Build with VITE_PROGRESS_MODE=release for earned progression.
-export const chapterPreview=()=>completeChapterEdition() && import.meta.env.VITE_PROGRESS_MODE!=="release";
+export const chapterPreview=()=>completeChapterEdition() && import.meta.env.VITE_PROGRESS_MODE==="preview";
