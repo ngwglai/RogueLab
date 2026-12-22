@@ -1,3 +1,4 @@
+import {attack06} from "./balance06";
 import {noteBossMotion04} from "./chapterBossMotion04";
 import type { Combat } from "./combat";
 import type { Bullet, Enemy, EnemyId, Run, Vec } from "./types";
@@ -28,7 +29,7 @@ function field(c:Combat,e:Enemy,p:Vec,dir:Vec,damage:number,shape:"fan"|"bar",ex
  if(z)z.shape={kind:shape,angle:Math.atan2(dir.y,dir.x),length:extent,halfAngle,owner:e.id,omega:0,vx:0,vy:0};
 }
 function miaAttack(c:Combat,e:Enemy,x:MiaAttack){
- const k=x.echo?"mia-echo":"mia-shot", d=x.dir,p=x.p, f=x.factor,a=Math.atan2(d.y,d.x);
+ const k=x.echo?"mia-echo":"mia-shot", d=x.dir,p=x.p, f=x.factor*attack06(c.s),a=Math.atan2(d.y,d.x);
  if(x.form==="arc")field(c,e,p,d,26*f,"fan",151,151,.71,"mia-arc");
  else if(x.form==="frost"||x.form==="lightning")field(c,e,x.form==="frost"?p:add(p,d,188),d,21*f,"fan",x.form==="frost"?125:49,x.form==="frost"?125:49,Math.PI,"mia-"+x.form);
  else if(x.form==="beam")field(c,e,add(p,d,250),d,32*f,"bar",500,18,.1,"mia-laser");
@@ -97,7 +98,7 @@ export function tickLateCastle(c:Combat,e:Enemy,dt:number,spawn:Spawn,walkRatio=
   const previous=z.previous??p;
   const velocity=dt>0?{x:(p.x-previous.x)/dt,y:(p.y-previous.y)/dt}:{x:0,y:0};
   for(const x of stepSelena(z,e.hp,e.maxHp,e,a,velocity,dt)){
-   if(x.type==="damage")c.hurt(x.damage);
+   if(x.type==="damage")c.hurt(x.damage*attack06(c.s));
    else if(x.type==="blessing")addBuff(s,"speed",2);
    else if(x.type==="advance"){
     const n=heading(e,x.at);move(e,n.x*x.speed*dt*walkRatio,n.y*x.speed*dt*walkRatio,e.r,s.rocks);
@@ -111,11 +112,11 @@ export function tickLateCastle(c:Combat,e:Enemy,dt:number,spawn:Spawn,walkRatio=
     for(const target of s.enemies)if(target!==e&&target.hp>0&&!target.castleProp)pull(target,target.r);
     for(const b of s.bullets)if(b.life>0&&!b.forestFlight)pull(b,b.r);
    }else if(x.kind==="fall"||x.kind==="burst"){
-    field(c,e,x.at,x.dir,x.kind==="burst"?34:26,"fan",x.kind==="burst"?76:48,x.kind==="burst"?76:48,Math.PI,"selena-"+x.kind);
-   }else if(x.kind==="crescent")projectile(c,e,x.at,x.dir,33,"selena-crescent",236,23,2,.91);
+    field(c,e,x.at,x.dir,(x.kind==="burst"?34:26)*attack06(c.s),"fan",x.kind==="burst"?76:48,x.kind==="burst"?76:48,Math.PI,"selena-"+x.kind);
+   }else if(x.kind==="crescent")projectile(c,e,x.at,x.dir,33*attack06(c.s),"selena-crescent",236,23,2,.91);
    else{
     const n=z.phase===2?1+x.index%3:1,v=Math.atan2(x.dir.y,x.dir.x);
-    for(let i=0;i<n;i++)projectile(c,e,x.at,axis(v+(i-(n-1)*.5)*.21),19,"selena-star",218+21*(x.index%3),8,2.45);
+    for(let i=0;i<n;i++)projectile(c,e,x.at,axis(v+(i-(n-1)*.5)*.21),19*attack06(c.s),"selena-star",218+21*(x.index%3),8,2.45);
    }
   }
  }

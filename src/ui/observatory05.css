@@ -1,6 +1,6 @@
 .campaign-navigation {
  --gold:#ffdf9a;--sky:#a1ccff;
- background:linear-gradient(#0d1c44a3,#0a1739b0),url("./campaignAssets/observatory05.webp") center/cover;
+ background:linear-gradient(#0d1c44a3,#0a1739b0) center/cover;
  border:1px solid #a59785;color:#fff6e2; font-family:"Noto Sans SC","Microsoft YaHei",sans-serif;
 }
 .campaign-navigation>header{padding:.7rem 1.4rem;background:#0b1844a6;border-bottom:1px solid #d6bc78}
@@ -101,3 +101,9 @@ main:has(.campaign-navigation) #startup p{margin:0}
 .cp-insignia:has(.icon05){aspect-ratio:1;max-width:100%;height:auto}
 .campaign-navigation .campaign-atlas-controls select[aria-label="图鉴类别"]{display:none}
 .campaign-navigation .book-stage img{min-width:0}
+@media(min-width:1000px) and (min-height:630px){
+ .campaign-home .campaign-showcase{bottom:calc(8% + 8.5rem)}
+ .campaign-home footer{bottom:7%;max-width:38%;text-shadow:0 1px 3px #000}
+ .campaign-navigation:has(.campaign-home:not([hidden])) .campaign-home{overflow:hidden}
+}
+.campaign-navigation .campaign-home .campaign-portrait{opacity:1}

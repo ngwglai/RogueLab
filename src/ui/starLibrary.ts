@@ -152,7 +152,7 @@ function catalogue(progress?: ChapterProgress) {
       groups.技能.push({
         name: s.name,
         tag: c.name + " / " + "QER"[i],
-        image: picture(art(s.icon)),
+        image: picture(figure05(id)?resourceUrl("assets/v05/skill-"+id+"-"+i+".webp"):art(s.icon)),
         body:
           s.desc +
           "\n冷却时间 " +
@@ -272,7 +272,7 @@ function catalogue(progress?: ChapterProgress) {
         key: "enemy:" + k,
         hint: "首次击败后解锁",
         tag: maps.join(" · "),
-        image: picture(art("forest.enemy." + k, "enemy." + k)),
+        image: picture(art("enemy." + k, "forest.enemy." + k)),
         body:
           ENEMY_BEHAVIORS[k] +
           "\n基础生命 " +

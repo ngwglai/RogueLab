@@ -101,7 +101,7 @@ export function v04TerrainDecoration(run:View,feature:LandmarkLike,
   solid:false} as const;
 }
 
-type WallView=View&Pick<Run,"rocks">;
+type WallView=View&Pick<Run,"rocks"|"layout06">;
 export type TerrainWallLink04={key:string;center:Vec;start:Vec;end:Vec;length:number;height:number;angle:number};
 type Runs={links:TerrainWallLink04[];covered:ReadonlySet<string>};
 const wallGeometry=new WeakMap<WallView["rocks"],Runs>();
@@ -109,7 +109,7 @@ const noLinks:Runs={links:[],covered:new Set()};
 export const terrainWallAnchorKey04=(p:Vec)=>p.x+":"+p.y;
 export function v04TerrainWallRuns(s:WallView,textureAvailable:(k:string)=>boolean,enable=v04TerrainArtEnabled()):Runs{
  const map=s.environment?.mapId;
- if(!enable||!s.chapterTerrain04||(map!=="cavern"&&map!=="castle"&&map!=="garden"))return noLinks;
+ if(s.layout06||!enable||!s.chapterTerrain04||(map!=="cavern"&&map!=="castle"&&map!=="garden"))return noLinks;
  const key="map.v04.prop."+map+".wall-run";
  if(!textureAvailable(key))return noLinks;
  const cached=wallGeometry.get(s.rocks);if(cached)return cached;

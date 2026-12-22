@@ -1,6 +1,6 @@
 import "./campaignNavigation.css";
 import "./observatory05.css";
-import campBackdrop from "./campaignAssets/observatory05.webp";
+import {artUrl} from "../data/visuals";
 
 const pages={home:"星夜少女弹幕录",maps:"地图与模式",heroes:"选择出战角色",roster:"角色",talents:"星轨天赋",atlas:"图鉴",records:"远征记录",settings:"设置与帮助"} as const;
 export type CampaignPage=keyof typeof pages;
@@ -30,7 +30,9 @@ export function mountCampaignNavigation(host:HTMLElement,adapter:CampaignMenuAda
   const sections=make("div");sections.className="campaign-nav-pages";
   const home=make("section"),portrait=make("img");home.className="campaign-home";
   portrait.className="campaign-portrait";portrait.hidden=true;
-  home.style.backgroundImage="url("+JSON.stringify(adapter.backdrop??campBackdrop)+")";
+  const art="url("+JSON.stringify(adapter.backdrop??artUrl("ui.world")??"")+")";
+  frame.style.backgroundImage="linear-gradient(#101e46a8,#101e46d6),"+art;
+  home.style.backgroundImage="linear-gradient(90deg,#1227489e,transparent 60%),"+art;
   const rail=make("nav");rail.className="campaign-home-rail";rail.setAttribute("aria-label","营地导航");
   const controls=make("div");controls.className="campaign-primary-actions";
   const utility=make("div");utility.className="campaign-utilities";

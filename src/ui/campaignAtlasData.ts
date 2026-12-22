@@ -1,3 +1,4 @@
+import {completeChapterEdition} from "../core/chapterEdition";
 import {figure05} from "../data/art05";
 import type {EnemyId} from "../core/types";
 import { PRIVATE_CHAPTERS, PRIVATE_CHAPTER_HEROES, CHAPTER_ENCOUNTERS,type ChapterHero } from "../core/chapterRules";
@@ -41,7 +42,7 @@ export function campaignAtlasEntries(discovered?:ReadonlySet<string>,image:(...i
   for(const [id,e] of Object.entries(ENEMIES)){
     if(e.boss&&!bosses.has(id))continue;
     rows.push({id:"enemy:"+id,thumbnail:face(id),kind:bosses.has(id)?"首领":"怪物",name:id==="witch"?"黑猫蒂娜":e.name,
-      description:"基础生命 "+e.hp+"；基础接触伤害 "+e.damage+"。实战数值随关卡和阶段变化。",...art(image("forest.enemy."+id)??image("enemy."+id),media?.enemy?.(id as EnemyId)),related:PRIVATE_CHAPTERS.filter(map=>
+      description:"基础生命 "+(e.hp*(completeChapterEdition()&&!e.boss?3:1))+"；基础接触伤害 "+(e.damage*(completeChapterEdition()?3:1))+"。实战数值随关卡和阶段变化。",...art(e.boss?image("forest.enemy."+id)??image("enemy."+id):image("enemy."+id)??image("forest.enemy."+id),media?.enemy?.(id as EnemyId)),related:PRIVATE_CHAPTERS.filter(map=>
         CHAPTER_ENCOUNTERS[map].some(encounter=>encounter.leader===id||encounter.partner===id)).map(map=>"map:"+map)});
   }
   const chains=Object.values(MASTERY);

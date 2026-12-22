@@ -1,3 +1,4 @@
+import {motif06,paintMark06,paintLane06} from "./hazards06";
 import {selectArt05,bossPose05,heroPose05} from "../data/art05";
 import {segmentDistance} from "../core/math";
 import {arrivalBodyProgress04,rememberBossPose04,retiredBossBodies04,washedBossPoseTexture04} from "./v04BossLifecycle";
@@ -695,13 +696,13 @@ export class GameScene extends Phaser.Scene {
       mask.closePath().fillPath();
       this.terrainMask04??=mask.createGeometryMask();
       this.ambient04??=createChapterAmbientLayer04(this);
-      this.ambient04.refresh(s,{x:this.cx-W/2,y:this.cy-H/2,w:W,h:H},this.terrainMask04,busy);
+      if(s.layout06)this.ambient04.hide();else this.ambient04.refresh(s,{x:this.cx-W/2,y:this.cy-H/2,w:W,h:H},this.terrainMask04,busy);
     }else{
       this.ambient04?.hide();
       if(!castle)this.background.fillStyle(0xcddfc8).fillRect(0,0,W,H);
     }
     const textureReady=(id:string)=>this.textures.exists("builtin:"+id);
-    const floor04=v04TerrainFloor(s,textureReady), wallRuns=v04TerrainWallRuns(s,textureReady);
+    const floor04=s.layout06?undefined:v04TerrainFloor(s,textureReady), wallRuns=v04TerrainWallRuns(s,textureReady);
     const readyProp=(p:Vec)=>{
       const feature=terrainProp04(s,p);
       return feature&&v04TerrainProp(s,feature,textureReady);
@@ -715,7 +716,7 @@ export class GameScene extends Phaser.Scene {
         {aspect:1,originX:using.originX,originY:using.originY});
       return true;
     };
-    const groundId = floor04?.key??map.ground,
+    const groundId = floor04?.key??(s.layout06&&castle?"map.eclipse.ground":map.ground),
       customGroundId = assetPack.assets[groundId] || castle ? groundId : "map.ground";
     const groundKey = this.textures.exists("custom:" + customGroundId)
       ? "custom:" + customGroundId
@@ -729,7 +730,7 @@ export class GameScene extends Phaser.Scene {
         .tileSprite(0, 0, W, H, groundKey)
         .setOrigin(0)
         .setDepth(-1);
-      this.ground.setVisible(true);
+      this.ground.setVisible(true).setAlpha(s.layout06?(castle?.82:.69):1).setTint(s.layout06?(castle?0xb1a9c5:map.id==="garden"?0xac9baf:map.id==="forest"?0x90abb7:0xc0bed9):0xffffff);
       if(authoredTerrain&&this.terrainMask04)this.ground.setMask(this.terrainMask04);
       else if(this.ground.mask)this.ground.clearMask();
       if (this.ground.texture.key !== groundKey)
@@ -752,6 +753,7 @@ export class GameScene extends Phaser.Scene {
       for(const rock of s.rocks)drawReadyProp(rock);
     } else {
       this.castleBackdrop?.clear().setVisible(false);
+      if(!s.layout06){
       g.lineStyle(1, 0x779c80, 0.055);
       for (
         let x = Math.floor((this.cx - W / 2) / 100) * 100;
@@ -795,6 +797,7 @@ export class GameScene extends Phaser.Scene {
               );
           }
         }
+      }
       g.lineStyle(8, 0x7e9f80, 0.8);
       if(!s.chapterTerrain04)g.strokeRect(sx(0), sy(0), LIMITS.world, LIMITS.world);
       for (const rock of s.rocks) {
@@ -1011,6 +1014,7 @@ export class GameScene extends Phaser.Scene {
         }
         else {
           g.strokeCircle(x,y,t.r);
+          if(s.layout06&&t.kind==="disc")paintMark06(g,x,y,t.r,t.keys==="beat"?"note":t.keys.startsWith("selena")?"nova":t.keys.startsWith("mia")?"mirror":"ink",t.eta,s.time);
           if(t.keys.startsWith("flood:")){
             const symbol=t.keys.endsWith(":red")?"△":t.keys.endsWith(":blue")?"◇":"○";
             this.label(symbol,t.p.x-7,t.p.y-9,"#fff4da",16);
@@ -1038,7 +1042,11 @@ export class GameScene extends Phaser.Scene {
             g.lineStyle(2,color,.36+.2*Math.sin(s.time*14));
             if(b.kind==="blue"){g.lineBetween(x-116,y,x+116,y);g.lineBetween(x,y-116,x,y+116);}
             else if(b.kind==="yellow")for(let j=0;j<8;j++){const a=j*Math.PI/4;g.lineBetween(x,y,x+Math.cos(a)*134,y+Math.sin(a)*134);}
-            else g.strokeCircle(x,y,b.kind==="black"?72:94);
+            else {
+              const radius=b.kind==="black"?72:94;
+              g.strokeCircle(x,y,radius);
+              if(s.layout06)paintMark06(g,x,y,radius,"gear",b.fuse,s.time);
+            }
             this.label(Math.max(0,b.fuse).toFixed(1),b.p.x-10,b.p.y-28,"#fff0c7",14);
           }
           if(n.mode==="telltale"){
@@ -1090,7 +1098,10 @@ export class GameScene extends Phaser.Scene {
           const a=Math.atan2(t.aim.y,t.aim.x),half=t.key==="cream"?.48:.63;
           g.beginPath();g.moveTo(x,y);g.arc(x,y,t.r,a-half,a+half,false);g.closePath();g.strokePath();
         }else if(t.shape==="path"&&t.aim)g.lineBetween(x,y,x+t.aim.x*185,y+t.aim.y*185);
-        else g.strokeCircle(x,y,t.r);
+        else {
+          g.strokeCircle(x,y,t.r);
+          if(s.layout06)paintMark06(g,x,y,t.r,t.key==="leap"?"nova":"candy",t.eta,s.time);
+        }
       }
     }
     if(hasCavernBossContext(s)){
@@ -1143,7 +1154,11 @@ export class GameScene extends Phaser.Scene {
             for(const x of paths)beam(x.a,x.b,q.active>0?22:5,q.active>0?.86:.47);
           }else{
             const pts=q.attack==="create"?q.points:s.rocks.filter(r=>q.targets.includes(r.crystalId??r.cavernObstacle?.id??-1));
-            g.lineStyle(3,0xf6a5ff,.86);for(const x of pts)g.strokeCircle(sx(x.x),sy(x.y),q.attack==="create"?23:86);
+            g.lineStyle(3,0xf6a5ff,.86);for(const x of pts){
+              const radius=q.attack==="create"?23:86;
+              g.lineStyle(3,0xf6a5ff,.86).strokeCircle(sx(x.x),sy(x.y),radius);
+              if(s.layout06)paintMark06(g,sx(x.x),sy(x.y),radius,"frost",q.tell,s.time);
+            }
           }
         }
       }
@@ -1203,9 +1218,9 @@ export class GameScene extends Phaser.Scene {
           e.hit>0?0xffffff:e.freeze>0?0x91dafa:e.burn>0?0xffb888:undefined,pose05?.frame,pose05?.flip??bossAction?.flip,authoredFoot);
         if(drawn&&lifecycle)rememberBossPose04(s,e,{id:newBoss.id,frame:pose05?2:undefined,flip:drawn.flipX,size,yOffset,foot:authoredFoot});
       }
-      const ordinary=twin||newBoss?undefined:v04OrdinaryEnemy(s,e,v04EnemyArt,artReady);
+      const ordinary=twin||newBoss||s.layout06?undefined:v04OrdinaryEnemy(s,e,v04EnemyArt,artReady);
       if(!twin&&!newBoss) this.sprite(
-        ordinary?.id??standardBossArt??(e.kind==="mimic"&&!e.behavior?.awakened?"enemy.mimicDormant":"enemy."+e.kind),
+        ordinary?.id??(s.layout06&&artReady("enemy."+e.kind)?undefined:standardBossArt)??(e.kind==="mimic"&&!e.behavior?.awakened?"enemy.mimicDormant":"enemy."+e.kind),
         ordinary?{x:e.x,y:e.y+e.r*(ordinary.floating?.33:.56)}:e,
         e.r * 2.7 * (1 + bob),
         fleeing
@@ -1244,6 +1259,7 @@ export class GameScene extends Phaser.Scene {
       if (e.behavior) {
         const b = e.behavior;
         if (b.target && b.warning > 0) {
+          if(s.layout06)paintMark06(g,sx(b.target.x),sy(b.target.y),e.kind==="ghost"?40:175,e.kind==="ghost"?"veil":"frost",b.warning,s.time);
           g.lineStyle(3, 0xff8da5, 0.85);
           g.strokeCircle(
             sx(b.target.x),
@@ -1253,7 +1269,8 @@ export class GameScene extends Phaser.Scene {
         }
         if (b.shield > 0 || b.reflecting > 0) {
           g.lineStyle(3, b.shield > 0 ? 0x86dfff : 0xe492ff, 0.9);
-          g.strokeCircle(sx(e.x), sy(e.y), e.r + 8);
+          if(s.layout06)paintMark06(g,sx(e.x),sy(e.y),e.r+8,b.shield>0?"mirror":"veil",.45,s.time);
+          else g.strokeCircle(sx(e.x), sy(e.y), e.r + 8);
         }
         if (e.kind === "crab") {
           g.lineStyle(5, 0xffc474, 0.9);
@@ -1607,11 +1624,11 @@ export class GameScene extends Phaser.Scene {
         const x = sx(z.x),
           y = sy(z.y);
 
-        danger.lineStyle(6, 0x351426, 0.95);
+        danger.lineStyle(s.layout06?3.6:6, 0x351426, 0.95);
         danger.beginPath();
         this.zonePath(danger, z, x, y);
         danger.strokePath();
-        danger.lineStyle(3, z.delay > 0 ? 0xffb32c : 0xff4828, 1);
+        danger.lineStyle(s.layout06?1.8:3, z.delay > 0 ? 0xffb32c : 0xff4828, 1);
         danger.beginPath();
         this.zonePath(danger, z, x, y);
         danger.strokePath();
@@ -1619,7 +1636,11 @@ export class GameScene extends Phaser.Scene {
           danger.lineStyle(2, 0xffe7a5, 0.8);
           danger.lineBetween(x, y, x + z.shape.vx * 0.6, y + z.shape.vy * 0.6);
         }
-        if (z.delay > 0 && !z.shape) {
+        if(s.layout06){
+          const motif=motif06(z);
+          if(z.shape?.kind==="bar")paintLane06(danger,z,x,y,s.time);
+          if(motif)paintMark06(danger,x,y,z.r,motif,z.delay,s.time,z.life);
+        }else if (z.delay > 0 && !z.shape) {
           danger.lineStyle(2, 0xfff1bc, 0.9);
           danger.strokeCircle(x, y, z.r * Math.max(0.06, 1 - z.delay / 1.6));
         }
@@ -1646,6 +1667,17 @@ export class GameScene extends Phaser.Scene {
         if (b.motion && b.motion.track > 0) {
           danger.lineStyle(2, 0xffeeb0, 1);
           danger.strokeRect(x - r - 3, y - r - 3, (r + 3) * 2, (r + 3) * 2);
+        }
+        if(s.layout06){
+          const length=Math.max(1,Math.hypot(b.vx,b.vy)),dx=b.vx/length,dy=b.vy/length;
+          const cold=b.source==="witch"||b.source==="narlie"||b.source==="crystalQueen"||b.source==="selena";
+          const c=cold?0xff66c3:0xff6930;
+          danger.fillStyle(c,.53).fillTriangle(x-dy*r,y+dx*r,x+dy*r,y-dx*r,x-dx*(r+14),y-dy*(r+14));
+          danger.fillStyle(0x351426,.98).fillCircle(x,y,r+2);
+          danger.fillStyle(c,1).fillCircle(x,y,r+.45);
+          danger.fillStyle(0xffffcb,1).fillTriangle(x+dx*r,y+dy*r,x-dy*r*.65,y+dx*r*.65,x+dy*r*.65,y-dx*r*.65);
+          if(display?.hostileContrast)paintChapterHostileCore(danger,b,x,y);
+          continue;
         }
         danger.fillStyle(0x321122, 1);
         danger.fillCircle(x, y, r + 3);

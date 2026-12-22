@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import type {Run,Vec} from "../core/types";
-import {CHAPTER_PERIMETER_04,CHAPTER_TERRAIN_04} from "../data/chapterTerrain04";
+import {features06,CHAPTER_PERIMETER_04,CHAPTER_TERRAIN_04} from "../data/chapterTerrain04";
 
 const palette={forest:[0x253938,0x91bd80],cavern:[0x25203e,0xab8deb],garden:[0x53364d,0xf3c09a],castle:[0x302738,0xbe929a]} as const;
 const structureColors:Partial<Record<keyof typeof palette,number>>={
@@ -14,7 +14,7 @@ const fallback:Readonly<Record<string,string>>={
 export function terrainPresentation04(s:Run){
  const map=s.environment?.mapId;
  if(!s.chapterTerrain04||!map||map==="eclipse")return;
- return {map,perimeter:CHAPTER_PERIMETER_04[map],features:CHAPTER_TERRAIN_04[map].features};
+ return {map,perimeter:CHAPTER_PERIMETER_04[map],features:s.layout06?features06(map,s.seed):CHAPTER_TERRAIN_04[map].features};
 }
 export function paintTerrainBoundary04(g:Phaser.GameObjects.Graphics,s:Run,sx:(x:number)=>number,sy:(y:number)=>number){
  const a=terrainPresentation04(s);if(!a)return;
@@ -28,7 +28,7 @@ export function paintTerrainBoundary04(g:Phaser.GameObjects.Graphics,s:Run,sx:(x
  // Rock radius and hide gaps left by alpha in plant/rock art without painting across doors.
  const wall=s.rocks.filter(x=>x.terrainStructure04===true);
  const surface=structureColors[a.map];
- if(!surface||wall.length===0)return;
+ if(s.layout06||!surface||wall.length===0)return;
  // One opaque color, no per-cap inset/stroke: overlaps visually merge into the actual union.
  g.fillStyle(surface,1);
  for(const r of wall)g.fillCircle(sx(r.x),sy(r.y),r.r);

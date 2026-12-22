@@ -91,6 +91,22 @@ export function paintLunaCharge(
         g.fillStyle(lavender,.9).fillTriangle(px-size,py,px,py+size*2,px+size,py);
       }
       const height=190-170*k,wide=7+14*k;
+      if(s.layout06){
+        const rad=r.radius;
+        // A folded star of glass closes into the vertical falling prism.
+        for(let j=0;j<8;j++){
+          const a=j*TAU/8+k*.69,l=rad*(j%2?.52:.88)*(1-.36*k);
+          const dx=Math.cos(a),dy=Math.sin(a),w=l*.115;
+          const px=x+l*dx,py=y+l*dy;
+          g.fillStyle(j%2?0x8a67ef:0x6bfaff,.17+k*.18)
+           .fillTriangle(x,y,px,py,x+dx*l*.46-dy*w,y+dy*l*.46+dx*w);
+          g.fillStyle(0x482ea9,.32).fillTriangle(x,y,px,py,x+dx*l*.46+dy*w,y+dy*l*.46-dx*w);
+          g.lineStyle(1.5,0xe0ffff,.55).lineBetween(x+dx*l*.32,y+dy*l*.32,px,py);
+        }
+        g.fillStyle(0x9363fb,.75).fillTriangle(x-wide,y-height,x,y-height-58,x,y-height+20);
+        g.fillStyle(0x89faff,.85).fillTriangle(x+wide,y-height,x,y-height-58,x,y-height+20);
+        g.lineStyle(3,moon,.94).lineBetween(x,y-height-54,x,y-height+19);
+      }
       g.fillStyle(prism,.15+k*.18).fillTriangle(x-wide,y-height-170,x+wide,y-height-170,x,y-height);
       for(let i=0;i<8;i++){
         const a=i*TAU/8+k, d=i%2?wide*.35:wide;

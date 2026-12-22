@@ -57,6 +57,8 @@ export default defineConfig(({ command, mode }) => {
   const castle = mode === "castle-boss-qa" || allPrivateArt;
   const art = new Map<string, Buffer>();
   const pagesRoot = command === "build" && mode === "production" && isRogueLabPagesBuild();
+  const localPlaylist=mode==="chapter-complete"&&!isRogueLabPagesBuild();
+  if(localPlaylist)for(let i=1;i<=12;i++){const song="audio/battle-"+i+".mp3"; art.set(song,readFileSync(resolve(root,song)));}
   const pagesPublic = new Map<string, Buffer>();
   if (pagesRoot) {
     for (const file of assetFiles(root)) {
@@ -157,6 +159,7 @@ export default defineConfig(({ command, mode }) => {
     }]}} : {}),
     plugins: [...(pagesRoot ? [privateBuildAssets(pagesPublic)] : []), ...(art.size ? [privateBuildAssets(art)] : [])],
     define: {
+      __LOCAL_PLAYLIST_06__: JSON.stringify(localPlaylist),
       __ROGUELAB_PAGES_WITHOUT_LEGACY_MUSIC__: JSON.stringify(pagesRoot),
       __RESOURCE_HASHES__: JSON.stringify(Object.fromEntries([
         ...(chapterAudio ? [] : publicFingerprints(pagesRoot)), ...Array.from(art, ([path, data]) => [path, fingerprint(data)]),

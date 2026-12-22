@@ -175,7 +175,11 @@ export function mountChapterBattlePause(o:Options){
     for(const [n,value] of modalInert){n.inert=value;}
     modalInert.clear();
     const el=openFrom;openFrom=null;subFrom=null;
-    if(restore)focus(el&&el!==d.body&&el.isConnected&&el.getClientRects().length>0?el:o.fallbackFocus());
+    if(restore){
+      const surface=o.play.querySelector("canvas");
+      if(surface){surface.tabIndex=-1;focus(surface);}
+      else focus(el&&el!==d.body&&el.isConnected&&el.getClientRects().length>0?el:o.fallbackFocus());
+    }
   }
   function keys(e:KeyboardEvent){
     if(!active||e.defaultPrevented||e.isComposing)return;
