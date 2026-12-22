@@ -23,12 +23,12 @@ export type V04LibraryImage = {
  /** Optional atlas source crop, in exported natural pixels. Render crop or use old static thumbnail. */
  crop?: {x:number;y:number;width:number;height:number;imageWidth:number;imageHeight:number};
 };
-export const v04LibraryIconsEnabled=()=>import.meta.env.MODE==="chapter-complete"&&import.meta.env.VITE_CHAPTER_LIBRARY_ART==="1";
+export const v04LibraryIconsEnabled=()=>import.meta.env?.MODE==="chapter-complete"&&import.meta.env?.VITE_CHAPTER_LIBRARY_ART==="1";
 
 export function v04LibraryBossImage(
  id:EnemyId,
- ordinaryBossImages=import.meta.env.MODE==="chapter-complete"&&import.meta.env.VITE_CHAPTER_BOSS_ART==="1",
- twinImages=import.meta.env.MODE==="chapter-complete"&&import.meta.env.VITE_CHAPTER_TWIN_ART==="1",
+ ordinaryBossImages=import.meta.env?.MODE==="chapter-complete"&&import.meta.env?.VITE_CHAPTER_BOSS_ART==="1",
+ twinImages=import.meta.env?.MODE==="chapter-complete"&&import.meta.env?.VITE_CHAPTER_TWIN_ART==="1",
 ):V04LibraryImage|undefined {
  if(!Object.hasOwn(bosses,id))return;
  const path=bosses[id as keyof typeof bosses];
@@ -45,7 +45,7 @@ const portraitRoles=new Set<string>(["ranger","warrior","forest-meilu","forest-l
 /** Full-height UI-only art; never an atlas or a player sprite. */
 export function v04ChapterHeroPortrait(
  hero:ChapterHero,
- enabled=import.meta.env.MODE==="chapter-complete"&&import.meta.env.VITE_CHAPTER_PORTRAIT_ART==="1",
+ enabled=import.meta.env?.MODE==="chapter-complete"&&import.meta.env?.VITE_CHAPTER_PORTRAIT_ART==="1",
 ):V04LibraryImage|undefined{
  return enabled&&portraitRoles.has(hero)?{path:"v04-portraits/"+hero+".webp"}:undefined;
 }

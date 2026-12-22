@@ -36,7 +36,7 @@ export class RangerGait04{
  reset(){this.progress=0;this.active=false;this.frame=0;this.planted=0;this.moving=false;this.eligible=false;this.gaitMode="none";}
 }
 
-export const v04RangerWalkEnabled=()=>import.meta.env.MODE==="chapter-complete"&&import.meta.env.VITE_RANGER_GAIT_04==="1";
+export const v04RangerWalkEnabled=()=>import.meta.env?.MODE==="chapter-complete"&&import.meta.env?.VITE_RANGER_GAIT_04==="1";
 export const rangerWalkSheet04=(id:string)=>Object.hasOwn(V04_GAIT_VISUALS,id)?{frameWidth:384,frameHeight:256,frames:V04_RANGER_PHASES}:undefined;
 export function rangerWalkFrame04(g:RangerGait04,action:string,currentHero:string,isTerrain04:boolean,available:(id:string)=>boolean,enabled=v04RangerWalkEnabled(),allowRhythm=false){
  const id=v04WalkId(currentHero);

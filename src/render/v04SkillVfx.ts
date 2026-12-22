@@ -5,7 +5,7 @@ import {selenaLinks} from "../core/castleSelena";
 import {visualEvents04,type ImpactRole04,type VisualEvent04} from "../core/chapterVisualEvents04";
 import {forestShape} from "../core/forestCombatState";
 
-export const v04SkillVfxEnabled=()=>import.meta.env.MODE==="chapter-complete"&&import.meta.env.VITE_CHAPTER_SKILL_VFX==="1";
+export const v04SkillVfxEnabled=()=>import.meta.env?.MODE==="chapter-complete"&&import.meta.env?.VITE_CHAPTER_SKILL_VFX==="1";
 type G=Phaser.GameObjects.Graphics;
 type Project=(p:Vec)=>Vec;
 export type AuthoredCue04="cleave"|"arrow-release"|"crystal-beam"|"star-impact"|"ember-birth"|"dread"|"ward"|"blade-storm"|"petal-heal"|"focus-chord"|"magic-amp"|"ember-crown"|"ward-convert"|"gust"|"fire-pulse"|"rose-counter"|"arrow-volley"|"sword-ready";

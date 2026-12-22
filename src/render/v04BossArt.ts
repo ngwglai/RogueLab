@@ -21,7 +21,7 @@ const stageArt={
 } as const;
 const keys=Object.keys(ORIGINAL) as OriginalBoss[];
 export const V04_BOSS_VISUALS={...v04BossPoseAssets,...Object.fromEntries<string>([...Object.entries(stageArt).map(([id,file])=>[id+".v04-neutral","v04-bosses/"+file+".webp"] as const),...keys.map(role=>[ORIGINAL[role]+".v04-neutral","v04-bosses/"+role+".webp"] as const),...ordinary.map(role=>["enemy."+role+".v04-neutral","v04-bosses/"+role+".webp"] as const),["enemy.mimicDormant.v04-neutral","v04-bosses/mimic-sleep.webp"],["enemy.mimic.v04-neutral","v04-bosses/mimic-awake.webp"]])};
-export const v04BossArtEnabled=()=>import.meta.env.MODE==="chapter-complete"&&import.meta.env.VITE_CHAPTER_BOSS_ART==="1";
+export const v04BossArtEnabled=()=>import.meta.env?.MODE==="chapter-complete"&&import.meta.env?.VITE_CHAPTER_BOSS_ART==="1";
 
 export function appendV04BossKeys(target:Set<string>,map:string|undefined){
  for(const row of BOSS_POSE_APPROVED_04){

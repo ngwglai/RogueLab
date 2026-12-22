@@ -1,6 +1,6 @@
 import type { Run } from "../core/types";
 export const V04_PLAYER_ROLES=["ranger","warrior","forest-luna","forest-meilu","forest-feiye"] as const;
-export const v04PlayerArtEnabled=()=>import.meta.env.MODE==="chapter-complete"&&import.meta.env.VITE_CHAPTER_CHARACTER_ART==="1";
+export const v04PlayerArtEnabled=()=>import.meta.env?.MODE==="chapter-complete"&&import.meta.env?.VITE_CHAPTER_CHARACTER_ART==="1";
 export function v04PlayerArtId(role:string):string|undefined {
   return (V04_PLAYER_ROLES as readonly string[]).includes(role)?"forest.player."+role+".v04-motion":undefined;
 }

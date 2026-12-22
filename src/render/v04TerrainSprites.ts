@@ -22,7 +22,7 @@ const visuals = {
  "map.v04.prop.castle.wall-pier":"v04-terrain/features/castle.wall-pier.webp",
 } as const;
 export const V04_TERRAIN_VISUALS:Readonly<Record<string,string>>=visuals;
-export const v04TerrainArtEnabled=()=>import.meta.env.MODE==="chapter-complete"&&import.meta.env.VITE_CHAPTER_TERRAIN_ART==="1";
+export const v04TerrainArtEnabled=()=>import.meta.env?.MODE==="chapter-complete"&&import.meta.env?.VITE_CHAPTER_TERRAIN_ART==="1";
 
 const authoredAnchors={
  "garden.tea":{x:255.108,y:289.392,d:470.206},

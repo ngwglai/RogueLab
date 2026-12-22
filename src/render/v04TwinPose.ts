@@ -46,7 +46,7 @@ export const V04_TWIN_SHEETS = {
   [V04_TWIN_ART_IDS[0]]: {frameWidth:384,frameHeight:256,frames:4},
   [V04_TWIN_ART_IDS[1]]: {frameWidth:384,frameHeight:256,frames:4},
 } satisfies Record<string,{frameWidth:number;frameHeight:number;frames:number}>;
-export const v04TwinArtEnabled=()=>import.meta.env.MODE==="chapter-complete"&&import.meta.env.VITE_CHAPTER_TWIN_ART==="1";
+export const v04TwinArtEnabled=()=>import.meta.env?.MODE==="chapter-complete"&&import.meta.env?.VITE_CHAPTER_TWIN_ART==="1";
 
 /** Attack visuals (including recover) dip out based on confirmed event age. They never call the game sim. */
 export function v04TwinFrame(role:V04TwinKind,pose:V04TwinPose,executedAge:number):number {
