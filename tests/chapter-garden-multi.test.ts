@@ -177,5 +177,6 @@ describe("Garden recurring chapter authority",()=>{
   const stop=new World(read(final.current)), frozen=JSON.stringify(stop.s);
   for(let i=0;i<150;i++)stop.step(dt,{...input,x:1,skills:[true,true,true]});
   expect(JSON.stringify(stop.s)).toBe(frozen);
- },120000);
+ // This fixed 24→70 replay exceeded two minutes on hosted Windows CI. Only its wall-clock allowance changes.
+ },240_000);
 });
