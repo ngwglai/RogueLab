@@ -503,8 +503,8 @@
   display: block;
   margin: 16px auto;
 }
-.starPane #chapter-hero-ranger:before {
-  background: url(./starfall.webp) 68% 20%/580%;
+.starPane #chapter-heroes #chapter-hero-ranger:before {
+  background: url(./starfall.webp) 68% 12%/520%;
 }
 .starEdition #chapter-talents ol {
   grid-template-columns: 1fr 1fr;
@@ -545,5 +545,63 @@
   }
   .starBadge {
     font-size: 11px;
+  }
+}
+.starEdition #chapter-camp > .starPane {
+  margin-bottom: 11vh;
+}
+@media (max-width: 610px) {
+  .starEdition .starTop {
+    margin: 0;
+    top: 1vh;
+    gap: 5px;
+  }
+  .starEdition .starTop button {
+    font-size: 14px;
+    padding: 7px 12px;
+  }
+  .starEdition .starBadge {
+    top: calc(100% + 3px);
+    font-size: 10px;
+  }
+  .starEdition main:has(#chapter-camp:not([hidden])) > h1 {
+    margin-top: 9vh;
+  }
+}
+.starEdition .starPortrait {
+  right: 25%;
+  transform: translateX(50%);
+  width: auto;
+  max-width: 44vw;
+  height: auto;
+  max-height: 83vh;
+  top: 12vh;
+  border-radius: 46% 46% 24px 24px / 27% 27% 24px 24px;
+  border: 4px double #f6d798;
+  box-shadow:
+    0 0 0 7px #ffffff25,
+    0 0 0 8px #f7db9b;
+  background: linear-gradient(#fff8f2, #c1c6fa);
+}
+@media (max-width: 850px) {
+  .starEdition .starPortrait {
+    max-width: 36vw;
+    right: 22%;
+    top: 18vh;
+    max-height: 76vh;
+  }
+}
+@media (max-width: 610px) {
+  .starEdition .starPortrait {
+    right: 50%;
+    top: 20vh;
+    max-width: 72vw;
+    max-height: 55vh;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .starEdition .starPortrait {
+    top: 23vh;
+    max-height: 71vh;
   }
 }
