@@ -18,15 +18,17 @@ import {chapterPresentationMode} from "../core/chapterEdition";
 import { paintChapterHostileCore, paintChapterProjectileHitPoint } from "./chapterProjectileGuides";
 import { chapterDamageNumber, chapterOptionalParticle, chapterPlayerAlpha, type ChapterDisplayPrefs } from "../input/chapterDisplayPrefs";
 import { chapterNativeSkillCode, type ChapterDesktopKeys, type ChapterKeyAction } from "../input/chapterDesktopKeys";
-import { projectCastleMark } from "./castleMarkReadability";
 import { castleSeriesState, cavernMultiRoute, gardenMultiRoute } from "../core/cavern25Context";
 import { chapterEncounterArtKeys,cross25BodyArt } from "./cross25Art";
-import { moonRingRadius } from "../core/castleMoonRings";
-import { usesCastleBossWorld,worldCastleNotices } from "../core/castleBossWorld";
-import { gardenWorldNotices,hasGardenContext } from "../core/gardenWorld";
-import { twinLinkVisible } from "../core/cavernTwins";
-import { cavernTelegraphs, hasCavernBossContext } from "../core/cavernWorld";
-import { prismPath, queenOrbit } from "../core/cavernQueen";
+import {usesCastleBossWorld} from "../core/castleBossWorld";
+import {hasGardenContext} from "../core/gardenWorld";
+import {hasCavernBossContext} from "../core/cavernWorld";
+import {atlasKey,frames as charmFrames,commonKey,commonFrame} from "./fx/atlas";
+import {paintGarden} from "./fx/garden";
+import {paintCastle} from "./fx/castle";
+import {paintCavern} from "./fx/cavern";
+import {creatureTell} from "./fx/creatures";
+import {type Paint,sparks,sweep} from "./fx/brushes";
 import { paintForestBossReadability, paintTinaFlight } from "./forestBossReadability";
 import { artTasks, experimentalRoleArtTasks } from "./prepareArt";
 import {isExperimentalForestCharacter} from "../core/rulesets";
@@ -470,6 +472,11 @@ export class GameScene extends Phaser.Scene {
       );
     return sprite;
   }
+  private hasEffect(name:string){
+    const id="vfx."+name;
+    return this.textures.exists("custom:"+id)||this.textures.exists("builtin:"+id)||
+      (this.textures.exists(commonKey)&&commonFrame(id)!==undefined);
+  }
   private effectSprite = (
     name: string,
     p: Vec,
@@ -483,12 +490,9 @@ export class GameScene extends Phaser.Scene {
   ) => {
     if (!essential && this.fxUsed >= this.fxLimit) return false;
     const id = "vfx." + name,
-      custom = assetPack.assets[id];
-    if (
-      !this.textures.exists("builtin:" + id) &&
-      !this.textures.exists("custom:" + id)
-    )
-      return false;
+      custom = this.textures.exists("custom:"+id)?assetPack.assets[id]:undefined;
+    const packed=!custom&&this.textures.exists(commonKey)&&commonFrame(id)!==undefined;
+    if(!packed&&!this.hasEffect(name))return false;
     const sheet = custom
       ? custom.frames
         ? custom
@@ -507,15 +511,16 @@ export class GameScene extends Phaser.Scene {
           )
         : undefined;
     const sprite = this.sprite(
-      id,
+      packed?commonKey:id,
       p,
       Math.max(width, height),
       angle,
       alpha,
       undefined,
-      frame,
+      packed?undefined:frame,
     );
     if (sprite) {
+      if(packed)sprite.setFrame(commonFrame(id,frame)!);
       sprite
         .setDisplaySize(
           width * (custom?.scale || 1),
@@ -680,6 +685,20 @@ export class GameScene extends Phaser.Scene {
     g.clear();
     const sx = (x: number) => x - this.cx + W / 2,
       sy = (y: number) => y - this.cy + H / 2;
+    // Share the scene sprite pool. No texture creation, file requests or RNG inside a paint call.
+    let stamps=0;
+    const ready=this.textures.exists(atlasKey);
+    const fx:Paint={g,s,sx,sy,busy,view:{center:{x:this.cx,y:this.cy},width:W,height:H},
+      label:(...a)=>this.label(...a),
+      charm:(name,x,y,size,angle=0,alpha=1,depth=3)=>{
+        if(!ready||stamps>=(busy?48:96))return false;
+        if(x< -size||y< -size||x>W+size||y>H+size)return true;
+        const stamp=this.sprite(atlasKey,{x:x+this.cx-W/2,y:y+this.cy-H/2},size,angle,alpha);
+        if(!stamp)return false;
+        stamp.setFrame(charmFrames[name]).setDisplaySize(size,size).setDepth(depth);
+        stamps++;
+        return true;
+      }};
     const env = environment(s),
       map = mapDefinition(env.mapId);
     const castle = env.mapId === CASTLE_MAP_ID && env.castleBell ? castleVisualState(s) : undefined;
@@ -931,9 +950,9 @@ export class GameScene extends Phaser.Scene {
         color = z.enemy
           ? 0xff867c
           : SKILLS[z.kind as keyof typeof SKILLS]?.color || 0xa0eac8;
-      g.fillStyle(color, z.delay > 0 ? 0.04 : 0.07);
+      g.fillStyle(color, z.delay > 0 ? 0.02 : 0.04);
       g.fillCircle(x, y, z.r);
-      g.lineStyle(4, 0xb7eaff, z.delay > 0 ? 0.85 : 0.65);
+      g.lineStyle(1.5, 0xb7eaff, z.delay > 0 ? 0.76 : 0.48);
       g.strokeCircle(x, y, z.r);
       if (z.enemy && z.delay > 0) {
         g.lineStyle(2, 0xffd4a1, 0.8);
@@ -946,223 +965,9 @@ export class GameScene extends Phaser.Scene {
       else if (!z.enemy && (z.kind === "bloom" || z.kind === "ward"))
         this.sprite("effect." + z.kind, z, z.r * 2, 0, 0.25);
     }
-    if(usesCastleBossWorld(s)){
-      const colors={red:0xff736f,blue:0x70bcff,yellow:0xffd374,violet:0xc285ff,orange:0xff9c5a,green:0x7cdfa5};
-      for(const e of s.enemies){
-        const late=e.castleLate;
-        if(e.hp>0&&late?.kind==="selena"&&late.wave){
-          const w=late.wave,t=late.t-w.at,x=sx(w.plan.origin.x),y=sy(w.plan.origin.y);
-          for(const r of w.plan.rings){
-            if(t>r.end)continue;
-            const active=t>=r.start,color=late.finale==="chant"?0xffd77f:0xcea5ff;
-            const radius=moonRingRadius(r,t);
-            g.lineStyle(active?Math.min(20,r.band*2):2,color,active?.85:.43);
-            g.beginPath();g.arc(x,y,radius,r.gap+r.halfGap,r.gap+Math.PI*2-r.halfGap,false);g.strokePath();
-            for(const a of [r.gap-r.halfGap,r.gap+r.halfGap]){
-              const cx=x+Math.cos(a)*radius,cy=y+Math.sin(a)*radius;
-              g.fillStyle(0xfff3ce,.91);g.fillCircle(cx,cy,4);
-            }
-          }
-        }
-        const b=e.castleBoss;if(!b||e.hp<=0)continue;
-        if(b.kind==="eina"){
-          for(const x of b.pigment){
-            g.fillStyle(colors[x.color],Math.min(.35,x.ttl*.1));g.fillCircle(sx(x.p.x),sy(x.p.y),x.r);
-            g.lineStyle(2,colors[x.color],.67);g.strokeCircle(sx(x.p.x),sy(x.p.y),x.r);
-          }
-          for(const x of b.mix){
-            const c=colors[x.kind];g.lineStyle(3,c,.8);
-            g.strokeCircle(sx(x.p.x),sy(x.p.y),x.kind==="green"?Math.min(26,9+x.age*6):12);
-          }
-        }else{
-          for(const x of b.instruments){
-            g.fillStyle(0x45286d,.94);g.fillCircle(sx(x.p.x),sy(x.p.y),17);
-            this.label(({violin:"琴",piano:"键",drum:"鼓",harp:"弦",flute:"笛"} as const)[x.name],x.p.x-8,x.p.y-12,"#f8d7ff",16);
-          }
-        }
-      }
-      for(const t of worldCastleNotices(s)){
-        const x=sx(t.p.x),y=sy(t.p.y),color=t.keys.includes("staff:safe")?0xada9d5:t.keys.includes("blue")?0x8fc9ff:t.keys.includes("red")?0xff9a82:t.keys.includes("solo:next")?0x9cffba:0xffdf9e;
-        g.lineStyle(2,color,.94);
-        if(t.kind==="frame")g.strokeRect(x-t.r,y-t.r,2*t.r,2*t.r);
-        else if(t.end){
-          if(t.keys==="mia-arc"){
-            const a=Math.atan2(t.end.y-t.p.y,t.end.x-t.p.x);
-            g.beginPath();g.moveTo(x,y);g.arc(x,y,151,a-.71,a+.71,false);g.lineTo(x,y);g.strokePath();
-          }else{
-            if(t.keys.startsWith("selena-")||t.keys==="mia-beam")g.lineStyle(Math.max(2,t.r*2),color,t.eta>0?.36:.72);
-            g.lineBetween(x,y,sx(t.end.x),sy(t.end.y));
-            if(t.keys==="selena-mark"&&t.heading&&t.center){
-              const view={center:{x:this.cx,y:this.cy},width:this.viewWidth,height:this.viewHeight};
-              const marks=projectCastleMark(t.center,t.heading,view);
-              if(marks){
-                for(const [key,glyph,fill,ink] of [["sun","☀",0x7f6428,"#fff0a3"],["moon","☾",0x353973,"#ced1ff"]] as const){
-                  const a=marks[key];
-                  g.fillStyle(fill,.92);g.fillCircle(sx(a.x),sy(a.y),14);
-                  this.label(glyph,a.x-8,a.y-11,ink,21);
-                }
-              }else{
-                const who=s.player,side=(who.x-t.center.x)*t.heading.x+(who.y-t.center.y)*t.heading.y>=0?"sun":"moon";
-                const title=t.mark==="moon"?"☾ 月：留在暗侧":"☀ 日：留在亮侧";
-                const text=title+(side===t.mark?" · 位置正确":" · 位置错误")+" · "+t.eta.toFixed(1);
-                const px=view.center.x-view.width/2+12,py=view.center.y-view.height/2+78;
-                g.fillStyle(0x18182b,.94);g.fillRoundedRect(sx(px)-4,sy(py)-2,212,25,6);
-                this.label(text,px,py,"#fff1d2",14);
-              }
-            }
-          }
-        }
-        else {
-          g.strokeCircle(x,y,t.r);
-          if(s.layout06&&t.kind==="disc")paintMark06(g,x,y,t.r,t.keys==="beat"?"note":t.keys.startsWith("selena")?"nova":t.keys.startsWith("mia")?"mirror":"ink",t.eta,s.time);
-          if(t.keys.startsWith("flood:")){
-            const symbol=t.keys.endsWith(":red")?"△":t.keys.endsWith(":blue")?"◇":"○";
-            this.label(symbol,t.p.x-7,t.p.y-9,"#fff4da",16);
-          }
-        }
-        if(t.index!==undefined&&(t.keys==="beat"||t.keys.startsWith("solo")||t.keys.startsWith("selena-")))
-          this.label(String(t.index),t.p.x-7,t.p.y-11,"#f9ecff",15);
-      }
-    }
-    if(hasGardenContext(s)){
-      const sweetColors={pink:0xff9ac5,green:0x70e499,gold:0xffdc7b,blue:0x90d7ff};
-      for(const sweet of castleSeriesState(s)?.sweets??[]){
-        const x=sx(sweet.p.x),y=sy(sweet.p.y);
-        g.fillStyle(sweetColors[sweet.sweet],.89).fillCircle(x,y,10);
-        g.lineStyle(2,0xfff0de,.95).strokeCircle(x,y,10);
-      }
-      const tint={green:0x70e499,gold:0xffdc7b,pink:0xff9ac5,blue:0x90d7ff,purple:0xa374e0,gray:0xa9a7b7,poison:0xc965ff,bomb:0xff7549};
-      for(const e of s.enemies){
-        const n=e.gardenNicole,a=e.gardenAili;
-        if(n&&e.hp>0){
-          const colors={red:0xff767a,blue:0x86dfff,yellow:0xffdf79,black:0xbaa7df};
-          for(const b of n.boxes){
-            const x=sx(b.p.x),y=sy(b.p.y),color=colors[b.kind];
-            g.fillStyle(color,.84);g.fillRect(x-11,y-11,22,22);
-            g.lineStyle(2,color,.36+.2*Math.sin(s.time*14));
-            if(b.kind==="blue"){g.lineBetween(x-116,y,x+116,y);g.lineBetween(x,y-116,x,y+116);}
-            else if(b.kind==="yellow")for(let j=0;j<8;j++){const a=j*Math.PI/4;g.lineBetween(x,y,x+Math.cos(a)*134,y+Math.sin(a)*134);}
-            else {
-              const radius=b.kind==="black"?72:94;
-              g.strokeCircle(x,y,radius);
-              if(s.layout06)paintMark06(g,x,y,radius,"gear",b.fuse,s.time);
-            }
-            this.label(Math.max(0,b.fuse).toFixed(1),b.p.x-10,b.p.y-28,"#fff0c7",14);
-          }
-          if(n.mode==="telltale"){
-            g.lineStyle(3,0xffdd92,.88);g.strokeCircle(sx(n.aim.x),sy(n.aim.y),36);
-          }
-          if(n.mode==="wind"){
-            g.lineStyle(3,0xfde68d,.95);g.strokeCircle(sx(e.x),sy(e.y),e.r+8);
-          }
-        }
-        if(a&&e.hp>0){
-          const active=a.puppets.find(p=>p.id===a.control&&p.hp>0);
-          const host=a.puppets.find(p=>p.id===a.possess&&p.hp>0);
-          const soul=a.puppets.find(p=>p.id===a.soul?.to&&p.hp>0);
-          const linked=a.puppets.find(p=>p.id===a.link?.to&&p.hp>0);
-          for(const shop of a.shops){
-            g.fillStyle(0x533152,.9);g.fillRoundedRect(sx(shop.p.x)-19,sy(shop.p.y)-19,38,38,6);
-            g.lineStyle(2,0xffbfdf,.8);g.strokeRoundedRect(sx(shop.p.x)-19,sy(shop.p.y)-19,38,38,6);
-          }
-          if(active){g.lineStyle(2,0xf28fca,.84);g.lineBetween(sx(e.x),sy(e.y),sx(active.p.x),sy(active.p.y));}
-          if(linked){g.lineStyle(3,0xffa3cd,.88);g.lineBetween(sx(s.player.x),sy(s.player.y),sx(linked.p.x),sy(linked.p.y));}
-          if(soul){
-            const t=Math.min(1,(a.soul?.progress??0)/.88);
-            g.lineStyle(2,0xeab9ff,.52);g.lineBetween(sx(e.x),sy(e.y),sx(soul.p.x),sy(soul.p.y));
-            g.fillStyle(0xffe5fc,1);g.fillCircle(sx(e.x+(soul.p.x-e.x)*t),sy(e.y+(soul.p.y-e.y)*t),5);
-          }
-          if(host){g.lineStyle(3,0xffdc79,.95);g.strokeCircle(sx(host.p.x),sy(host.p.y),21);this.label("♛",host.p.x-8,host.p.y-32,"#ffe697",18);}
-          if(a.mode==="finale")for(const puppet of a.puppets)if(puppet.hp>0&&!puppet.severed){g.lineStyle(3,0xffc49e,.83);g.strokeCircle(sx(puppet.p.x),sy(puppet.p.y),25);}
-        }
-        const b=e.gardenBoss;if(e.hp<=0||!b)continue;
-        if(b.kind==="mimi"){
-          for(const x of b.drops)if(x.ttl>0){
-            g.fillStyle(tint[x.kind],x.reversing?.55+.4*Math.sin(s.time*28):.94);
-            g.fillCircle(sx(x.p.x),sy(x.p.y),9);
-            g.lineStyle(2,tint[x.kind],.65);g.strokeCircle(sx(x.p.x),sy(x.p.y),13);
-          }
-          for(const x of b.rolls){g.fillStyle(0xfa63a6,.9);g.fillCircle(sx(x.p.x),sy(x.p.y),17);}
-          for(const x of b.pools){g.fillStyle(0xac6033,.36);g.fillCircle(sx(x.p.x),sy(x.p.y),x.r);}
-        }else{
-          for(const x of b.trails){g.fillStyle(0xffe0a0,.31);g.fillCircle(sx(x.p.x),sy(x.p.y),x.r);}
-          const ix=sx(e.x)-25,iy=sy(e.y)-e.r-40;
-          g.fillStyle(0x281a2b,.85);g.fillRect(ix,iy,50,5);
-          g.fillStyle(b.move==="stuffed"?0xff725b:0xffc579,.95);g.fillRect(ix,iy,50*b.fullness/100,5);
-        }
-      }
-      for(const t of gardenWorldNotices(s)){
-        const x=sx(t.at.x),y=sy(t.at.y),c=t.key==="feast"?0xff85b8:t.key==="cream"?0xffe38e:0xffc478;
-        g.lineStyle(2,c,.92);
-        if(t.shape==="fan"&&t.aim){
-          const a=Math.atan2(t.aim.y,t.aim.x),half=t.key==="cream"?.48:.63;
-          g.beginPath();g.moveTo(x,y);g.arc(x,y,t.r,a-half,a+half,false);g.closePath();g.strokePath();
-        }else if(t.shape==="path"&&t.aim)g.lineBetween(x,y,x+t.aim.x*185,y+t.aim.y*185);
-        else {
-          g.strokeCircle(x,y,t.r);
-          if(s.layout06)paintMark06(g,x,y,t.r,t.key==="leap"?"nova":"candy",t.eta,s.time);
-        }
-      }
-    }
-    if(hasCavernBossContext(s)){
-      const beam=(a:{x:number;y:number},b:{x:number;y:number},width:number,alpha:number)=>{
-        g.lineStyle(width,0x99d6ff,alpha);g.lineBetween(sx(a.x),sy(a.y),sx(b.x),sy(b.y));
-      };
-      for(const t of cavernTelegraphs(s)){
-        g.lineStyle(2,0xffbd70,.95);
-        if(t.end&&t.kind==="capsule"){
-          beam(t.at,t.end,t.r*2,.16);g.fillStyle(0xffbd70,.11);
-          g.fillCircle(sx(t.at.x),sy(t.at.y),t.r);g.fillCircle(sx(t.end.x),sy(t.end.y),t.r);
-        }else if(t.end&&t.kind==="fan"){
-          const a=Math.atan2(t.end.y-t.at.y,t.end.x-t.at.x);
-          g.beginPath();g.moveTo(sx(t.at.x),sy(t.at.y));
-          g.arc(sx(t.at.x),sy(t.at.y),t.r,a-Math.PI/3,a+Math.PI/3,false);
-          g.closePath();g.strokePath();
-        }else g.strokeCircle(sx(t.at.x),sy(t.at.y),t.r);
-      }
-      for(const x of s.rocks)if(x.cavernObstacle?.kind==="orbit"){
-        const h=Math.max(0,x.cavernObstacle.hp/94);
-        g.fillStyle(0x9d61ff,.72);g.fillCircle(sx(x.x),sy(x.y),x.r);
-        g.lineStyle(2,0xf3ceff,.97);g.strokeCircle(sx(x.x),sy(x.y),x.r);
-        g.lineStyle(3,0xe9d8ff,.9);
-        g.lineBetween(sx(x.x-x.r),sy(x.y-x.r-6),sx(x.x-x.r+2*x.r*h),sy(x.y-x.r-6));
-      }
-      for(const z of s.zones)if(z.kind==="cavernPhantomSpear"&&z.shape){
-        const a=z.shape.angle,d=z.shape.length*.5;
-        beam({x:z.x-Math.cos(a)*d,y:z.y-Math.sin(a)*d},
-             {x:z.x+Math.cos(a)*d,y:z.y+Math.sin(a)*d},z.r*2,z.delay>0?.34:.86);
-      }
-      for(const e of s.enemies)if(e.hp>0){
-        const twin=e.cavernTwin;
-        if(twin?.leader){
-          const p=s.enemies.find(x=>x.id===twin.partner&&x.hp>0);
-          if(p&&twinLinkVisible(s,e,p))beam(e,p,twin.beam?31:twin.tell?.kind==="beam"?10:2,twin.beam?.9:twin.tell?.kind==="beam"?.58:.34);
-        }
-        if(twin?.phase==="solo"){
-          const tint=e.kind==="narlie"?0x87ebff:0xf9b1ee;
-          g.lineStyle(2,tint,.68+.22*Math.sin(s.time*7));
-          g.strokeCircle(sx(e.x),sy(e.y),e.r+9);
-          this.label("决意",e.x-12,e.y+e.r+9,e.kind==="narlie"?"#a8efff":"#ffbee9",12);
-        }
-        if(twin?.tell?.kind==="leap"||twin?.tell?.kind==="bind"){
-          const pt=twin.tell.point;g.lineStyle(3,0xf7aee7,.8);g.strokeCircle(sx(pt.x),sy(pt.y),twin.tell.kind==="leap"?114:81);
-        }
-        const q=e.cavernQueen;
-        if(q&&(q.tell>0||q.active>0)){
-          if(q.attack==="ray"||q.attack==="orbit"){
-            const paths=q.attack==="ray"?prismPath(s,q.origin,q.direction,q.phase?3:2):queenOrbit(s,e,q);
-            for(const x of paths)beam(x.a,x.b,q.active>0?22:5,q.active>0?.86:.47);
-          }else{
-            const pts=q.attack==="create"?q.points:s.rocks.filter(r=>q.targets.includes(r.crystalId??r.cavernObstacle?.id??-1));
-            g.lineStyle(3,0xf6a5ff,.86);for(const x of pts){
-              const radius=q.attack==="create"?23:86;
-              g.lineStyle(3,0xf6a5ff,.86).strokeCircle(sx(x.x),sy(x.y),radius);
-              if(s.layout06)paintMark06(g,sx(x.x),sy(x.y),radius,"frost",q.tell,s.time);
-            }
-          }
-        }
-      }
-    }
+    paintCastle(fx);
+    paintGarden(fx);
+    paintCavern(fx);
     const ownedCrossBodies=castleSeriesState(s)||cavernMultiRoute(s)||gardenMultiRoute(s);
     const artReady=(id:string)=>this.textures.exists("builtin:"+id);
     const v04EnemyArt=v04BossArtEnabled();
@@ -1289,15 +1094,7 @@ export class GameScene extends Phaser.Scene {
         g.lineStyle(2, 0xffd285, 0.85);
         g.strokeCircle(sx(e.x), sy(e.y), e.r + 5);
       }
-      if (e.charge) {
-        g.lineStyle(3, 0xff8e7c, 0.7);
-        g.lineBetween(
-          sx(e.x),
-          sy(e.y),
-          sx(e.x + e.charge.x * 220),
-          sy(e.y + e.charge.y * 220),
-        );
-      }
+      creatureTell(fx,e);
       if (e.hp < e.maxHp && !ENEMIES[e.kind].boss) {
         g.fillStyle(0x0a2025, 0.8);
         g.fillRect(sx(e.x) - 18, sy(e.y) - e.r - 14, 36, 4);
@@ -1487,6 +1284,7 @@ export class GameScene extends Phaser.Scene {
       ensureRevival(s).elapsed,
       display,
     );
+    this.game.canvas.dataset.effectStamps = String(stamps);
     this.game.canvas.dataset.effectSprites = String(this.fxUsed);
     this.game.canvas.dataset.effectBudget = String(this.fxLimit);
     const danger = this.danger;
@@ -1546,26 +1344,6 @@ export class GameScene extends Phaser.Scene {
         }
       }
     }
-    for (const z of s.zones)
-      if (!z.enemy) {
-        own.lineStyle(2, 0x123b60, 0.5);
-        own.strokeCircle(sx(z.x), sy(z.y), z.r);
-        own.lineStyle(1.2, 0xb7efff, 0.65);
-        own.strokeCircle(sx(z.x), sy(z.y), z.r);
-      }
-    for (const effect of w.effects)
-      if (
-        !effect.text &&
-        ["slash", "orbit", "fire", "ice", "ward", "bloom", "storm"].includes(
-          effect.kind,
-        )
-      ) {
-        const alpha = effect.life / effect.maxLife;
-        own.lineStyle(2, 0x123b60, alpha * 0.25);
-        own.strokeCircle(sx(effect.x), sy(effect.y), effect.r);
-        own.lineStyle(1, 0xc6f8ff, alpha * 0.4);
-        own.strokeCircle(sx(effect.x), sy(effect.y), effect.r);
-      }
     for (const b of s.bullets)
       if (!b.enemy) {
         const x = sx(b.x), y = sy(b.y);
@@ -1636,6 +1414,8 @@ export class GameScene extends Phaser.Scene {
           danger.lineStyle(2, 0xffe7a5, 0.8);
           danger.lineBetween(x, y, x + z.shape.vx * 0.6, y + z.shape.vy * 0.6);
         }
+        if(z.shape?.kind==="fan"&&z.shape.halfAngle<Math.PI-.001)
+          sweep(danger,x,y,z.r,z.shape.angle,z.shape.halfAngle,z.delay>0?1/(1+z.delay*4):1,0xff9871,busy);
         if(s.layout06){
           const motif=motif06(z);
           if(z.shape?.kind==="bar")paintLane06(danger,z,x,y,s.time);
@@ -1709,7 +1489,7 @@ export class GameScene extends Phaser.Scene {
     const limit = busy ? 25 : 90;
     for (const e of w.effects.slice(-limit)) {
       const a = e.life / e.maxLife;
-      if (e.kind === "heal" && !this.textures.exists("builtin:vfx.heal"))
+      if (e.kind === "heal" && !this.hasEffect("heal"))
         this.sprite("effect.heal", e, 32, 0, a * 0.8);
       if (e.text) {
         if(display?.damageNumbers===false&&chapterDamageNumber(e.kind))continue;
@@ -1726,22 +1506,12 @@ export class GameScene extends Phaser.Scene {
       const art = transientEffect(e.kind);
       if (
         art &&
-        (this.textures.exists("builtin:vfx." + art) ||
-          this.textures.exists("custom:vfx." + art))
+        this.hasEffect(art)
       )
         continue;
-      g.lineStyle(
-        3,
-        e.kind === "hurt"
-          ? 0xff8e83
-          : e.kind === "fire"
-            ? 0xffb383
-            : e.kind === "ice"
-              ? 0xa9dfff
-              : 0xbcebd1,
-        a * 0.35,
-      );
-      g.strokeCircle(sx(e.x), sy(e.y), e.r * (1 - a * 0.4));
+      // Authored player/host events are rendered in their own passes.
+      if(!/^(forest|meilu|eirin|lief|luna|feiye|heavyReady)/.test(e.kind))
+        sparks(g,sx(e.x),sy(e.y),Math.min(e.r,64),1-a,e.kind==="hurt"?0xff856e:0xffefba,busy);
     }
     // A minimal minimap always shows boundaries and living bosses.
     if (!this.battleView && W > 700) {

@@ -103,6 +103,12 @@ export default defineConfig(({ command, mode }) => {
     }
   }
   if(mode==="chapter-complete"){
+    for(const key of ["common","charms"]){
+      const path="assets/fx/"+key+".webp";
+      art.set(path,readFileSync(resolve(qaRoot,path)));
+    }
+    // The ordinary edition keeps its loose, user-replaceable files.
+    for(const name of art.keys())if(name.startsWith("assets/v1.9.0/effects/")&&name.endsWith(".webp"))art.delete(name);
     for(const file of assetFiles(resolve(qaRoot,"assets","v05")))
       if(file.endsWith(".webp"))art.set(relative(qaRoot,file).split(sep).join("/"),readFileSync(file));
   }

@@ -1,3 +1,4 @@
+import {atlasTasks,commonFrame} from "./fx/atlas";
 import {completeChapterEdition} from "../core/chapterEdition";
 import {sheets05,terrain05,sheetFrames05} from "../data/art05";
 import {V04_GAIT_VISUALS,v04RangerWalkEnabled,rangerWalkSheet04} from "./v04RangerGait";
@@ -34,6 +35,7 @@ export function artTasks(
   includeCastleBossQa = false,
   selectedChapterKeys?:ReadonlySet<string>,
 ): Preparation[] {
+  const packedFx = import.meta.env.MODE === "chapter-complete";
   const files = new Map<string, string[]>();
   const visuals = { ...(selectedChapterKeys?sheets05:{}), ...VISUALS, ...(includeCavernQa||selectedChapterKeys ? CAVERN_QA_VISUALS : {}),
     ...(includeGardenQa||selectedChapterKeys ? GARDEN_QA_VISUALS : {}),
@@ -43,11 +45,12 @@ export function artTasks(
     ...(selectedChapterKeys&&v04BossArtEnabled()?V04_BOSS_VISUALS:{}),
     ...(selectedChapterKeys&&v04TerrainArtEnabled()?{...V04_TERRAIN_VISUALS,...(completeChapterEdition()?terrain05:{})}:{}) };
   for (const [id, path] of Object.entries(visuals)) {
+    if(packedFx&&commonFrame(id)!==undefined)continue;
     if(selectedChapterKeys&&(!selectedChapterKeys.has(id)||textures.exists("builtin:"+id)))continue;
     if (!files.has(path)) files.set(path, []);
     files.get(path)!.push(id);
   }
-  const tasks: Preparation[] = [];
+  const tasks: Preparation[] = !selectedChapterKeys&&packedFx?atlasTasks(textures):[];
   for (const [path, ids] of files) {
     tasks.push({
       group: Object.hasOwn(sheets05,ids[0])?"星夜角色与首领":

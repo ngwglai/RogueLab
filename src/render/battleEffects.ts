@@ -89,6 +89,9 @@ export function paintBattleEffects(
     const h = z.shape,
       warning = z.delay > 0;
     if (z.enemy) {
+      // Full discs use the dedicated material pass. Avoid a duplicate warning
+      // sprite and a zero-height fan when the half angle equals pi.
+      if (s.layout06 && (!h || (h.kind==="fan" && h.halfAngle>=Math.PI-.001))) continue;
       const art = bossEffect(z.source, h?.kind);
       if (h?.kind === "bar")
         draw(

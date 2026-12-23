@@ -312,13 +312,20 @@ export function paintForestPlayerVfx(
         )
           ? gold
           : mint;
-        g.lineStyle(1.4, color, 0.46 * fade).strokeCircle(
-          x,
-          y,
-          Math.max(1, r * (0.25 + 0.75 * k)),
-        );
-        if (high && e.kind === "forestStarfall")
-          spark(g, x, y - 44 * fade, 10 * fade, cream, fade * 0.8);
+        const pull=e.kind==="forestPull",star=e.kind==="forestStarfall";
+        const n=high?8:5,phase=pull?1-k:k;
+        if(star){
+          const height=(1-k)**3*Math.min(150,r*1.2);
+          g.lineStyle(4,duetViolet,.7*fade).lineBetween(x+height*.4,y-height,x+height*.4+14*fade,y-height-46*fade);
+          spark(g,x+height*.4,y-height,17*fade,cream,fade);
+        }
+        for(let i=0;i<n;i++){
+          const a=TAU*i/n+(pull?-k:k)*.68,dist=r*(.18+.79*phase);
+          const end=a+(pull?.38:-.38),tail=dist*(pull?1.16:.72);
+          const px=X(x,dist,a),py=Y(y,dist,a);
+          g.lineStyle(high?2:1.3,color,.76*fade).lineBetween(X(x,tail,end),Y(y,tail,end),px,py);
+          spark(g,px,py,(star?7:4)*fade,i%2?cream:color,.9*fade);
+        }
         break;
       }
       default:
