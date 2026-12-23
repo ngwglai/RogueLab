@@ -1,0 +1,25 @@
+name: Campaign baseline
+on:
+  push:
+    branches: [codex/v1.12-campaign-lab]
+    paths: ['tools/campaign-lab/*.ts', 'tests/campaign-lab.test.ts']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx vitest run tests/campaign.test.ts tests/campaign-lab.test.ts
+      - run: npx tsx tools/campaign-lab/run.ts 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pilot
+          path: lab-output/
