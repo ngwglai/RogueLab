@@ -384,6 +384,6 @@ export function bossPatterns(
         c.s.rocks,
       );
     }
-    if (Math.hypot(e.x - p.x, e.y - p.y) < e.r + 16) c.hurt(e.damage);
+    if (Math.hypot(e.x - p.x, e.y - p.y) < e.r + 16) c.hurt(e.damage, undefined, e.id);
   }
 }
