@@ -126,12 +126,10 @@ export function paintForestPlayerVfx(
   const meilu=meiluState(s);
   if(meilu&&s.player.hp>0){
     if(meilu.qUntil>t){
-      g.lineStyle(1.6,0xffdbe9,.74).strokeCircle(x0,y0,28);
       g.lineStyle(1,0xf4e7ab,.52);
       for(let i=0;i<3;i++){const a=t*1.7+i*TAU/3;arc(g,x0,y0,32,a,a+.63);}
     }
     if(meilu.rUntil>t){
-      g.lineStyle(2.3,0xf9e6fa,.84).strokeCircle(x0,y0,36);
       g.lineStyle(1.2,0xe6bedf,.65).fillStyle(0xe6bedf,.035);hex(g,x0,y0,39,t*.37);
       if(high)for(let i=0;i<4;i++){
         const a=-t*1.3+i*TAU/4;spark(g,X(x0,45,a),Y(y0,45,a),3,prismLight,.85);
@@ -188,11 +186,6 @@ export function paintForestPlayerVfx(
         break;
       }
       case "eirinStorm": {
-        g.lineStyle(1.6, gold, 0.56 * fade).strokeCircle(
-          x,
-          y,
-          r * (0.8 + 0.2 * k),
-        );
         const streaks = high ? 4 : 2;
         for (let j = 0; j < streaks; j++) {
           const a = t * 8 + (j * TAU) / streaks;
@@ -206,16 +199,12 @@ export function paintForestPlayerVfx(
         break;
       }
       case "liefVolleyCharge":
-        g.lineStyle(1.5, mint, 0.53 * k).strokeCircle(x, y, r);
-        g.lineStyle(1.5, cream, 0.76 * k).strokeCircle(x, y, 18 + 29 * k);
+        for(let i=0;i<6;i++){
+          const a=i*TAU/6+t*.54,d=25+32*(1-k);
+          arrow(g,X(x,d,a),Y(y,d,a),a,13+k*9,.82);
+        }
         break;
       case "liefVolley": {
-        g.lineStyle(1.6, mint, 0.62 * fade).strokeCircle(x, y, r);
-        g.lineStyle(2, teal, 0.49 * fade).strokeCircle(
-          x,
-          y,
-          Math.max(1, r * (0.12 + 0.8 * k)),
-        );
         const rays = high ? 18 : 10;
         for (let j = 0; j < rays; j++) {
           const a = (j * TAU) / rays + e.x * 0.001,
@@ -226,13 +215,11 @@ export function paintForestPlayerVfx(
       }
       case "liefArrows": {
         const l = Math.min(r * 0.3, 65);
-        g.lineStyle(1.5, teal, 0.56 * fade);
-        arc(g, x, y, l * (0.7 + 0.3 * k), from, to);
         if (high) {
           g.lineStyle(2, cream, 0.72 * fade);
           for (let j = 0; j < 4; j++) {
             const a = from + ((to - from) * j) / 3;
-            g.lineBetween(X(x, 25, a), Y(y, 25, a), X(x, l, a), Y(y, l, a));
+            arrow(g,X(x,l*.55,a),Y(y,l*.55,a),a,19,fade);
           }
         }
         break;
@@ -243,7 +230,6 @@ export function paintForestPlayerVfx(
       case "feiyeDread":
       case "feiyeFrenzy": {
         const dread=e.kind==="feiyeDread";
-        g.lineStyle(1.65,dread?0xb88ad1:0xffce99,fade*.60).strokeCircle(x,y,r);
         if(high)for(let j=0;j<5;j++){
           const a=j*TAU/5+e.x*.002;
           spark(g,X(x,r*(.25+.72*k),a),Y(y,r*(.25+.72*k),a),3*fade,dread?0xb88ad1:0xffdba1,fade*.65);
@@ -255,8 +241,6 @@ export function paintForestPlayerVfx(
       case "meiluBloom": {
         const bloom=e.kind==="meiluBloom";
         const hue=bloom?0xf7edbb:0xf5c2dc;
-        g.lineStyle(bloom?2.7:1.8,hue,fade*.86).strokeCircle(x,y,r);
-        g.fillStyle(hue,fade*.095).fillCircle(x,y,r);
         const rays=high?8:4;
         for(let i=0;i<rays;i++){
           const a=i*TAU/rays+e.x*.004+k*1.1;
@@ -268,7 +252,6 @@ export function paintForestPlayerVfx(
       case "meiluWard":
       case "meiluReverse":
       case "meiluConvert":
-        g.lineStyle(1.8,0xfaddf5,fade*.7).strokeCircle(x,y,r*(.40+.60*k));
         if(high)spark(g,x,y-32,4+5*fade,0xffedb5,fade*.89);
         break;
       case "lunaBeam":
@@ -282,8 +265,6 @@ export function paintForestPlayerVfx(
         break;
       }
       case "lunaImpact":
-        g.lineStyle(2.3,0xcfb7ff,.84*fade).strokeCircle(x,y,r);
-        g.fillStyle(0xcbadff,.16*fade).fillCircle(x,y,r);
         if(high) {
           g.lineStyle(6*fade,prismLight,.62*fade).lineBetween(x,y-r*.74,x,y);
           for(let j=0;j<6;j++){
@@ -296,7 +277,7 @@ export function paintForestPlayerVfx(
         const reached=r*(.50+.50*k);
         g.lineStyle(high?3:2,duetViolet,.64*fade);
         if(shape.angle!==undefined&&shape.halfAngle!==undefined)arc(g,x,y,reached,from,to);
-        else g.strokeCircle(x,y,reached);
+        else for(let j=0;j<6;j++)spark(g,X(x,reached,j*TAU/6),Y(y,reached,j*TAU/6),6*fade,duetViolet,fade);
         break;
       }
       case "lunaAmp":

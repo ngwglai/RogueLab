@@ -17,8 +17,7 @@ export function motif06(z:Zone):Motif|undefined{
  if(/mirror|curse|hex/i.test(z.kind))return "veil";
  return "nova";
 }
-// The outside stroke still describes the real hit area. Time affects only the
-// material within it. Shards move inward on a tell and outward at impact.
+// Shards gather during the cast and disperse on impact.
 export function paintMark06(g:G,x:number,y:number,r:number,m:Motif,eta:number,time:number,life=.2){
  if(r<8||x< -r||y< -r-120||x>g.scene.scale.width+r||y>g.scene.scale.height+r+120)return;
  const tell=eta>0,u=tell?1/(1+eta*2.8):Math.max(0,1-life/.24);
@@ -84,22 +83,21 @@ export function paintMark06(g:G,x:number,y:number,r:number,m:Motif,eta:number,ti
  }
 }
 
-// Travel inside a measured lane. A winding stem follows the local axis of
-// the slam. Other lanes carry directional cuts with a moving leading edge.
+// Only the slam grows vines. A wolf rush has no ground attack of its own.
 export function paintLane06(g:G,z:Zone,x:number,y:number,t:number){
  const h=z.shape;
- if(h?.kind!=="bar"||h.length<2)return;
+ if(h?.kind!=="bar"||h.length<2||z.kind!=="forestSlam")return;
  const dx=Math.cos(h.angle),dy=Math.sin(h.angle),len=h.length;
- const pop=z.delay<=0,root=z.kind==="forestSlam",wolf=z.kind==="forestHunt"||z.kind==="forestBite";
- const front=pop?1:1-Math.min(1,z.delay/(root?.92:1.15));
+ const pop=z.delay<=0;
+ const front=pop?1:1-Math.min(1,z.delay/.92);
  const steps=Math.max(4,Math.min(22,Math.floor(len/18)));
  for(let lane=-1;lane<=1;lane+=2){
   let px=x-dx*len*.5,py=y-dy*len*.5;
   for(let i=1;i<=steps;i++){
-   const k=i/steps,d=(k-.5)*len,f=(k<=front?.91:.33);
+   const k=i/steps,d=(k-.5)*len,f=.91;
    const off=lane*z.r*(.32+.19*Math.sin(k*12+t*2.8+lane));
    const ax=x+dx*d-dy*off,ay=y+dy*d+dx*off;
-   if(root){
+   if(k>front)break;
     g.lineStyle(pop?7:4,0x492538,f).lineBetween(px,py,ax,ay);
     g.lineStyle(1.6,0xffc869,f).lineBetween(px,py,ax,ay);
     if(i%2===0){
@@ -107,10 +105,6 @@ export function paintLane06(g:G,z:Zone,x:number,y:number,t:number){
       g.fillStyle(0x913849,f).fillTriangle(ax,ay,px,py,ax-dy*w,ay+dx*w);
       g.fillStyle(0xffdf86,f).fillTriangle(ax,ay,(ax+px)/2,(ay+py)/2,ax-dy*w,ay+dx*w);
     }
-   }else if(i%3===2){
-    const w=z.r*.28*lane;
-    g.fillStyle(wolf?0xffca77:0xfba6ff,f).fillTriangle(ax,ay,px+dy*w,py-dx*w,px-dy*w,py+dx*w);
-   }
    px=ax;py=ay;
   }
  }

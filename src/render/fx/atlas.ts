@@ -22,6 +22,22 @@ export const frames = {
   note: 13,
   crystal: 14,
   claw: 15,
+  ice: 16,
+  rock: 17,
+  spear: 18,
+  arrow: 19,
+  wind: 20,
+  hammer: 21,
+  comet: 22,
+  wing: 23,
+  flame: 24,
+  lava: 25,
+  star: 26,
+  moon: 27,
+  blossom: 28,
+  bat: 29,
+  bolt: 30,
+  drop: 31,
 } as const;
 export const atlasKey = "fx.charms";
 export const cell = 128;
@@ -52,7 +68,9 @@ export function atlasTasks(
       name: path,
       group: "战斗特效",
       // Keep geometry and warning boundaries available if the image fails twice.
-      fallback() { /* Scene brushes and text substitute for missing sprites. */ },
+      fallback() {
+        /* Scene brushes and text substitute for missing sprites. */
+      },
       async prepare(attempt) {
         if (textures.exists(key)) return;
         const url = await localResourceUrl(path, attempt);

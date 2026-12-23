@@ -366,9 +366,10 @@ test("a full synthetic 221-enemy overlap is deterministic and does not duplicate
   expect(peak).toBe(221);
 });
 
-test("painted fire-pit radius is the same in each quality, with original opt-in assets", () => {
+test("unmarked fire pits retain damage radius and flames in each quality, with original opt-in assets", () => {
   const { c, s } = testCombat();
   c.cast(0, point(220));
+  let flames=0;
   let draws: number[][] = [];
   const sc = new Proxy(
     {},
@@ -377,13 +378,14 @@ test("painted fire-pit radius is the same in each quality, with original opt-in 
         (_o, k) =>
         (...args: number[]) => {
           if (k === "strokeCircle") draws.push(args);
+          if(k==="fillTriangle")flames++;
           return sc;
         },
     },
   ) as unknown as Parameters<typeof paintFeiyeField>[0];
   const before = JSON.stringify(s);
   for (const high of [true, false]) {
-    draws = [];
+    draws = [];flames=0;
     paintFeiyeField(
       sc,
       s,
@@ -391,7 +393,9 @@ test("painted fire-pit radius is the same in each quality, with original opt-in 
       (y) => y,
       high,
     );
-    expect(draws).toContainEqual([2020, 1800, 100]);
+    expect(draws).toEqual([]);
+    expect(flames).toBeGreaterThan(0);
+    expect(feiyeState(s)!.pits[0]).toMatchObject({center:{x:2020,y:1800},radius:100});
     expect(JSON.stringify(s)).toBe(before);
   }
   expect(ASSET_IDS.some((a) => a.id.includes("forest-feiye"))).toBe(false);

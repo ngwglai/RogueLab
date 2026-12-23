@@ -48,10 +48,10 @@ it("uses two sheets at startup, never on repeated encounter changes", () => {
 });
 it("all charm cells and common frames fit their WebP canvases", () => {
   expect(Object.values(frames)).toEqual(
-    Array.from({ length: 16 }, (_, i) => i),
+    Array.from({ length: 32 }, (_, i) => i),
   );
   for (const [path, w, h] of [
-    ["charms", 512, 512],
+    ["charms", 512, 1024],
     ["common", 1372, 784],
   ] as const) {
     const b = readFileSync("qa/assets/fx/" + path + ".webp");

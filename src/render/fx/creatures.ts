@@ -1,5 +1,5 @@
 import type { Enemy } from "../../core/types";
-import { type Paint, fins, glint, stream } from "./brushes";
+import { type Paint, glint } from "./brushes";
 export function creatureTell(p: Paint, e: Enemy) {
   const { s, g, sx, sy, charm, busy } = p,
     t = s.time,
@@ -19,13 +19,11 @@ export function creatureTell(p: Paint, e: Enemy) {
   const wing = e.kind === "butterfly",
     gold = e.kind === "mimic",
     c = wing ? 0xe69cff : gold ? 0xffc04a : 0xff7254;
-  stream(g, x, y, x + u * 220, y + v * 220, t, 3, c, 0.79, busy);
-  if (!wing && !gold) fins(g, x, y, x + u * 220, y + v * 220, 17, t, c, busy);
   for (let i = 0; i < (busy ? 2 : 5); i++) {
-    const k = (t * 1.8 + i * 0.21) % 1,
-      off = (i % 2 ? 1 : -1) * (4 + 14 * k),
-      X = x + u * k * 173 - v * off,
-      Y = y + v * k * 173 + u * off;
+    const k = (t * 1.85 + i * 0.21) % 1,
+      off = (i % 2 ? 1 : -1) * (5 + 12 * k),
+      X = x - u * (e.r + 30 * k) - v * off,
+      Y = y - v * (e.r + 30 * k) + u * off;
     if (
       wing &&
       i % 2 === 0 &&
@@ -49,7 +47,7 @@ export function creatureTell(p: Paint, e: Enemy) {
       );
       glint(g, X - 2, Y - 3, 3, 0xffffcd);
     } else {
-      g.lineStyle(3, c, 1 - k).lineBetween(X, Y, X - u * 16, Y - v * 16);
+      if (!wing && i === 0) charm("wind", X, Y, 32, angle + t * 4, 0.87);
       g.fillStyle(0xffedce, 1 - k).fillCircle(X, Y, 2 + 2 * k);
     }
   }

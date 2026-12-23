@@ -391,12 +391,16 @@ function paintActiveHosts04(g:G,s:LiveRun04,project:Project,screen:{width:number
   if(!onScreen(p,b.r+18,screen.width,screen.height))continue;
   if(b.kind==="clock-ring"){
     const gapStart=b.gap+b.halfGap,gapEnd=b.gap+Math.PI*2-b.halfGap;
-    const r=b.r+Math.min(5,b.band*.35);
-    if(r<=0||gapEnd<=gapStart)continue;
-    for(let i=0;i<18;i++){
-      const a=gapStart+(gapEnd-gapStart)*i/18,to=a+(gapEnd-gapStart)*.67/18;
-      const p1=radial(p,r,a),p2=radial(p,b.r,to);
-      g.lineStyle(1.7,0xffe2ba,.86).lineBetween(p1.x,p1.y,p2.x,p2.y);
+    // Faceted moon shards travel with the damaging wave. Leave its actual gap open.
+    const span=gapEnd-gapStart;
+    if(b.r<=0||span<=0)continue;
+    const count=Math.max(5,Math.min(76,Math.ceil(span*b.r/24)));
+    const step=span/count, width=Math.min(b.band,b.r*step*.45);
+    for(let i=0;i<count;i++){
+      const a=gapStart+(i+.5)*step, q=radial(p,b.r,a);
+      const size=width*(.84+.16*Math.sin(t*8+i));
+      diamond(g,q,size,a,.95,0xfff4bc,0xbb5ca3);
+      diamond(g,q,size*.8,a+Math.PI/2,.93,0xfffcf2,0xffb469);
     }
     continue;
   }
@@ -521,7 +525,6 @@ export function paintCavern05(g:G,s:Run,project:Project,screen:{width:number;hei
   if(kind==="bind"||kind==="leap"||kind==="sweep"){
    const p=kind==="sweep"?a:project(t?.point??shot!.point);
    const r=kind==="bind"?81:kind==="leap"?114:136;
-   if(kind==="sweep"&&t){g.lineStyle(2,0xffbee7,.85);g.strokeCircle(p.x,p.y,r);}
    for(let j=0;j<6;j++){
     const angle=j*Math.PI/3+(kind==="sweep"?k*1.7:k*.38);
     if(kind==="bind"){

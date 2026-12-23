@@ -63,23 +63,10 @@ export function paintFeiyeField(
       y = sy(p.center.y),
       r = p.radius;
     if (!inside(x, y, r, screen)) continue;
-    // Keep the true radius on both settings. Decorative sparks are bounded and
-    // behind the enemy-warning layer; the persistent footprint isn't an effect.
     const k = (s.time - p.from) / FEIYE_TICK,
       phase = k - Math.floor(k);
-    g.lineStyle(1.4, p.advance ? 0xeeaf99 : 0xf4c48f, 0.5).strokeCircle(
-      x,
-      y,
-      r,
-    );
-    g.fillStyle(0xd17a6a, 0.052 + 0.022 * Math.cos(phase * TAU)).fillCircle(
-      x,
-      y,
-      r,
-    );
-    if(s.chapterTerrain04&&decorated<10){
+    if(decorated<10){
       const pulse=.5+.5*Math.cos(phase*TAU);
-      g.fillStyle(0x381626,.32).fillCircle(x,y,r*.94);
       for(let i=0;i<(high?11:6);i++){
         const a=i*2.4+p.id*.7,d=r*(.27+.48*((i*.618)%1));
         const u=x+Math.cos(a)*d,v=y+Math.sin(a)*d;
@@ -106,7 +93,6 @@ export function paintFeiyeField(
   if (f.frenzyUntil > s.time) {
     const x = sx(s.player.x),
       y = sy(s.player.y);
-    g.lineStyle(1.8, gold, 0.78).strokeCircle(x, y, 35);
     for (let j = 0; j < f.extra; j++) {
       const a = (j * TAU) / 3 + s.time * 1.2;
       g.fillStyle(ember, 0.9).fillCircle(

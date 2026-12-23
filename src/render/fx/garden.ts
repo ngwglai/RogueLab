@@ -1,4 +1,4 @@
-import { type Paint, glint, sparks, stream } from "./brushes";
+import { type Paint, glint, sparks } from "./brushes";
 import { paintMark06 } from "../hazards06";
 import { gardenWorldNotices, hasGardenContext } from "../../core/gardenWorld";
 import { castleSeriesState } from "../../core/cavern25Context";
@@ -16,8 +16,7 @@ export function paintGarden(ctx: Paint) {
       const x = sx(sweet.p.x),
         y = sy(sweet.p.y);
       charm("candy", x, y, 23, Math.sin(time * 4) * 0.22);
-      g.fillStyle(sweetColors[sweet.sweet], 0.89).fillCircle(x, y, 10);
-      g.lineStyle(2, 0xfff0de, 0.95).strokeCircle(x, y, 10);
+      glint(g, x + 9, y - 9, 6, sweetColors[sweet.sweet]);
     }
     const tint = {
       green: 0x70e499,
@@ -62,56 +61,29 @@ export function paintGarden(ctx: Paint) {
             )
           )
             glint(g, x, y, 16, color);
-          g.lineStyle(2, color, 0.8);
           if (linear) {
-            const range = blue ? 116 : 134,
-              w = blue ? 18 : 13;
             for (let i = 0; i < (blue ? 4 : 8); i++) {
               const a = (i * Math.PI) / (blue ? 2 : 4),
                 u = Math.cos(a),
                 v = Math.sin(a);
-              const X = x + u * range,
-                Y = y + v * range;
-              stream(
-                g,
-                x,
-                y,
+              const k = (time * 1.7 + i * 0.16) % 1,
+                d = (blue ? 116 : 134) * k;
+              const X = x + u * d,
+                Y = y + v * d;
+              charm(
+                "gear",
                 X,
                 Y,
-                time,
-                4,
-                color,
-                b.fuse < 0.42 ? 0.99 : 0.7,
-                busy,
+                blue ? 24 : 19,
+                time * (i % 2 ? 3 : -3),
+                0.97,
+                2.8,
               );
-              for (const side of [-1, 1]) {
-                const dx = -v * w * side,
-                  dy = u * w * side;
-                g.lineStyle(1.3, color, 0.76).lineBetween(
-                  x + dx + u * w,
-                  y + dy + v * w,
-                  X + dx,
-                  Y + dy,
-                );
-              }
-              g.lineBetween(X - v * w, Y + u * w, X + v * w, Y - u * w);
-              if (!busy)
-                charm(
-                  "gear",
-                  X,
-                  Y,
-                  blue ? 19 : 15,
-                  time * (i % 2 ? 3 : -3),
-                  0.91,
-                  2.8,
-                );
-              glint(g, X, Y, 4 + (1 + Math.sin(time * 14)) * 2, color);
+              glint(g, X, Y, 7, color);
             }
           } else {
             const radius = b.kind === "black" ? 72 : 94;
-            g.strokeCircle(x, y, radius);
-            if (s.layout06)
-              paintMark06(g, x, y, radius, "gear", b.fuse, s.time);
+            paintMark06(g, x, y, radius, "gear", b.fuse, s.time);
           }
           label(
             Math.max(0, b.fuse).toFixed(1),
@@ -127,10 +99,6 @@ export function paintGarden(ctx: Paint) {
           charm("gear", x, y, 54, -n.clock * 5, 0.88);
           for (let i = 0; i < 4; i++) {
             const a = time * 2 + (i * Math.PI) / 2;
-            g.lineStyle(3, 0xffdd92, 0.95)
-              .beginPath()
-              .arc(x, y, 36, a, a + 1.1, false)
-              .strokePath();
             glint(g, x + 36 * Math.cos(a), y + 36 * Math.sin(a), 5, 0xffed9c);
           }
         }
@@ -152,47 +120,42 @@ export function paintGarden(ctx: Paint) {
         const active = a.puppets.find((p) => p.id === a.control && p.hp > 0);
         const host = a.puppets.find((p) => p.id === a.possess && p.hp > 0);
         const soul = a.puppets.find((p) => p.id === a.soul?.to && p.hp > 0);
-        const linked = a.puppets.find((p) => p.id === a.link?.to && p.hp > 0);
         for (const shop of a.shops) {
-          g.fillStyle(0x533152, 0.9);
-          g.fillRoundedRect(sx(shop.p.x) - 19, sy(shop.p.y) - 19, 38, 38, 6);
-          g.lineStyle(2, 0xffbfdf, 0.8);
-          g.strokeRoundedRect(sx(shop.p.x) - 19, sy(shop.p.y) - 19, 38, 38, 6);
-        }
-        if (active) {
-          g.lineStyle(2, 0xf28fca, 0.84);
-          g.lineBetween(sx(e.x), sy(e.y), sx(active.p.x), sy(active.p.y));
-        }
-        if (linked) {
-          g.lineStyle(3, 0xffa3cd, 0.88);
-          g.lineBetween(
-            sx(s.player.x),
-            sy(s.player.y),
-            sx(linked.p.x),
-            sy(linked.p.y),
+          charm(
+            "yellow",
+            sx(shop.p.x),
+            sy(shop.p.y),
+            45,
+            0.05 * Math.sin(time * 3),
           );
         }
+        if (active)
+          charm("blossom", sx(active.p.x), sy(active.p.y) - 21, 21, time);
         if (soul) {
           const t = Math.min(1, (a.soul?.progress ?? 0) / 0.88);
-          g.lineStyle(2, 0xeab9ff, 0.52);
-          g.lineBetween(sx(e.x), sy(e.y), sx(soul.p.x), sy(soul.p.y));
-          g.fillStyle(0xffe5fc, 1);
-          g.fillCircle(
+          charm(
+            "star",
             sx(e.x + (soul.p.x - e.x) * t),
             sy(e.y + (soul.p.y - e.y) * t),
-            5,
+            25,
+            time * 3,
           );
         }
         if (host) {
-          g.lineStyle(3, 0xffdc79, 0.95);
-          g.strokeCircle(sx(host.p.x), sy(host.p.y), 21);
           label("♛", host.p.x - 8, host.p.y - 32, "#ffe697", 18);
         }
         if (a.mode === "finale")
           for (const puppet of a.puppets)
             if (puppet.hp > 0 && !puppet.severed) {
-              g.lineStyle(3, 0xffc49e, 0.83);
-              g.strokeCircle(sx(puppet.p.x), sy(puppet.p.y), 25);
+              sparks(
+                g,
+                sx(puppet.p.x),
+                sy(puppet.p.y),
+                29,
+                time,
+                0xffc49e,
+                true,
+              );
             }
       }
       const b = e.gardenBoss;
@@ -208,10 +171,7 @@ export function paintGarden(ctx: Paint) {
               0.4 * Math.sin(time * 4 + x.id),
               x.reversing ? 0.66 + 0.3 * Math.sin(time * 28) : 1,
             );
-            g.fillStyle(tint[x.kind], 0.88);
-            g.fillCircle(sx(x.p.x), sy(x.p.y), 9);
-            g.lineStyle(3, tint[x.kind], 0.98);
-            g.strokeCircle(sx(x.p.x), sy(x.p.y), 14);
+            glint(g, sx(x.p.x) + 9, sy(x.p.y) - 8, 8, tint[x.kind]);
             if (x.kind === "poison" || x.kind === "bomb")
               label(
                 x.kind === "bomb" ? "!" : "×",
@@ -224,17 +184,14 @@ export function paintGarden(ctx: Paint) {
         for (const x of b.rolls) {
           const X = sx(x.p.x),
             Y = sy(x.p.y);
-          stream(
+          sparks(
             g,
-            X - x.v.x * 0.26,
-            Y - x.v.y * 0.26,
-            X,
-            Y,
+            X - x.v.x * 0.12,
+            Y - x.v.y * 0.12,
+            21,
             time,
-            6,
             0xff77c9,
-            0.75,
-            busy,
+            true,
           );
           if (!charm("roll", X, Y, 38, time * 7))
             g.fillStyle(0xfa63a6, 0.9).fillCircle(X, Y, 17);
@@ -276,36 +233,17 @@ export function paintGarden(ctx: Paint) {
           else charm("candy", X, Y, 23 - u * 10, time * 5 + i, 0.91);
           glint(g, X, Y, 5, cream ? 0xfffbdb : 0xffb0ee);
         }
-        g.lineStyle(2, c, 0.88).beginPath();
-        g.moveTo(x, y);
-        g.arc(x, y, t.r, a - half, a + half, false);
-        g.closePath();
-        g.strokePath();
-      } else if (t.shape === "path" && t.aim)
-        stream(
+      } else if (t.shape === "path" && t.aim) charm("roll", x, y, 38, time * 6);
+      else {
+        paintMark06(
           g,
           x,
           y,
-          x + t.aim.x * 185,
-          y + t.aim.y * 185,
-          time,
-          7,
-          0xff91ce,
-          0.95,
-          busy,
+          t.r,
+          t.key === "leap" ? "nova" : "candy",
+          t.eta,
+          s.time,
         );
-      else {
-        g.strokeCircle(x, y, t.r);
-        if (s.layout06)
-          paintMark06(
-            g,
-            x,
-            y,
-            t.r,
-            t.key === "leap" ? "nova" : "candy",
-            t.eta,
-            s.time,
-          );
       }
     }
   }
@@ -325,7 +263,6 @@ function dessert(
   const alpha = Math.min(0.84, 0.3 + ttl);
   if (!charm(k, x, y, r * 2.08, x * 0.17, alpha, 0.35))
     g.fillStyle(c, 0.49).fillCircle(x, y, r);
-  g.lineStyle(1.5, c, 0.84).strokeCircle(x, y, r);
   for (let i = 0; i < (busy ? 2 : 5); i++) {
     const a = i * 2.4 + x,
       u = (t * 0.9 + i * 0.31) % 1,

@@ -1,7 +1,7 @@
-import { type Paint, glint, sparks, stream, sweep } from "./brushes";
+import { type Paint, glint, sparks, sweep } from "./brushes";
 import { paintMark06 } from "../hazards06";
 import { projectCastleMark } from "../castleMarkReadability";
-import { moonRingRadius } from "../../core/castleMoonRings";
+
 import {
   usesCastleBossWorld,
   worldCastleNotices,
@@ -20,40 +20,6 @@ export function paintCastle(ctx: Paint) {
       green: 0x7cdfa5,
     };
     for (const e of s.enemies) {
-      const late = e.castleLate;
-      if (e.hp > 0 && late?.kind === "selena" && late.wave) {
-        const w = late.wave,
-          t = late.t - w.at,
-          x = sx(w.plan.origin.x),
-          y = sy(w.plan.origin.y);
-        for (const r of w.plan.rings) {
-          if (t > r.end) continue;
-          const active = t >= r.start,
-            color = late.finale === "chant" ? 0xffd77f : 0xcea5ff;
-          const radius = moonRingRadius(r, t);
-          g.lineStyle(
-            active ? Math.min(20, r.band * 2) : 2,
-            color,
-            active ? 0.85 : 0.43,
-          );
-          g.beginPath();
-          g.arc(
-            x,
-            y,
-            radius,
-            r.gap + r.halfGap,
-            r.gap + Math.PI * 2 - r.halfGap,
-            false,
-          );
-          g.strokePath();
-          for (const a of [r.gap - r.halfGap, r.gap + r.halfGap]) {
-            const cx = x + Math.cos(a) * radius,
-              cy = y + Math.sin(a) * radius;
-            g.fillStyle(0xfff3ce, 0.91);
-            g.fillCircle(cx, cy, 4);
-          }
-        }
-      }
       const b = e.castleBoss;
       if (!b || e.hp <= 0) continue;
       if (b.kind === "eina") {
@@ -63,8 +29,6 @@ export function paintCastle(ctx: Paint) {
           if (X < -70 || Y < -70 || X > view.width + 70 || Y > view.height + 70)
             continue;
           ink(ctx, X, Y, x.r, colors[x.color], x.id, Math.min(1, x.ttl * 2));
-          g.lineStyle(2, colors[x.color], 0.67);
-          g.strokeCircle(sx(x.p.x), sy(x.p.y), x.r);
         }
         for (const x of b.mix) {
           // Fill the actual lens of the two masks, rather than another disc.
@@ -208,74 +172,57 @@ export function paintCastle(ctx: Paint) {
         if (t.keys === "mia-arc") {
           const a = Math.atan2(t.end.y - t.p.y, t.end.x - t.p.x);
           sweep(g, x, y, 151, a, 0.71, 1 / (1 + t.eta * 5), 0xb891fa, busy);
-          g.lineStyle(2, color, 0.9);
-          g.beginPath();
-          g.moveTo(x, y);
-          g.arc(x, y, 151, a - 0.71, a + 0.71, false);
-          g.lineTo(x, y);
-          g.strokePath();
         } else {
-          if (t.keys.startsWith("selena-") || t.keys === "mia-beam")
-            g.lineStyle(Math.max(2, t.r * 2), color, t.eta > 0 ? 0.36 : 0.72);
-          g.lineBetween(x, y, sx(t.end.x), sy(t.end.y));
           const X = sx(t.end.x),
             Y = sy(t.end.y),
             u = (time * 1.6) % 1;
           if (t.keys.startsWith("staff:")) {
             const hot = t.keys === "staff:next";
-            g.lineStyle(
-              hot ? 28 : 2,
-              hot ? 0xff956d : 0xaba4ff,
-              hot ? 0.21 : 0.6,
-            ).lineBetween(x, y, X, Y);
-            if (hot) stream(g, x, y, X, Y, time, 5, 0xffbd58, 0.91, busy);
-            for (let i = 0; i < (hot ? 3 : 1); i++) {
-              const k = (i + u) / (hot ? 3 : 1);
+            const notes = hot ? 10 : 3;
+            for (let i = 0; i < notes; i++) {
+              const k = (i + u) / notes;
+              if (hot) glint(g, x + (X - x) * k, y + (Y - y) * k, 9, 0xffc276);
               charm(
                 "note",
                 x + (X - x) * k,
                 y + (Y - y) * k,
-                hot ? 26 : 15,
+                hot ? 32 : 18,
                 0.16 * Math.sin(time * 6),
                 hot ? 1 : 0.51,
               );
             }
           } else if (t.keys === "mia-beam") {
-            stream(g, x, y, X, Y, time, 7, 0xd88aff, 0.95, busy);
-            charm("crystal", X, Y, 25, time * 0.6);
+            charm("crystal", x, y, 48 + 18 * u, time * 0.6);
+            sparks(g, x, y, 60, time, 0xd88aff, busy);
           } else if (t.keys === "selena-star" || t.keys === "selena-crescent") {
             const moon = t.keys === "selena-crescent";
-            stream(
-              g,
+            charm(
+              moon ? "moon" : "star",
               x,
-              y,
-              X,
-              Y,
-              time,
-              moon ? 7 : 4,
-              moon ? 0xb8a1fa : 0xffcb56,
-              0.93,
-              busy,
+              y - 31,
+              56 + 13 * u,
+              moon ? -0.45 : time * 0.4,
+              0.98,
+              4,
             );
-            if (moon)
-              sweep(
-                g,
-                X,
-                Y,
-                25,
-                Math.atan2(Y - y, X - x),
-                1.65,
-                0.93,
-                0xc997fe,
-                busy,
-              );
-            else
-              for (let i = 0; i < 3; i++) {
-                const k = (i + u) / 3;
-                glint(g, x + (X - x) * k, y + (Y - y) * k, 7 + k * 6, 0xfff2ab);
-              }
-          } else if (t.keys.startsWith("mia-"))
-            stream(g, x, y, X, Y, time, 3, 0xb899f3, 0.85, busy);
+            sparks(g, x, y - 31, 37, time, moon ? 0xc997fe : 0xffc655, busy);
+          } else if (t.keys.startsWith("mia-")) {
+            charm(
+              t.keys === "mia-arrow"
+                ? "arrow"
+                : t.keys === "mia-ember"
+                  ? "flame"
+                  : t.keys === "mia-summon"
+                    ? "bat"
+                    : "wind",
+              x,
+              y - 22,
+              42,
+              Math.atan2(Y - y, X - x),
+              0.9,
+              4,
+            );
+          }
           if (t.keys === "selena-mark" && t.heading && t.center) {
             const marks = projectCastleMark(t.center, t.heading, view);
             if (marks) {
@@ -312,8 +259,7 @@ export function paintCastle(ctx: Paint) {
           }
         }
       } else {
-        g.strokeCircle(x, y, t.r);
-        if (s.layout06 && t.kind === "disc")
+        if (t.kind === "disc")
           paintMark06(
             g,
             x,
