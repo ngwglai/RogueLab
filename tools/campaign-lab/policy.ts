@@ -30,10 +30,16 @@ export function builder(w:World, strategy:Strategy, seed:number) {
     decisions.push({time:s.time,wave:s.wave!.number,action,offered,before,after:snapshot(s),rngBefore:rng,rngAfter:s.rng});
   }
   function score(id:string) {
+    if(id.startsWith("hex_")){
+      if(strategy==="survival")return id==="hex_damage"?8:1;
+      if(strategy==="burst")return id==="hex_regen"?8:1;
+      return id==="hex_xp"&&s.wave!.number>=15?8:id==="hex_regen"?5:2;
+    }
     const recipe=recipes.find(r=>r.pair.includes(id));
     if(strategy==="contract" && recipe) return recipe.pair.some(x=>p.upgrades[x])?100:50;
     if(strategy==="economy" && s.wave!.number<10 && income.test(id)) return 45;
     if(id==="cleanse"||id==="baptism") return strategy==="survival"?40:12;
+    if(strategy==="burst"&&/^(oath_blood|oath_clock|oath_hunt)$/.test(id))return 20;
     if(defense.test(id)) return strategy==="survival"?30:strategy==="burst"?1:p.hp<p.maxHp*.6?16:6;
     if(offense.test(id)) return strategy==="burst"?18:9;
     return 3+(UPGRADES.find(u=>u.id===id)?.rarity??0);

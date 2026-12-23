@@ -45,8 +45,9 @@ it("reproduces a complete expedition and reconciles its ledgers",()=>{
   const a=match("balanced",1120001);
   expect(a).toEqual(match("balanced",1120001));
   expect(a.bosses).toHaveLength(4);
-  expect(a.waves.length).toBe(a.clear?20:a.waves.length);
-  for(const w of a.waves as any[]){
+  expect(a.waves.length).toBe(a.clear?20:a.deaths.at(-1));
+  expect(a.waves.reduce((v,w)=>v+w.seconds,0)).toBeCloseTo(a.time,5);
+  for(const w of a.waves){
     expect(w.seconds).toBeGreaterThan(0);
     expect(w.income).toBeGreaterThanOrEqual(0);
     expect(w.end.gold).toBeGreaterThanOrEqual(0);
