@@ -1,3 +1,4 @@
+import {chapterBalance1224,chapterForgeDescription} from "../core/chapterBalance1224";
 import { FOREST_IMPACT_CLOCKS } from "../core/forestImpactClocks";
 import { FOREST_IMPACT_TRIAL } from "../core/forestImpactCards";
 import {FOREST_ANNIHILATION_POINTS} from "../core/forestAnnihilationCard";
@@ -82,7 +83,7 @@ export function chapterForgeNote(s:Run,index:number):string|undefined {
   if(!forestGrowth(s))return UPGRADES.find(c=>c.id===offer.id)?.desc;
   const card=FOREST_CARDS.get(offer.id);
   if(card?.category!=="forge")return;
-  return forgeNotes[card.id];
+  return chapterBalance1224(s)?chapterForgeDescription(card.id)??forgeNotes[card.id]:forgeNotes[card.id];
 }
 /** Called only for a real Chapter weapon quote, never to invent a purchase. */
 export function chapterEquippedWeaponNote(id:UniversalWeaponId,hasNextTier:boolean):string|undefined {

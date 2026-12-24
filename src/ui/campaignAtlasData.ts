@@ -1,3 +1,4 @@
+import {chapterForgeDescription} from "../core/chapterBalance1224";
 import {completeChapterEdition} from "../core/chapterEdition";
 import {figure05} from "../data/art05";
 import type {EnemyId} from "../core/types";
@@ -53,7 +54,7 @@ export function campaignAtlasEntries(discovered?:ReadonlySet<string>,image:(...i
     const related=[...c.requires].filter(x=>FOREST_CARDS.has(x)).map(x=>"card:"+x);
     if(chain)related.push(...[chain.result,...chain.parts].filter(x=>x!==id).map(x=>"card:"+x));
     if(c.universal)related.push("weapon:"+c.universal);
-    rows.push({id:"card:"+id,kind:"卡牌",name:c.name,description:c.desc,known:known(id),
+    rows.push({id:"card:"+id,kind:"卡牌",name:c.name,description:(completeChapterEdition()&&c.category==="forge"?chapterForgeDescription(id):undefined)??c.desc,known:known(id),
       art:{id,kind:c.category==="forge"?"forge":"card"},tags:[cardCategory[c.category],cardRarity[c.rarity]],related:[...new Set(related)]});
   }
   for(const [id,w] of Object.entries(FOREST_WEAPONS))
