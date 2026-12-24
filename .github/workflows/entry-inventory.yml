@@ -1,0 +1,38 @@
+name: Check entry dependencies
+on:
+  push:
+    branches: [codex/retire-classic]
+    paths: [.github/workflows/entry-inventory.yml]
+permissions:
+  contents: read
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          git ls-files 'tests/*spec.ts' 'playwright*' 'src/ui/*.css' 'src/*Main.ts' | sed 's/^/PATH /'
+          git grep -nE 'legacy\.html|src/main\.ts|readFileSync\(.{0,24}index\.html' -- '*.ts' '*.mjs' '*.yml' '*.html' | cut -c1-170 | head -100
+          python - <<'PY'
+          import glob,pathlib,re
+          P=pathlib.Path
+          paths={p.resolve():p.as_posix() for p in P("src").rglob("*") if p.suffix in {".ts",".css"}}
+          def deps(files):
+            seen=set()
+            while files:
+              f=files.pop()
+              if f in seen:continue
+              seen.add(f)
+              for dep in re.findall(r"""(?:from\s*|import\s*\(?\s*|@import\s*)["'](\.[^"']+)""",P(f).read_text()):
+                for suf in ["",".ts","/index.ts"]:
+                  d=(P(f).parent/(dep+suf)).resolve()
+                  if d in paths:files.append(paths[d])
+            return seen
+          keep=deps([f for f in paths.values() if f.endswith("Main.ts")]+["src/ai/demo.ts"])
+          print("ONLY",sorted(deps(["src/main.ts"])-keep))
+          for f in sorted(glob.glob("tests/*.spec.ts")):
+            s=P(f).read_text()
+            print("SPEC",f,re.findall(r"""\.goto\((.{1,65})""",s)[:2])
+          PY
