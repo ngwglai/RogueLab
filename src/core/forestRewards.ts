@@ -1,3 +1,4 @@
+import {chapterBalance1224,chapterForgeFee,CHAPTER_FORGE_1224} from "./chapterBalance1224";
 import { startForestImpactClock } from "./forestImpactClocks";
 import type { Run,WeaponId } from "./types";
 import { forestCharacter } from "../data/characters";
@@ -19,8 +20,9 @@ export const addForestGold=(s:Run,n:number)=>{
   if(s.journey&&Number.isSafeInteger(n)&&n>=0)s.journey.gold=Math.min(1e12,s.journey.gold+n);
 };
 const shopRank=(s:Run,k:"discount"|"smith")=>s.journey?.ranks[k]||0;
-export function forestForgePrice(s:Run){
-  return Math.ceil(Math.min(s.mode==="standard"?420:220,70+13*(s.journey?.rolls||0))*(100-3*shopRank(s,"discount"))/100);
+export function forestForgePrice(s:Run,rolls=s.journey?.rolls||0){
+  if(chapterBalance1224(s))return chapterForgeFee(rolls,shopRank(s,"discount"));
+  return Math.ceil(Math.min(s.mode==="standard"?420:220,70+13*rolls)*(100-3*shopRank(s,"discount"))/100);
 }
 const pick=<T>(s:Run,items:readonly T[]):T|undefined=>items.length?items[Math.floor(random(s)*items.length)]:undefined;
 export function receiveForgeLayers(s:Run,id:string,layers=1){
@@ -28,7 +30,7 @@ export function receiveForgeLayers(s:Run,id:string,layers=1){
   const p=s.player,before=p.maxHp;
   p.upgrades[id]=Math.min(1e12,(p.upgrades[id]||0)+layers);
   reconcileForestMaxHpAward(s,before);
-  if(id==="vitality")applyGrowthHeal(s,35*layers);
+  if(id==="vitality")applyGrowthHeal(s,(chapterBalance1224(s)?CHAPTER_FORGE_1224.vitalityHeal:35)*layers);
   return true;
 }
 export function randomForgeLayers(s:Run,n:number) {

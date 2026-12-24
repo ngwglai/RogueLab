@@ -679,8 +679,8 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     const make=(key:ChapterProgressShelf,text:string)=>sections[key]={text,items:[] as HTMLElement[]};
     const classSection=make("class","专属武器始终单独装备，不占通用栏。升阶仅影响后续出手。");
     const uSection=make("universal","只强化已由常驻牌取得并启用的武器。本版不从星铺出售未拥有的武器。");
-    const skillSection=make("skill","只显示本局真实解锁的强化。已发射或已蓄势招式保留原等级。");
-    const forgeSection=make("forge","从实际候选中购买属性层数。每次完成后刷新报价，已完成 "+j.rolls+" 次。");
+    const skillSection=make("skill","Q/E/R 开局即可用金币逐级强化。职业进阶仍在第三个首领后开放。已发射或已蓄势招式保留原等级。");
+    const forgeSection=make("forge","从实际候选中购买属性层数。第6层起同属性收益递减，购买次数越多价格越高。已完成 "+j.rolls+" 次。");
     const masterySection=make("mastery",wheel?"在精通台核验五件套、异系冲突和可删除目标。不会自动合成。":"当前模式尚无可用的精通台。");
     const active=activeUniversalWeapons(s).length,capacity=universalCapacity(s);
     const build=make("collection","当前持牌管理 · 通用武器 "+active+" / "+capacity+" 栏；停用仍保留牌与升阶。");

@@ -1,3 +1,4 @@
+import {chapterBalance1224,CHAPTER_FORGE_1224,chapterForgeLayers} from "./chapterBalance1224";
 import { FOREST_ANNIHILATION_POINTS, hasForestAnnihilation } from "./forestAnnihilationCard";
 import { creditOneLifeShield, creditOverflowShield, forestOneLifeBasis, trimOverflowShield } from "./forestShieldCards";
 import { forestFocusBonus } from "./forestFocusCard";
@@ -56,7 +57,9 @@ export function growthStats(s:Run){
   const b=forestCharacter(s.character);
   if(!b)return;
   const p=s.player,u=(id:string)=>layer(s,id), m=mastery(s);
-  const HP0=soft(b.hp+6*rank(s,"body")+40*u("vitality"),2000), heavy=!!u("heavy_armor"), glass=!!u("glass_cannon");
+  const tuned=chapterBalance1224(s), f=CHAPTER_FORGE_1224;
+  const forge=(id:keyof typeof f,old:number)=>tuned?f[id]*chapterForgeLayers(u(id)):old*u(id);
+  const HP0=soft(b.hp+6*rank(s,"body")+forge("vitality",40),2000), heavy=!!u("heavy_armor"), glass=!!u("glass_cannon");
   const maxHp=forestOneLifeBasis(s)!==undefined?1:
     Math.max(Number.EPSILON,Math.min(1e6,HP0*negativePercent(u("wither"),.12)*(heavy?2:1)*(glass?.5:1)));
   const ratio=Math.min(1,p.hp/maxHp), shield=p.shield>0;
@@ -64,8 +67,8 @@ export function growthStats(s:Run){
   const equipped=u("dual_arms")?activeUniversalWeapons(s).map(x=>FOREST_WEAPONS[x.id].damageType):[];
   const kindBonus=equipped.includes("attack")&&equipped.includes("skill")?1.15:1;
   const bosses=u("boss_dominion")?Math.min(3,liveBosses(s)):0;
-  const red=u("reduction")*.10;
-  const critOver=soft(u("crit_damage")*.30,2);
+  const red=forge("reduction",.10);
+  const critOver=soft(forge("crit_damage",.30),2);
   const critBase=2+rank(s,"precision")*.08;
   const normalCritMultiplier=Math.min(6,critBase+critOver);
   // Sharpening changes ordinary attacks, not the crit multiplier of a native skill.
@@ -74,42 +77,42 @@ export function growthStats(s:Run){
     Math.min(6,2+critOver):normalCritMultiplier;
   const overflow=Math.max(0,red-.60)/.10+Math.max(0,critBase+critOver-6);
   const collector=u("collector")?Array.from(FOREST_CARDS.values()).reduce((n,c)=>n+Number(!["forge","instant"].includes(c.category)&&u(c.id)>0),0):0;
-  const allDamage=Math.min(1e6,(soft(1+.20*u("power")+.03*rank(s,"power"),3)+Math.log1p(overflow)*FOREST_GROWTH_TUNING.damageOverflow)/(1+.06*u("dim_light"))*
+  const allDamage=Math.min(1e6,(soft(1+forge("power",.20)+.03*rank(s,"power"),3)+Math.log1p(overflow)*FOREST_GROWTH_TUNING.damageOverflow)/(1+.06*u("dim_light"))*
     (1+bosses*.30)*(1+collector*.03)*kindBonus*
     (u("unhurt")?1+Math.min(10,Math.floor(Math.max(0,s.time-g.lastHurt)/5))*.15:1)*
     (u("steady_fight")&&s.time-g.lastDash>=3?1.15:1)*
     (u("lone_army")?1+Math.max(0,capacity-weaponCount)*.08:1)*
     (u("fully_armed")&&weaponCount===capacity?1.15:1));
-  const rawPower=b.power+g.levels*FOREST_GROWTH_TUNING.levelPower+u("aspect_power")*FOREST_GROWTH_TUNING.forgePower+
+  const rawPower=b.power+g.levels*FOREST_GROWTH_TUNING.levelPower+forge("aspect_power",FOREST_GROWTH_TUNING.forgePower)+
     (u("golden_rule")?Math.min(FOREST_GROWTH_TUNING.goldPowerSteps,Math.floor(s.journey!.gold/100))*FOREST_GROWTH_TUNING.goldPower:0);
   const power=rawPower*m.power*(glass?2:1)*(u("healthy_power")&&ratio>.8?1.15:1)/(1+.08*u("erosion"));
-  const speed=Math.max(Number.EPSILON,(b.speed+5*rank(s,"speed")+22*u("speed"))*m.speed*negativePercent(u("lead_foot"),.08)*
+  const speed=Math.max(Number.EPSILON,(b.speed+5*rank(s,"speed")+forge("speed",22))*m.speed*negativePercent(u("lead_foot"),.08)*
     (heavy?.7:1)*(u("light_kit")&&!shield?1.15:1)*(u("emergency_exit")&&ratio<.3?1.3:1));
-  const regen=soft(b.regen+.08*rank(s,"renew")+.65*u("regen"),10)/(1+.12*u("barren"))*(u("healthy_regen")&&ratio>.75?1.5:1)*
+  const regen=soft(b.regen+.08*rank(s,"renew")+forge("regen",.65),10)/(1+.12*u("barren"))*(u("healthy_regen")&&ratio>.75?1.5:1)*
     (u("grit")?1+.2*Math.floor((1-ratio)*10):1);
-  const regularFrequency=Math.min(u("storm_freq")?4:3,(1+.04*rank(s,"rapid")+.12*u("weapon_frequency"))*m.frequency*(u("storm_freq")?2:1));
-  const attackRadiusMultiplier=(1+.10*u("attack_radius"))*m.attackRadius;
+  const regularFrequency=Math.min(u("storm_freq")?4:3,(1+.04*rank(s,"rapid")+forge("weapon_frequency",.12))*m.frequency*(u("storm_freq")?2:1));
+  const attackRadiusMultiplier=(1+forge("attack_radius",.10))*m.attackRadius;
   const attackRange=attackRadiusMultiplier*b.attackRange;
-  const critChance=b.reduction*0+.08+.01*rank(s,"crit")+.10*u("critical");
+  const critChance=b.reduction*0+.08+.01*rank(s,"crit")+forge("critical",.10);
   const reduction=Math.min(.9,b.reduction+Math.min(.60,red)+(heavy?.2:0)+bosses*.20+(u("hard_shield")&&shield?.1:0));
-  const cooldownMultiplier=(1+.1*u("silence"))/(1+Math.max(-.30,.12*u("haste")+.06*rank(s,"haste")+m.haste));
-  const pickupRadius=100+85*u("pickup")+60*Number(!!rank(s,"magnet"));
+  const cooldownMultiplier=(1+.1*u("silence"))/(1+Math.max(-.30,forge("haste",.12)+.06*rank(s,"haste")+m.haste));
+  const pickupRadius=100+forge("pickup",85)+60*Number(!!rank(s,"magnet"));
   return {
     power,rawPower,maxHp,hp:maxHp,speed,regen,pickupRadius,magnet:pickupRadius,
     reduction,critChance,normalCritMultiplier,skillCritMultiplier,canSkillCrit:!!u("spell_crit"),
     attackMultiplier:u("storm_freq")?.60:1,skillMultiplier:1+.05*rank(s,"draw"),allDamage,
     attackRange,attackRadius:attackRange,rangeMultiplier:attackRadiusMultiplier,attackRadiusMultiplier,
     attackFrequency:b.attackFrequency*regularFrequency,weaponFrequency:regularFrequency,cooldownMultiplier,
-    experienceMultiplier:(1+soft(.16*u("experience"),2))*studyMultiplier(s)/(1+.08*u("perplexity")),
+    experienceMultiplier:(1+soft(forge("experience",.16),2))*studyMultiplier(s)/(1+.08*u("perplexity")),
     incomingMultiplier:1+.15*u("fragile"),
-    endlessMultiplier:s.mode==="endless"?1+(s.journey!.rolls/25)**2:1,
+    endlessMultiplier:s.mode==="endless"?(tuned?1+Math.log1p(s.journey!.rolls/25):1+(s.journey!.rolls/25)**2):1,
     universalCapacity:capacity,
   };
 }
 export function conditionalDamageMultiplier(s:Run,e:Enemy,type:HitKind,origin?:Vec,direct=false,solo=false){
   if(!forestGrowth(s)||type==="card")return 1;
   const u=(id:string)=>layer(s,id), eHp=e.hp/Math.max(1,e.maxHp), boss=!!ENEMIES[e.kind]?.boss;
-  let bonus=(boss?soft(.25*u("boss_damage"),2):e.elite?u("elite_hunter")*.50:u("bully")*.20);
+  let bonus=(boss?soft(chapterBalance1224(s)?CHAPTER_FORGE_1224.boss_damage*chapterForgeLayers(u("boss_damage")):.25*u("boss_damage"),2):e.elite?u("elite_hunter")*.50:u("bully")*.20);
   if(direct&&!e.forestTarget){
     bonus+=forestFocusBonus(s,e.id);
     if(type==="attack"&&solo&&hasForestAnnihilation(s))bonus+=FOREST_ANNIHILATION_POINTS;

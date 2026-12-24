@@ -1,3 +1,4 @@
+import {chapterBalance1224,chapterForgeLayers} from "./chapterBalance1224";
 import {noteBossMotion04} from "./chapterBossMotion04";
 import {emitVisualEvent04} from "./chapterVisualEvents04";
 import {terrainMove04,terrainRunFits04} from "./chapterTerrain04";
@@ -200,7 +201,8 @@ export class World extends Combat {
         p.dash = 0.18;
         if (sampled) beginForestDashCards(s);
         p.invincible = Math.max(p.invincible, FOREST_DASH_CARD_RULES.dodgeWindow);
-        const steps = (sampled ? p.upgrades.speed : p.upgrades.stride) || 0;
+        const layers = (sampled ? p.upgrades.speed : p.upgrades.stride) || 0;
+        const steps = sampled&&chapterBalance1224(s)?chapterForgeLayers(layers)*(.60):layers;
         commitForestDashCost(s,s.journey && steps > 7
             ? 1.3 / (1 + ((steps - 7) * 0.2) / 1.3)
             : Math.max(1.3, 2.7 - steps * 0.2));

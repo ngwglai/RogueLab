@@ -298,7 +298,7 @@ export function batchSize(s: Run) {
   let total = 0,
     count = 0;
   while (count < 5) {
-    const fee = forestGrowth(s) ? Math.ceil(Math.min(s.mode==="standard"?420:220,70+13*(a.rolls+count))*(100-3*level(a.ranks,"discount"))/100) : forgePrice(s, a.rolls + count);
+    const fee = forestGrowth(s) ? forestForgePrice(s,a.rolls+count) : forgePrice(s, a.rolls + count);
     if (total + fee > a.gold) break;
     total += fee;
     count++;
