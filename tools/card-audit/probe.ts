@@ -22,6 +22,7 @@ function add(s:Run,id:string){
 }
 
 const stress=process.argv.includes("--stress");
+const duration=stress?45:10;
 const scenes=stress?["far","pack","ice","bow","evolved"] as const:["far","finish","pack","ice","bow","evolved"] as const;
 type Scene=typeof scenes[number];
 function fixture(seed:number,scene:Scene){
@@ -52,7 +53,7 @@ function fixture(seed:number,scene:Scene){
   s.wave.processed=s.wave.budget;
   s.bossIndex=2;
   s.rocks=[];
-  s.player.invincible=30;
+  s.player.invincible=duration+1;
   s.player.hp=s.player.maxHp/2;
   const w=new World(s);
   const delta=(seed%11-5)*3;
@@ -71,7 +72,7 @@ function trial(base:Run,scene:Scene,id:string){
   s.rng=base.rng;
   const w=new World(s),p=s.player;
   let frozen=0;
-  for(let f=0;f<(stress?2700:600);f++){
+  for(let f=0;f<duration*60;f++){
     if(scene!=="far"&&scene!=="finish"&&f%(stress?169:120)===0){
       for(let i=0;i<(stress?5:10);i++){
         const a=i*2.39996+f/90+s.seed%19;
