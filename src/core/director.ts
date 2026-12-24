@@ -1,3 +1,4 @@
+import {attack06,health06} from "./balance06";
 import {noteBossMotion04} from "./chapterBossMotion04";
 import {pursuit04} from "./chapterNavigation04";
 import {terrainBoundaryPath04} from "./chapterTerrain04";
@@ -56,7 +57,7 @@ export function spawn(c: Combat, kind: EnemyId, position?: Vec, elite = false) {
   if(!legal)return;
   const d = difficulty(s.time);
   const hp =
-    def.hp *
+    def.hp * health06(s,!!def.boss) *
     mapDefinition(environment(s).mapId).difficulty *
     (1 + 0.24 * stage(s)) *
     (def.boss ? bossHpMultiplier(s.time) : d.hp) *
@@ -74,7 +75,7 @@ export function spawn(c: Combat, kind: EnemyId, position?: Vec, elite = false) {
       d.speed *
       (elite ? ENEMY_RULES.elite.speed : 1),
     damage:
-      def.damage *
+      def.damage * attack06(s) *
       (1 + 0.14 * stage(s)) *
       (def.boss ? bossDamageMultiplier(s.time) : d.damage) *
       (elite ? ENEMY_RULES.elite.damage : 1),
@@ -226,7 +227,7 @@ export function ai(c: Combat, dt: number, travel?:GardenTravel) {
         vx = vy = 0;
       }
       if (e.kind === "bomber" && d < 100 && e.timer <= 0) {
-        c.zone({ ...p }, 80, e.damage, "meteor", true, 0.95, 0.2);
+        c.zone({ ...p }, 80, e.damage, "meteor", true, 0.95, 0.2,s.layout06?"bomber":"meteor");
         e.timer = 3 / difficulty(s.time).attackRate;
       }
       if (e.kind === "archer" && e.timer <= 0) {
@@ -255,7 +256,7 @@ export function ai(c: Combat, dt: number, travel?:GardenTravel) {
           "meteor",
           true,
           1.2,
-          0.2,
+          0.2,s.layout06?"seer":"meteor",
         );
         e.timer = 3.8 / difficulty(s.time).attackRate;
       }
@@ -271,7 +272,7 @@ export function ai(c: Combat, dt: number, travel?:GardenTravel) {
     if(!heading)for (const rock of s.rocks) {
       // Structural walls already use graph steering and exact collisions. Treating every
       // tile as an independent repulsor can stop otherwise legal doorway travel.
-      if(rock.terrainStructure04===true)continue;
+      if(rock.terrainStructure04===true&&!s.layout06)continue;
       if (distance(e, rock) < e.r + rock.r + 52) {
         const away = unit(e.x - rock.x, e.y - rock.y);
         if (vx * away.x + vy * away.y < 0.2) {

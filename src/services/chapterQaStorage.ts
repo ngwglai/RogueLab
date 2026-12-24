@@ -107,7 +107,7 @@ export function nextChapterSlot(
     const run=decodeChapterRun(command.run,lane), current=index.current;
     if (!current || current.recordId!==run.recordId || current.mode!==run.mode ||
         current.seed!==run.seed || current.character!==run.character || current.environment?.mapId!==run.environment?.mapId ||
-        current.chapterTerrain04!==run.chapterTerrain04 || current.chapterEdition!==run.chapterEdition || current.chapterRoleEndlessTrial!==run.chapterRoleEndlessTrial || current.chapterRoundMode!==run.chapterRoundMode || current.chapterCardPool!==run.chapterCardPool ||
+        current.layout06!==run.layout06 || current.chapterTerrain04!==run.chapterTerrain04 || current.chapterEdition!==run.chapterEdition || current.chapterRoleEndlessTrial!==run.chapterRoleEndlessTrial || current.chapterRoundMode!==run.chapterRoundMode || current.chapterCardPool!==run.chapterCardPool ||
         current.chapterImpactTrial!==run.chapterImpactTrial ||
         !keepsChapterPurchasedSkills(current,purchaseInput??run) ||
         (lane==="chapters-v2"&&(!sameChapterTalentRanks(current.journey!.ranks,run.journey!.ranks)||!keepsChapterRerolls(current,run)||!keepsPrivateStarCut(current,run))) ||
@@ -260,7 +260,7 @@ function verifyChapterOption(stored:Run|undefined,command:ChapterOptionCommand){
   const r=decodeV2(structuredClone(command.run));
   if(!stored||chapterTerminal(stored)||stored.recordId!==r.recordId||stored.mode!==r.mode||
      stored.seed!==r.seed||stored.character!==r.character||stored.environment?.mapId!==r.environment?.mapId||
-     stored.chapterTerrain04!==r.chapterTerrain04||stored.chapterEdition!==r.chapterEdition||stored.chapterRoleEndlessTrial!==r.chapterRoleEndlessTrial||stored.chapterRoundMode!==r.chapterRoundMode||stored.chapterCardPool!==r.chapterCardPool||stored.chapterImpactTrial!==r.chapterImpactTrial||
+     stored.layout06!==r.layout06||stored.chapterTerrain04!==r.chapterTerrain04||stored.chapterEdition!==r.chapterEdition||stored.chapterRoleEndlessTrial!==r.chapterRoleEndlessTrial||stored.chapterRoundMode!==r.chapterRoundMode||stored.chapterCardPool!==r.chapterCardPool||stored.chapterImpactTrial!==r.chapterImpactTrial||
      r.time+1e-7<stored.time||r.journey!.rolls<stored.journey!.rolls||
      !sameChapterTalentRanks(stored.journey!.ranks,r.journey!.ranks)||!keepsChapterRerolls(stored,r)||!keepsChapterPurchasedSkills(stored,r))
     throw Error("这组重抽不属于当前对局，或原位置已保存。");

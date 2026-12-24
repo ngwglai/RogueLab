@@ -1,3 +1,4 @@
+import {figure05} from "../data/art05";
 import type {Run} from "../core/types";
 import {ENEMIES,LIMITS,xpNeeded} from "../data/content";
 import {mapDefinition} from "../data/maps";
@@ -12,7 +13,7 @@ import "./chapterBattleFrame.css";
 
 /** HUD-only square headshots; full-height portraits and battle sprites use their own registries. */
 export function chapterBattlePortrait(role:Run["character"]){
-  const square=completeChapterEdition()?EXPERIMENTAL_VISUALS["avatar."+role]:undefined;
+  const square=completeChapterEdition()?figure05(role,"-face")??EXPERIMENTAL_VISUALS["avatar."+role]:undefined;
   return square?{path:resourceUrl("assets/"+square),square:true}:{
     path:artUrl("forest.portrait."+role)||artUrl("portrait."+role),square:false,
   };

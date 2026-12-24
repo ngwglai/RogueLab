@@ -1,3 +1,4 @@
+import {attack06} from "./balance06";
 import { gardenBorrowedCavern } from "./cavern25Context";
 import { inPrivateChapter } from "./chapterRules";
 import { cavernQaOnlyEnemy } from "../data/cavernSample";
@@ -40,7 +41,7 @@ export function cavernWorldTick(c:Combat,e:Enemy,dt:number,walkRatio=1){
     if(q.type==="hit"){
       if(q.target===0){
         const p=s.player,before=p.hp+p.shield;
-        c.hurt(q.damage);
+        c.hurt(q.damage*attack06(c.s));
         if(p.hp+p.shield<before&&p.hp>0)move(p,q.push.x,q.push.y,16,s.rocks);
       }else if(e.kind==="titan"){
         const mob=s.enemies.find(x=>x.id===q.target&&x.hp>0);

@@ -1,3 +1,4 @@
+import {completeChapterEdition} from "../core/chapterEdition";
 import {CHAPTER_PERIMETER_04,CHAPTER_TERRAIN_04} from "../data/chapterTerrain04";
 import type {Run,Vec} from "../core/types";
 
@@ -51,7 +52,7 @@ export function appendV04TerrainKeys(target:Set<string>,run:View,enable=v04Terra
 export function v04TerrainFloor(run:View,textureAvailable:(key:string)=>boolean,enable=v04TerrainArtEnabled()){
  if(!enable||!run.chapterTerrain04||!run.environment)return undefined;
  const key="map.v04.floor."+run.environment.mapId;
- return Object.hasOwn(visuals,key)&&textureAvailable(key)?{key,tileWorldSize:512}:undefined;
+ return Object.hasOwn(visuals,key)&&textureAvailable(key)?{key,tileWorldSize:completeChapterEdition()?1024:512}:undefined;
 }
 /** Data only: keeps authored center unchanged, no new world geometry. Missing art means the caller's exact old fallback. */
 export function v04TerrainProp(run:View,feature:LandmarkLike,
@@ -61,7 +62,11 @@ export function v04TerrainProp(run:View,feature:LandmarkLike,
     !feature.art.startsWith(run.environment.mapId+"."))return undefined;
  const key="map.v04.prop."+feature.art;
  if(!textureAvailable(key))return undefined;
- const at=authoredAnchors[feature.art as AuthoredKey];
+ const at=completeChapterEdition()?(
+   feature.art==="castle.pillar"?{x:256,y:385,d:302}:
+   feature.art==="castle.wall-pier"?{x:256,y:349,d:380}:
+   feature.art==="cavern.ridge"?{x:256,y:302,d:435}:
+   {x:256,y:260,d:466}):authoredAnchors[feature.art as AuthoredKey];
  const displaySize=feature.radius*2*512/at.d;
  return {key,center:feature.center,originX:at.x/512,originY:at.y/512,displaySize,footprintDiameter:feature.radius*2,layer:"grounded-photo"} as const;
 }
@@ -96,7 +101,7 @@ export function v04TerrainDecoration(run:View,feature:LandmarkLike,
   solid:false} as const;
 }
 
-type WallView=View&Pick<Run,"rocks">;
+type WallView=View&Pick<Run,"rocks"|"layout06">;
 export type TerrainWallLink04={key:string;center:Vec;start:Vec;end:Vec;length:number;height:number;angle:number};
 type Runs={links:TerrainWallLink04[];covered:ReadonlySet<string>};
 const wallGeometry=new WeakMap<WallView["rocks"],Runs>();
@@ -104,7 +109,7 @@ const noLinks:Runs={links:[],covered:new Set()};
 export const terrainWallAnchorKey04=(p:Vec)=>p.x+":"+p.y;
 export function v04TerrainWallRuns(s:WallView,textureAvailable:(k:string)=>boolean,enable=v04TerrainArtEnabled()):Runs{
  const map=s.environment?.mapId;
- if(!enable||!s.chapterTerrain04||(map!=="cavern"&&map!=="castle"&&map!=="garden"))return noLinks;
+ if(s.layout06||!enable||!s.chapterTerrain04||(map!=="cavern"&&map!=="castle"&&map!=="garden"))return noLinks;
  const key="map.v04.prop."+map+".wall-run";
  if(!textureAvailable(key))return noLinks;
  const cached=wallGeometry.get(s.rocks);if(cached)return cached;

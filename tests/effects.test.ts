@@ -170,6 +170,9 @@ describe("formal effects are bounded presentation data", () => {
     const before = JSON.stringify(w.s);
     paintBattleEffects(w.s, [], [], draw, 0);
     expect(JSON.stringify(w.s)).toBe(before);
+    expect(calls.some(([id])=>["beam","warning","fan"].includes(id))).toBe(false);
+    z.delay=0;
+    paintBattleEffects(w.s,[],[],draw,0);
     expect(
       calls.some((c) => c[0] === "beam" && c[2] === 300 && c[3] === 60),
     ).toBe(true);
@@ -187,7 +190,6 @@ describe("formal effects are bounded presentation data", () => {
       "lance",
       "heal",
       "starfall",
-      "warning",
     ])
       expect(calls.some((c) => c[0] === name)).toBe(true);
   });

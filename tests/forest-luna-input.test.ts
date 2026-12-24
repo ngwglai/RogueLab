@@ -166,7 +166,7 @@ test("active release uses an uncancelled temporary aim without mutating the comm
   expect(c.lunaRelease?.angle).toBeCloseTo(Math.PI / 2);
   expect(lunaState(s)!.q).toBeUndefined();
 });
-test("matching Q/R telegraphs survive low quality; actual impact remains one independent pose event", () => {
+test("Q/R charge particles without projected guides survive low quality; actual impact remains one independent pose event", () => {
   const s = create(),
     c = new Combat(s);
   c.cast(0, aim(430));
@@ -195,8 +195,11 @@ test("matching Q/R telegraphs survive low quality; actual impact remains one ind
       undefined,
       high,
     );
-    expect(draw.strokeCircle).toContainEqual([2400, 1800, 250]);
-    expect(draw.lineTo).toContainEqual([2420, 1836]);
+    expect(draw.strokeCircle).toBeUndefined();
+    expect(draw.strokePath).toBeUndefined();
+    expect(draw.fillTriangle.some(([x])=>Math.abs(Number(x)-1800)<50)).toBe(true);
+    expect(draw.fillTriangle.some(([x])=>Math.abs(Number(x)-2400)<50)).toBe(true);
+    expect(lunaState(s)?.r).toMatchObject({center:{x:2400,y:1800},radius:250});
     expect(JSON.stringify(s)).toBe(before);
   }
   s.time = 0.8;

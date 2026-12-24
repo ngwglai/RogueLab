@@ -200,7 +200,7 @@ export function validateCastleSave(s: Run) {
   const env = s.environment;
   if (!hasCastleBells(s))
     return env?.castleBell === undefined && s.enemies.every((e) => e.castleBellOrdinal === undefined);
-  const authored=s.chapterTerrain04?terrainRocks04("castle"):CASTLE_PILLARS;
+  const authored=s.chapterTerrain04?terrainRocks04("castle",s.layout06?s.seed:undefined):CASTLE_PILLARS;
   const engineered=castleSeriesState(s)?s.rocks.filter(r=>!r.cavernObstacle):s.rocks;
   if(castleSeriesState(s)&&s.rocks.some(r=>r.cavernObstacle&&(r.crystalId!==undefined||
     !gardenBorrowedCavern(s,r.cavernObstacle.owner)||

@@ -16,7 +16,7 @@ import { FOREST_SAMPLE_RULESET, runSlotKeys } from "../src/core/rulesets";
 import { validateRun, DEFAULT_PROFILE } from "../src/services/storage";
 import { newWave } from "../src/core/waves";
 import { distance, move } from "../src/core/math";
-import { castleVisualState, paintCastleBackdrop, paintCastleEnemyOutline } from "../src/render/castleScene";
+import { castleVisualState, paintCastleBackdrop } from "../src/render/castleScene";
 import { LIMITS } from "../src/data/content";
 import { existsSync, readFileSync } from "node:fs";
 
@@ -270,9 +270,10 @@ describe("midnight schedule, gameplay effects, and re-entry", () => {
     expect(c.data.length).toBeGreaterThan(70);
     expect(c.data.filter(({method})=>method==="strokeCircle")).not.toHaveLength(0);
     expect(c.data.filter(({method})=>method==="fillEllipse").length).toBeLessThan(d.data.filter(({method})=>method==="fillEllipse").length);
-    const outline=paintLog();
-    paintCastleEnemyOutline(outline.g,e,320,270,state);
-    expect(outline.data.filter(({method})=>method==="strokeCircle")).toHaveLength(2);
+    const bell=paintLog(), at=CASTLE_ARENA.mobileBell;
+    paintCastleBackdrop(bell.g,dark.s,{x:at.x-150,y:at.y-150,w:300,h:300},false);
+    expect(bell.data.some(({method,args})=>method==="fillEllipse"&&args[2]===13&&args[3]===9)).toBe(true);
+    expect(bell.data.some(({method,args})=>method==="strokeCircle"&&args[0]===150&&args[1]===160)).toBe(false);
     e.timer=0; ai(dark,dt);
     expect(dark.s.bullets.some((b)=>b.enemy)).toBe(true);
     expect(e.hp).toBeGreaterThan(0);

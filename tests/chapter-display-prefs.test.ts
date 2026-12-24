@@ -53,15 +53,15 @@ it("optional decorations do not suppress actual hostile warning art or modify th
   expect(run).toEqual(before);
 });
 
-it("contrast traces exact armed hostile bodies and the displayed player radius agrees with real swept contacts",async()=>{
+it("contrast cores and a centre dot do not outline or change swept contacts",async()=>{
   const {paintChapterProjectileHitPoint,paintChapterHostileCore,chapterHostileCoreRadius,
     CHAPTER_PROJECTILE_PLAYER_RADIUS}=await import("../src/render/chapterProjectileGuides");
   const {emptyChapterSlot,nextChapterSlot}=await import("../src/services/chapterQaStorage");
   const {World}=await import("../src/core/world");
-  const calls:number[]=[];
-  const guide={lineStyle(){},strokeCircle(_x:number,_y:number,r:number){calls.push(r);},fillStyle(){},fillCircle(){}};
+  const calls:number[]=[],fills:number[]=[];
+  const guide={lineStyle(){},strokeCircle(_x:number,_y:number,r:number){calls.push(r);},fillStyle(){},fillCircle(_x:number,_y:number,r:number){fills.push(r)}};
   paintChapterProjectileHitPoint(guide,12,34);
-  expect(calls).toEqual([16,16]);calls.length=0;
+  expect(calls).toEqual([]);expect(fills).toEqual([3,2]);fills.length=0;
   function shot(offset:number){
     const run=nextChapterSlot(emptyChapterSlot(),0,{kind:"start",chapter:"forest",hero:"ranger",mode:"standard",seed:27,id:"2".repeat(32)},"chapters-v2").current!;
     const w=new World(run),p=run.player;
@@ -73,7 +73,7 @@ it("contrast traces exact armed hostile bodies and the displayed player radius a
   const inner=shot(-.1),outer=shot(.1);
   const b=inner.s.bullets[0],before=structuredClone(inner.s);
   paintChapterHostileCore(guide,b,b.x,b.y);
-  expect(calls).toEqual([b.r,b.r]);
+  expect(calls).toEqual([]);expect(fills).toEqual([b.r*.55]);
   expect(chapterHostileCoreRadius({...b,enemy:false})).toBeUndefined();
   expect(chapterHostileCoreRadius({...b,motion:{...b.motion,wait:1} as NonNullable<typeof b.motion>})).toBeUndefined();
   expect(inner.s).toEqual(before);

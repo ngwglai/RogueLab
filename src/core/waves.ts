@@ -240,8 +240,10 @@ export function tickWaves(c: Combat, _dt: number, spawn: Spawn) {
         pairTwins(e,partner);
         partner.bossOrdinal=s.bossIndex+1;
       }
-      if (map.id === "forest" && s.mode === "standard" && s.journey &&
-          !s.ruleset && !s.chapterQa && !chapter && !s.journey.growth) {
+      // Both editions use their own spawn HP, including the 08 logarithmic factor.
+      const ordinary = !s.ruleset && !s.chapterQa && !chapter && !s.journey?.growth;
+      const preview08 = chapter && s.layout06 && s.chapterEdition === "chapters-complete-v1";
+      if (map.id === "forest" && s.mode === "standard" && s.journey && (ordinary || preview08)) {
         e.maxHp *= forestCampaignHp[index] ?? 1;
         e.hp = e.maxHp;
       }

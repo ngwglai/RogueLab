@@ -2,8 +2,7 @@ import type Phaser from "phaser";
 import { CASTLE_ARENA } from "../data/castleMap";
 import { CASTLE_BELL_TEXT } from "../data/castleBells";
 import { castleBellView, type CastleBellView } from "../core/castleBells";
-import { ENEMIES } from "../data/content";
-import type { Enemy, Rock, Run } from "../core/types";
+import type { Rock, Run } from "../core/types";
 type Graphics = Phaser.GameObjects.Graphics;
 export interface CastleViewport { x: number; y: number; w: number; h: number }
 interface Rect { x: number; y: number; w: number; h: number }
@@ -237,20 +236,14 @@ function paintBell(g: Graphics, view: CastleViewport, bell: CastleBellView, cloc
   if (bell) {
     const hue = CASTLE_BELL_TEXT[bell.kind].color;
     g.fillStyle(hue, .85).fillCircle(a, b - 57, 3.5);
-    if (t < 1.2) g.lineStyle(2, hue, .55 * (1 - t / 1.2)).strokeCircle(a, b + 10, 62 + t * 45);
+    for (let i = 0; i < 5; i++) {
+      const u = (t - i * .09) / .84;
+      if (u < 0 || u >= 1) continue;
+      const side = i % 2 ? 1 : -1;
+      const X = a + side * (39 + u * 72) + sway, Y = b + 17 - u * 96 + 8 * Math.sin(10 * u + i);
+      g.fillStyle(hue, 1 - u).fillEllipse(X, Y, 13, 9);
+      g.lineStyle(2.7, hue, 1 - u).lineBetween(X + 5, Y, X + 5, Y - 20);
+      g.fillStyle(0xffefca, 1 - u).fillTriangle(X + 4, Y - 22, X + 15, Y - 13, X + 5, Y - 16);
+    }
   }
-}
-/** Background grade cannot touch these actor-side rings, attack data or danger layers. */
-export function paintCastleEnemyOutline(
-  g: Graphics, e: Enemy, x: number, y: number,
-  style: ReturnType<typeof castleVisualState>,
-) {
-  const wraith = e.castleBellOrdinal !== undefined;
-  const still = style.stasis && !e.elite && !ENEMIES[e.kind].boss;
-  if (!wraith && !still && !style.blackout) return;
-  const color = still ? 0xc7eeff : wraith ? 0xe1c7ff : 0xc7bbdd;
-  g.lineStyle(4, 0x211a2f, .98).strokeCircle(x, y, e.r + 3);
-  g.lineStyle(1.8, color, .9).strokeCircle(x, y, e.r + 3);
-  if (still) g.lineStyle(1.5, color, .82).lineBetween(x - 4, y + e.r + 7, x - 4, y + e.r + 14)
-    .lineBetween(x + 4, y + e.r + 7, x + 4, y + e.r + 14);
 }

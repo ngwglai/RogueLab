@@ -249,6 +249,7 @@ export interface Run {
   zones: Zone[];
   gems: Gem[];
   rocks: Rock[];
+  layout06?: true;
   chapterTerrain04?: "chapter-terrain-04-v1";
   stats: Stats;
   spawnTimer: number;
