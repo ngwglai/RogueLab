@@ -1,3 +1,5 @@
+import {Score05} from "./score05";
+import type {Run,Effect} from "../core/types";
 import { CHAPTER_FEEDBACK_CUES as CUES, type ChapterFeedbackCue } from "../core/chapterFeedbackCues";
 
 export const CHAPTER_FEEDBACK_MODE="chapter-audio-qa";
@@ -109,7 +111,12 @@ export class ChapterFeedbackAudio {
     this.release(v);
     try{v.source.stop();}catch{/* Already finished. */}
   }
-  stopVoices(){for(const v of [...this.voices])this.stop(v);}
+  private score=new Score05();
+  combatFrame(s:Run,effects:readonly Effect[],active:boolean){
+    if(!active||!s.chapterTerrain04||s.phase!=="playing"){this.score.stop();return;}
+    if(!this.stopped&&this.volume>0&&this.ctx?.state==="running"&&this.master)this.score.frame(this.ctx,this.master,s,effects);
+  }
+  stopVoices(){this.score.stop();for(const v of [...this.voices])this.stop(v);}
   close(){
     if(this.stopped)return;
     this.stopped=true;this.abort.abort();this.stopVoices();this.samples.clear();

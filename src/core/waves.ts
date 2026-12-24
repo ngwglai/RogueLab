@@ -154,6 +154,9 @@ export function forestBossForOrdinal(ordinal: number, mode: Run["mode"], seed: n
   hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
   return roster[((hash ^ (hash >>> 16)) >>> 0) % roster.length];
 }
+// Indexed by successful admission, including when a previous boss is still pursuing.
+const forestCampaignHp = [0.75, 0.80, 1.75, 1.50] as const;
+
 export function tickWaves(c: Combat, _dt: number, spawn: Spawn) {
   const s = c.s;
   prepareRest(c);
@@ -236,6 +239,13 @@ export function tickWaves(c: Combat, _dt: number, spawn: Spawn) {
         if(!partner){s.enemies=s.enemies.filter(x=>x!==e);return;}
         pairTwins(e,partner);
         partner.bossOrdinal=s.bossIndex+1;
+      }
+      // Both editions use their own spawn HP, including the 08 logarithmic factor.
+      const ordinary = !s.ruleset && !s.chapterQa && !chapter && !s.journey?.growth;
+      const preview08 = chapter && s.layout06 && s.chapterEdition === "chapters-complete-v1";
+      if (map.id === "forest" && s.mode === "standard" && s.journey && (ordinary || preview08)) {
+        e.maxHp *= forestCampaignHp[index] ?? 1;
+        e.hp = e.maxHp;
       }
       e.bossOrdinal = ++s.bossIndex;
       if(usesCastleBossWorld(s))admitLateCastleBoss(s,e);

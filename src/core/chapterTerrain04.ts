@@ -20,14 +20,25 @@ export function terrainSegmentClear04(a:Vec,b:Vec,r:number,solids:readonly Solid
 /** Controlled new-run graybox hook. Never replaces terrain in an ongoing run. */
 export function initializeTerrain04(s:Run,map:Map04){
  if(s.chapterTerrain04||s.time!==0||s.enemies.length!==0||s.environment?.mapId!==map)throw Error("Expected a new run on the requested map");
- const plan=CHAPTER_TERRAIN_04[map], next:Run["rocks"]=terrainRocks04(map);
+ const plan=CHAPTER_TERRAIN_04[map], next:Run["rocks"]=terrainRocks04(map,s.layout06?s.seed:undefined);
  const crystals=(s.environment?.crystals??[]).map(c=>({...c}));
  const crystalAccess=(p:Vec)=>map!=="cavern"||plan.mouths.every(q=>distance(p,q)>125)&&
   CAVERN_ROOM_ACCESS.every(([a,b])=>segmentDistance(p,a,b)>95);
  for(const c of crystals){
-  const candidate=Array.from({length:49},(_,i)=>({x:c.x+((i%7)-3)*76,y:c.y+(Math.floor(i/7)-3)*76}))
-   .sort((a,b)=>distance(a,c)-distance(b,c))
-   .find(p=>crystalAccess(p)&&terrainBoundaryFits04(map,p,40)&&distance(p,plan.spawn)>85&&distance(p,plan.arena.center)>plan.arena.radius+35&&terrainSegmentClear04(p,p,40,next));
+  // Reserve both travel axes and enough room for a large pursuer.
+  const gap=s.layout06?114:40;
+  const legal=(p:Vec)=>crystalAccess(p)&&terrainBoundaryFits04(map,p,gap)&&
+   distance(p,plan.spawn)>gap+45&&distance(p,plan.arena.center)>plan.arena.radius+35&&
+   (!s.layout06||(Math.abs(p.x-1800)>108&&Math.abs(p.y-1800)>108))&&terrainSegmentClear04(p,p,gap,next);
+  let candidate=Array.from({length:49},(_,i)=>({x:c.x+((i%7)-3)*76,y:c.y+(Math.floor(i/7)-3)*76}))
+   .sort((a,b)=>distance(a,c)-distance(b,c)).find(legal);
+  if(!candidate&&s.layout06){
+   let nearest=Infinity;
+   for(let y=480;y<=3120;y+=88)for(let x=480;x<=3120;x+=88){
+    const p={x,y},d=distance(p,c);
+    if(d<nearest&&legal(p)){candidate=p;nearest=d;}
+   }
+  }
   if(!candidate)throw Error("No authored-crystal clearance");
   Object.assign(c,candidate);
   next.push({x:c.x,y:c.y,r:22,crystalId:c.id});

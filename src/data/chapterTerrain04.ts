@@ -58,7 +58,7 @@ export const CHAPTER_TERRAIN_04={
  ]),
 } as const satisfies Record<Chapter,ReturnType<typeof plan>>;
 
-export const terrainRocks04=(map:Chapter)=>CHAPTER_TERRAIN_04[map].features.filter(x=>x.solid)
+export const terrainRocks04=(map:Chapter,seed?:number)=>(seed===undefined?CHAPTER_TERRAIN_04[map].features:features06(map,seed)).filter(x=>x.solid)
  .map(({center,radius,structural})=>({x:center.x,y:center.y,r:radius,...(structural?{terrainStructure04:true as const}:{})}));
 
 // Concave physical perimeters. Interiors stay separate from prop/water collision.
@@ -68,3 +68,50 @@ export const CHAPTER_PERIMETER_04:Record<Chapter,readonly Vec[]>={
  garden:[[400,400],[3200,400],[3200,1120],[3410,1120],[3410,2480],[3200,2480],[3200,3200],[400,3200],[400,2480],[190,2480],[190,1120],[400,1120]].map(([x,y])=>point(x,y)),
  castle:[[300,430],[3300,430],[3300,1210],[3100,1210],[3100,2390],[3300,2390],[3300,3190],[2540,3190],[2540,3350],[1060,3350],[1060,3190],[300,3190],[300,2390],[500,2390],[500,1210],[300,1210]].map(([x,y])=>point(x,y)),
 };
+
+// Recreate the layout from the immutable run seed, without advancing combat RNG.
+// Keep one open cross through the arena. All prop edges have at least 158 units
+// of clearance, enough for both the character and a large pursuing boss.
+const layouts=new Map<string,readonly Landmark[]>();
+export function features06(map:Chapter,seed:number):readonly Landmark[]{
+ const key=map+":"+seed,hit=layouts.get(key);
+ if(hit)return hit;
+ let x=(seed^({forest:234,cavern:376,garden:559,castle:817}[map]))>>>0;
+ const rand=()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};
+ const items:Landmark[]=[],spawn=CHAPTER_TERRAIN_04[map].spawn;
+ const add=(cx:number,cy:number,r:number,art:string)=>{
+   if(Math.abs(cx-1800)<r+108||Math.abs(cy-1800)<r+108||
+      Math.hypot(cx-1800,cy-1800)<r+445||Math.hypot(cx-spawn.x,cy-spawn.y)<r+288||
+      items.some(o=>Math.hypot(cx-o.center.x,cy-o.center.y)<r+o.radius+158))return false;
+   const feature=landmark("island-"+items.length,cx,cy,r,art);
+   const cover=art==="garden.hedge"||art==="cavern.ridge"||art.startsWith("castle.");
+   items.push(cover?{...feature,structural:true}:feature);
+   return true;
+ };
+ for(const dx of [-1,1])for(const dy of [-1,1]){
+  const stop=items.length+({forest:6,cavern:4,garden:5,castle:5}[map]);
+  if(map==="castle"){
+   // Paired cloisters around the long north/south processional lane.
+   const col=360+Math.round(rand()*140);
+   for(const row of [410,810,1170])add(1800+col*dx,1800+row*dy,68,"castle.pillar");
+  }
+  if(map==="garden"){
+   const side=rand()<.5;
+   for(const step of [375,745,1115]){
+    const h=665+Math.round(rand()*98);
+    add(1800+(side?h:step)*dx,1800+(side?step:h)*dy,85,"garden.hedge");
+   }
+  }
+  for(let n=0;items.length<stop&&n<140;n++){
+   const a=285+Math.round(rand()*830), b=285+Math.round(rand()*835);
+   const size=66+Math.floor(rand()*({forest:63,cavern:52,garden:28,castle:32}[map]));
+   if(map==="forest"&&a+b>2020)continue;
+   const art=map==="forest"?(rand()<.24?"forest.water":"forest.grove"):
+    map==="cavern"?(items.length>0&&rand()<.24?"cavern.pool":"cavern.ridge"):
+    map==="garden"?(rand()<.5?"garden.fountain":"garden.tea"):"castle.wall-pier";
+   add(1800+dx*a,1800+dy*b,size,art);
+  }
+ }
+ if(layouts.size>=32)layouts.delete(layouts.keys().next().value!);
+ layouts.set(key,items);return items;
+}

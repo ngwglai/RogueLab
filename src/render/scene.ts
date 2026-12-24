@@ -1,3 +1,5 @@
+import {motif06,paintMark06,paintLane06} from "./hazards06";
+import {selectArt05,bossPose05,heroPose05} from "../data/art05";
 import {segmentDistance} from "../core/math";
 import {arrivalBodyProgress04,rememberBossPose04,retiredBossBodies04,washedBossPoseTexture04} from "./v04BossLifecycle";
 import {RangerGait04,rangerWalkFrame04,v04RangerWalkEnabled,v04WalkId} from "./v04RangerGait";
@@ -6,7 +8,7 @@ import {stepVisualEvents04} from "../core/chapterVisualEvents04";
 import {appendV04TerrainKeys,v04TerrainDecoration,v04TerrainFloor,v04TerrainProp,v04TerrainWallRuns,terrainWallAnchorKey04} from "./v04TerrainSprites";
 import {paintTerrainBoundary04,terrainPresentation04,terrainProp04,terrainPropTexture04} from "./chapterTerrainPaint04";
 import {chapterClientToWorld,type ViewRect,CHAPTER_FIXED_STEP,CHAPTER_MAX_FRAME,CHAPTER_STEP_EPSILON,type ChapterViewSize} from "../input/chapterBattleView";
-import {paintAuthoredSkillVfx04,paintHostedCombatVfx04,paintHostilePrisms04,v04SkillVfxEnabled} from "./v04SkillVfx";
+import {paintCavern05,paintAuthoredSkillVfx04,paintHostedCombatVfx04,paintHostilePrisms04,v04SkillVfxEnabled} from "./v04SkillVfx";
 import {appendV04BossKeys,v04BossArtEnabled,v04BossAction,v04BossNeutral,v04OrdinaryEnemy} from "./v04BossArt";
 import {drawTwinLance04,twinLanceTrace04} from "./v04TwinReadability";
 import { liveV04PlayerFrame, v04PlayerArtEnabled, v04PlayerArtId } from "./v04PlayerArt";
@@ -16,15 +18,18 @@ import {chapterPresentationMode} from "../core/chapterEdition";
 import { paintChapterHostileCore, paintChapterProjectileHitPoint } from "./chapterProjectileGuides";
 import { chapterDamageNumber, chapterOptionalParticle, chapterPlayerAlpha, type ChapterDisplayPrefs } from "../input/chapterDisplayPrefs";
 import { chapterNativeSkillCode, type ChapterDesktopKeys, type ChapterKeyAction } from "../input/chapterDesktopKeys";
-import { projectCastleMark } from "./castleMarkReadability";
 import { castleSeriesState, cavernMultiRoute, gardenMultiRoute } from "../core/cavern25Context";
 import { chapterEncounterArtKeys,cross25BodyArt } from "./cross25Art";
-import { moonRingRadius } from "../core/castleMoonRings";
-import { usesCastleBossWorld,worldCastleNotices } from "../core/castleBossWorld";
-import { gardenWorldNotices,hasGardenContext } from "../core/gardenWorld";
-import { twinLinkVisible } from "../core/cavernTwins";
-import { cavernTelegraphs, hasCavernBossContext } from "../core/cavernWorld";
-import { prismPath, queenOrbit } from "../core/cavernQueen";
+import {usesCastleBossWorld} from "../core/castleBossWorld";
+import {hasGardenContext} from "../core/gardenWorld";
+import {hasCavernBossContext} from "../core/cavernWorld";
+import {atlasKey,frames as charmFrames,commonKey,commonFrame} from "./fx/atlas";
+import {paintGarden} from "./fx/garden";
+import {paintCastle} from "./fx/castle";
+import {paintCavern} from "./fx/cavern";
+import {paintSkillSprites} from "./fx/skills";
+import {creatureTell} from "./fx/creatures";
+import {type Paint,glint,sparks,sweep} from "./fx/brushes";
 import { paintForestBossReadability, paintTinaFlight } from "./forestBossReadability";
 import { artTasks, experimentalRoleArtTasks } from "./prepareArt";
 import {isExperimentalForestCharacter} from "../core/rulesets";
@@ -32,7 +37,7 @@ import { FOREST_LUNA_ID, FOREST_MEILU_ID, FOREST_FEIYE_ID } from "../data/charac
 import { lunaState } from "../core/forestLunaState";
 import { feiyeExtraQ } from "../core/forestFeiyeState";
 import { isFeiyeOrb,paintFeiyeOrb } from "./forestFeiyeVfx";
-import { paintLunaCharge, paintLunaStrip } from "./forestLunaVfx";
+import { paintLunaCharge } from "./forestLunaVfx";
 import { startup, type Preparation } from "../services/preload";
 import {
   EFFECT_SHEETS,
@@ -43,7 +48,7 @@ import {
 import { BattleFeedback } from "./battleFeedback";
 import { paintBattleEffects, transientEffect } from "./battleEffects";
 import type { TouchControls } from "../input/touchControls";
-import { clampAim } from "../input/touchState";
+
 import { DesktopSmartCast, desktopDashAim } from "../input/smartCast";
 import { forestRRecastLocked } from "../core/forestCooldownCards";
 import { forestCombat, forestShape } from "../core/forestCombatState";
@@ -61,14 +66,14 @@ import { ensureRevival, inPresentation, REVIVAL_RULES } from "../core/revival";
 import { environment } from "../core/environment";
 import { mapDefinition } from "../data/maps";
 import { CASTLE_MAP_ID } from "../data/castleMap";
-import { castleVisualState, paintCastleBackdrop, paintCastleEnemyOutline } from "./castleScene";
+import { castleVisualState, paintCastleBackdrop } from "./castleScene";
 import Phaser from "phaser";
 import { makeChapterEdgeDanger } from "./chapterEdgeDanger";
-import type { Settings, Input, Vec, Zone } from "../core/types";
+import type { Settings, Input, Vec } from "../core/types";
 import { World } from "../core/world";
 import { ASSET_IDS, assetPack, decodeImage } from "../services/assets";
 import { defaultArt } from "./art";
-import { ENEMIES, SKILLS, LIMITS } from "../data/content";
+import { ENEMIES, LIMITS } from "../data/content";
 export class GameScene extends Phaser.Scene {
   world?: World;
   touch?: TouchControls;
@@ -297,6 +302,7 @@ export class GameScene extends Phaser.Scene {
     if(s.chapterTerrain04&&v04BossArtEnabled())appendV04BossKeys(keys,s.environment?.mapId);
     const walk=s.chapterTerrain04&&v04RangerWalkEnabled()?v04WalkId(s.character):undefined;
     if(walk)keys.add(walk);
+    selectArt05(keys,s);
     appendV04TerrainKeys(keys,s);
     if(!keys.size)return;
     await Promise.allSettled(artTasks(this.textures,false,false,false,keys).map(item=>item.prepare(0)));
@@ -467,6 +473,11 @@ export class GameScene extends Phaser.Scene {
       );
     return sprite;
   }
+  private hasEffect(name:string){
+    const id="vfx."+name;
+    return this.textures.exists("custom:"+id)||this.textures.exists("builtin:"+id)||
+      (this.textures.exists(commonKey)&&commonFrame(id)!==undefined);
+  }
   private effectSprite = (
     name: string,
     p: Vec,
@@ -480,12 +491,9 @@ export class GameScene extends Phaser.Scene {
   ) => {
     if (!essential && this.fxUsed >= this.fxLimit) return false;
     const id = "vfx." + name,
-      custom = assetPack.assets[id];
-    if (
-      !this.textures.exists("builtin:" + id) &&
-      !this.textures.exists("custom:" + id)
-    )
-      return false;
+      custom = this.textures.exists("custom:"+id)?assetPack.assets[id]:undefined;
+    const packed=!custom&&this.textures.exists(commonKey)&&commonFrame(id)!==undefined;
+    if(!packed&&!this.hasEffect(name))return false;
     const sheet = custom
       ? custom.frames
         ? custom
@@ -504,15 +512,16 @@ export class GameScene extends Phaser.Scene {
           )
         : undefined;
     const sprite = this.sprite(
-      id,
+      packed?commonKey:id,
       p,
       Math.max(width, height),
       angle,
       alpha,
       undefined,
-      frame,
+      packed?undefined:frame,
     );
     if (sprite) {
+      if(packed)sprite.setFrame(commonFrame(id,frame)!);
       sprite
         .setDisplaySize(
           width * (custom?.scale || 1),
@@ -620,45 +629,6 @@ export class GameScene extends Phaser.Scene {
         center:{x:this.cx,y:this.cy},width:this.viewWidth,height:this.viewHeight,
       });
   }
-  private zonePath(
-    g: Phaser.GameObjects.Graphics,
-    z: Zone,
-    x: number,
-    y: number,
-  ) {
-    const h = z.shape;
-    if (h?.kind === "bar" && this.world?.s.ruleset === "forest-sample-v1" && (z.kind === "forestBite" || z.kind === "forestHunt")) {
-      // The moving wolf tests its body swept along this authored segment, not a rectangle.
-      const a = h.angle, dx = Math.cos(a) * h.length / 2, dy = Math.sin(a) * h.length / 2,
-        nx = -Math.sin(a) * z.r, ny = Math.cos(a) * z.r;
-      g.moveTo(x - dx - nx, y - dy - ny);
-      g.lineTo(x + dx - nx, y + dy - ny);
-      g.arc(x + dx, y + dy, z.r, a - Math.PI / 2, a + Math.PI / 2, false);
-      g.lineTo(x - dx + nx, y - dy + ny);
-      g.arc(x - dx, y - dy, z.r, a + Math.PI / 2, a + 3 * Math.PI / 2, false);
-    } else if (h?.kind === "bar") {
-      const ca = Math.cos(h.angle),
-        sa = Math.sin(h.angle);
-      for (const [i, [a, b]] of [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-      ].entries()) {
-        const px = x + ((a * h.length) / 2) * ca - b * z.r * sa,
-          py = y + ((a * h.length) / 2) * sa + b * z.r * ca;
-        if (i === 0) g.moveTo(px, py);
-        else g.lineTo(px, py);
-      }
-    } else if (h?.kind === "fan") {
-      g.moveTo(x, y);
-      g.arc(x, y, z.r, h.angle - h.halfAngle, h.angle + h.halfAngle, false);
-    } else {
-      g.moveTo(x + z.r, y);
-      g.arc(x, y, z.r, 0, Math.PI * 2, false);
-    }
-    g.closePath();
-  }
   private draw() {
     const w = this.world!,
       s = w.s,
@@ -677,6 +647,20 @@ export class GameScene extends Phaser.Scene {
     g.clear();
     const sx = (x: number) => x - this.cx + W / 2,
       sy = (y: number) => y - this.cy + H / 2;
+    // Share the scene sprite pool. No texture creation, file requests or RNG inside a paint call.
+    let stamps=0;
+    const ready=this.textures.exists(atlasKey);
+    const fx:Paint={g,s,sx,sy,busy,view:{center:{x:this.cx,y:this.cy},width:W,height:H},
+      label:(...a)=>this.label(...a),
+      charm:(name,x,y,size,angle=0,alpha=1,depth=3)=>{
+        if(!ready||stamps>=(busy?48:96))return false;
+        if(x< -size||y< -size||x>W+size||y>H+size)return true;
+        const stamp=this.sprite(atlasKey,{x:x+this.cx-W/2,y:y+this.cy-H/2},size,angle,alpha);
+        if(!stamp)return false;
+        stamp.setFrame(charmFrames[name]).setDisplaySize(size,size).setDepth(depth);
+        stamps++;
+        return true;
+      }};
     const env = environment(s),
       map = mapDefinition(env.mapId);
     const castle = env.mapId === CASTLE_MAP_ID && env.castleBell ? castleVisualState(s) : undefined;
@@ -693,13 +677,13 @@ export class GameScene extends Phaser.Scene {
       mask.closePath().fillPath();
       this.terrainMask04??=mask.createGeometryMask();
       this.ambient04??=createChapterAmbientLayer04(this);
-      this.ambient04.refresh(s,{x:this.cx-W/2,y:this.cy-H/2,w:W,h:H},this.terrainMask04,busy);
+      if(s.layout06)this.ambient04.hide();else this.ambient04.refresh(s,{x:this.cx-W/2,y:this.cy-H/2,w:W,h:H},this.terrainMask04,busy);
     }else{
       this.ambient04?.hide();
       if(!castle)this.background.fillStyle(0xcddfc8).fillRect(0,0,W,H);
     }
     const textureReady=(id:string)=>this.textures.exists("builtin:"+id);
-    const floor04=v04TerrainFloor(s,textureReady), wallRuns=v04TerrainWallRuns(s,textureReady);
+    const floor04=s.layout06?undefined:v04TerrainFloor(s,textureReady), wallRuns=v04TerrainWallRuns(s,textureReady);
     const readyProp=(p:Vec)=>{
       const feature=terrainProp04(s,p);
       return feature&&v04TerrainProp(s,feature,textureReady);
@@ -713,7 +697,7 @@ export class GameScene extends Phaser.Scene {
         {aspect:1,originX:using.originX,originY:using.originY});
       return true;
     };
-    const groundId = floor04?.key??map.ground,
+    const groundId = floor04?.key??(s.layout06&&castle?"map.eclipse.ground":map.ground),
       customGroundId = assetPack.assets[groundId] || castle ? groundId : "map.ground";
     const groundKey = this.textures.exists("custom:" + customGroundId)
       ? "custom:" + customGroundId
@@ -727,7 +711,7 @@ export class GameScene extends Phaser.Scene {
         .tileSprite(0, 0, W, H, groundKey)
         .setOrigin(0)
         .setDepth(-1);
-      this.ground.setVisible(true);
+      this.ground.setVisible(true).setAlpha(s.layout06?(castle?.82:.69):1).setTint(s.layout06?(castle?0xb1a9c5:map.id==="garden"?0xac9baf:map.id==="forest"?0x90abb7:0xc0bed9):0xffffff);
       if(authoredTerrain&&this.terrainMask04)this.ground.setMask(this.terrainMask04);
       else if(this.ground.mask)this.ground.clearMask();
       if (this.ground.texture.key !== groundKey)
@@ -750,6 +734,7 @@ export class GameScene extends Phaser.Scene {
       for(const rock of s.rocks)drawReadyProp(rock);
     } else {
       this.castleBackdrop?.clear().setVisible(false);
+      if(!s.layout06){
       g.lineStyle(1, 0x779c80, 0.055);
       for (
         let x = Math.floor((this.cx - W / 2) / 100) * 100;
@@ -793,6 +778,7 @@ export class GameScene extends Phaser.Scene {
               );
           }
         }
+      }
       g.lineStyle(8, 0x7e9f80, 0.8);
       if(!s.chapterTerrain04)g.strokeRect(sx(0), sy(0), LIMITS.world, LIMITS.world);
       for (const rock of s.rocks) {
@@ -814,18 +800,7 @@ export class GameScene extends Phaser.Scene {
                 : undefined
             : undefined,
         );
-        if (crystal) {
-          g.lineStyle(
-            2,
-            crystal.type === "xp"
-              ? 0xffe173
-              : crystal.type === "blast"
-                ? 0xff7999
-                : 0x88daff,
-            0.85,
-          );
-          g.strokeCircle(sx(rock.x), sy(rock.y), rock.r + 4);
-        }
+        if(crystal)glint(g,sx(rock.x),sy(rock.y)-rock.r*.65,5,crystal.type==="xp"?0xffe173:crystal.type==="blast"?0xff7999:0x88daff);
       }
     }
     // Decorations are not rocks. Keep the bridge above the floor and the
@@ -870,17 +845,9 @@ export class GameScene extends Phaser.Scene {
           : f.kind === "shield"
             ? 0x79d8ff
             : 0xffd896;
-      this.sprite(
-        "map.magicCircle",
-        f,
-        f.r * 2,
-        s.time * 0.1,
-        f.delay > 0 ? 0.13 : 0.3,
-      );
-      g.fillStyle(color, f.delay > 0 ? 0.07 : 0.14);
-      g.fillCircle(sx(f.x), sy(f.y), f.r);
-      g.lineStyle(3, color, 0.8);
-      g.strokeCircle(sx(f.x), sy(f.y), f.r);
+      const u=sx(f.x),v=sy(f.y);
+      fx.charm(f.kind==="eclipse"?"moon":f.kind==="shield"?"wing":"star",u,v,52+.1*f.r,Math.sin(s.time)*.14,.91);
+      sparks(g,u,v,f.r,s.time,color,busy);
       this.label(
         f.kind === "eclipse"
           ? "⚠ 月蚀"
@@ -921,19 +888,6 @@ export class GameScene extends Phaser.Scene {
     }
     for (const z of s.zones) {
       if (z.enemy) continue;
-      const x = sx(z.x),
-        y = sy(z.y),
-        color = z.enemy
-          ? 0xff867c
-          : SKILLS[z.kind as keyof typeof SKILLS]?.color || 0xa0eac8;
-      g.fillStyle(color, z.delay > 0 ? 0.04 : 0.07);
-      g.fillCircle(x, y, z.r);
-      g.lineStyle(4, 0xb7eaff, z.delay > 0 ? 0.85 : 0.65);
-      g.strokeCircle(x, y, z.r);
-      if (z.enemy && z.delay > 0) {
-        g.lineStyle(2, 0xffd4a1, 0.8);
-        g.strokeCircle(x, y, z.r * Math.max(0.05, 1 - z.delay / 1.6));
-      }
       if (z.kind === "crystalBeam" && z.delay <= 0)
         this.sprite("projectile.crystal", z, 50, 0, 0.8);
       if (!z.enemy && assetPack.assets["skill." + z.kind])
@@ -941,211 +895,10 @@ export class GameScene extends Phaser.Scene {
       else if (!z.enemy && (z.kind === "bloom" || z.kind === "ward"))
         this.sprite("effect." + z.kind, z, z.r * 2, 0, 0.25);
     }
-    if(usesCastleBossWorld(s)){
-      const colors={red:0xff736f,blue:0x70bcff,yellow:0xffd374,violet:0xc285ff,orange:0xff9c5a,green:0x7cdfa5};
-      for(const e of s.enemies){
-        const late=e.castleLate;
-        if(e.hp>0&&late?.kind==="selena"&&late.wave){
-          const w=late.wave,t=late.t-w.at,x=sx(w.plan.origin.x),y=sy(w.plan.origin.y);
-          for(const r of w.plan.rings){
-            if(t>r.end)continue;
-            const active=t>=r.start,color=late.finale==="chant"?0xffd77f:0xcea5ff;
-            const radius=moonRingRadius(r,t);
-            g.lineStyle(active?Math.min(20,r.band*2):2,color,active?.85:.43);
-            g.beginPath();g.arc(x,y,radius,r.gap+r.halfGap,r.gap+Math.PI*2-r.halfGap,false);g.strokePath();
-            for(const a of [r.gap-r.halfGap,r.gap+r.halfGap]){
-              const cx=x+Math.cos(a)*radius,cy=y+Math.sin(a)*radius;
-              g.fillStyle(0xfff3ce,.91);g.fillCircle(cx,cy,4);
-            }
-          }
-        }
-        const b=e.castleBoss;if(!b||e.hp<=0)continue;
-        if(b.kind==="eina"){
-          for(const x of b.pigment){
-            g.fillStyle(colors[x.color],Math.min(.35,x.ttl*.1));g.fillCircle(sx(x.p.x),sy(x.p.y),x.r);
-            g.lineStyle(2,colors[x.color],.67);g.strokeCircle(sx(x.p.x),sy(x.p.y),x.r);
-          }
-          for(const x of b.mix){
-            const c=colors[x.kind];g.lineStyle(3,c,.8);
-            g.strokeCircle(sx(x.p.x),sy(x.p.y),x.kind==="green"?Math.min(26,9+x.age*6):12);
-          }
-        }else{
-          for(const x of b.instruments){
-            g.fillStyle(0x45286d,.94);g.fillCircle(sx(x.p.x),sy(x.p.y),17);
-            this.label(({violin:"琴",piano:"键",drum:"鼓",harp:"弦",flute:"笛"} as const)[x.name],x.p.x-8,x.p.y-12,"#f8d7ff",16);
-          }
-        }
-      }
-      for(const t of worldCastleNotices(s)){
-        const x=sx(t.p.x),y=sy(t.p.y),color=t.keys.includes("staff:safe")?0xada9d5:t.keys.includes("blue")?0x8fc9ff:t.keys.includes("red")?0xff9a82:t.keys.includes("solo:next")?0x9cffba:0xffdf9e;
-        g.lineStyle(2,color,.94);
-        if(t.kind==="frame")g.strokeRect(x-t.r,y-t.r,2*t.r,2*t.r);
-        else if(t.end){
-          if(t.keys==="mia-arc"){
-            const a=Math.atan2(t.end.y-t.p.y,t.end.x-t.p.x);
-            g.beginPath();g.moveTo(x,y);g.arc(x,y,151,a-.71,a+.71,false);g.lineTo(x,y);g.strokePath();
-          }else{
-            if(t.keys.startsWith("selena-")||t.keys==="mia-beam")g.lineStyle(Math.max(2,t.r*2),color,t.eta>0?.36:.72);
-            g.lineBetween(x,y,sx(t.end.x),sy(t.end.y));
-            if(t.keys==="selena-mark"&&t.heading&&t.center){
-              const view={center:{x:this.cx,y:this.cy},width:this.viewWidth,height:this.viewHeight};
-              const marks=projectCastleMark(t.center,t.heading,view);
-              if(marks){
-                for(const [key,glyph,fill,ink] of [["sun","☀",0x7f6428,"#fff0a3"],["moon","☾",0x353973,"#ced1ff"]] as const){
-                  const a=marks[key];
-                  g.fillStyle(fill,.92);g.fillCircle(sx(a.x),sy(a.y),14);
-                  this.label(glyph,a.x-8,a.y-11,ink,21);
-                }
-              }else{
-                const who=s.player,side=(who.x-t.center.x)*t.heading.x+(who.y-t.center.y)*t.heading.y>=0?"sun":"moon";
-                const title=t.mark==="moon"?"☾ 月：留在暗侧":"☀ 日：留在亮侧";
-                const text=title+(side===t.mark?" · 位置正确":" · 位置错误")+" · "+t.eta.toFixed(1);
-                const px=view.center.x-view.width/2+12,py=view.center.y-view.height/2+78;
-                g.fillStyle(0x18182b,.94);g.fillRoundedRect(sx(px)-4,sy(py)-2,212,25,6);
-                this.label(text,px,py,"#fff1d2",14);
-              }
-            }
-          }
-        }
-        else {
-          g.strokeCircle(x,y,t.r);
-          if(t.keys.startsWith("flood:")){
-            const symbol=t.keys.endsWith(":red")?"△":t.keys.endsWith(":blue")?"◇":"○";
-            this.label(symbol,t.p.x-7,t.p.y-9,"#fff4da",16);
-          }
-        }
-        if(t.index!==undefined&&(t.keys==="beat"||t.keys.startsWith("solo")||t.keys.startsWith("selena-")))
-          this.label(String(t.index),t.p.x-7,t.p.y-11,"#f9ecff",15);
-      }
-    }
-    if(hasGardenContext(s)){
-      const sweetColors={pink:0xff9ac5,green:0x70e499,gold:0xffdc7b,blue:0x90d7ff};
-      for(const sweet of castleSeriesState(s)?.sweets??[]){
-        const x=sx(sweet.p.x),y=sy(sweet.p.y);
-        g.fillStyle(sweetColors[sweet.sweet],.89).fillCircle(x,y,10);
-        g.lineStyle(2,0xfff0de,.95).strokeCircle(x,y,10);
-      }
-      const tint={green:0x70e499,gold:0xffdc7b,pink:0xff9ac5,blue:0x90d7ff,purple:0xa374e0,gray:0xa9a7b7,poison:0xc965ff,bomb:0xff7549};
-      for(const e of s.enemies){
-        const n=e.gardenNicole,a=e.gardenAili;
-        if(n&&e.hp>0){
-          const colors={red:0xff767a,blue:0x86dfff,yellow:0xffdf79,black:0xbaa7df};
-          for(const b of n.boxes){
-            const x=sx(b.p.x),y=sy(b.p.y),color=colors[b.kind];
-            g.fillStyle(color,.84);g.fillRect(x-11,y-11,22,22);
-            g.lineStyle(2,color,.36+.2*Math.sin(s.time*14));
-            if(b.kind==="blue"){g.lineBetween(x-116,y,x+116,y);g.lineBetween(x,y-116,x,y+116);}
-            else if(b.kind==="yellow")for(let j=0;j<8;j++){const a=j*Math.PI/4;g.lineBetween(x,y,x+Math.cos(a)*134,y+Math.sin(a)*134);}
-            else g.strokeCircle(x,y,b.kind==="black"?72:94);
-            this.label(Math.max(0,b.fuse).toFixed(1),b.p.x-10,b.p.y-28,"#fff0c7",14);
-          }
-          if(n.mode==="telltale"){
-            g.lineStyle(3,0xffdd92,.88);g.strokeCircle(sx(n.aim.x),sy(n.aim.y),36);
-          }
-          if(n.mode==="wind"){
-            g.lineStyle(3,0xfde68d,.95);g.strokeCircle(sx(e.x),sy(e.y),e.r+8);
-          }
-        }
-        if(a&&e.hp>0){
-          const active=a.puppets.find(p=>p.id===a.control&&p.hp>0);
-          const host=a.puppets.find(p=>p.id===a.possess&&p.hp>0);
-          const soul=a.puppets.find(p=>p.id===a.soul?.to&&p.hp>0);
-          const linked=a.puppets.find(p=>p.id===a.link?.to&&p.hp>0);
-          for(const shop of a.shops){
-            g.fillStyle(0x533152,.9);g.fillRoundedRect(sx(shop.p.x)-19,sy(shop.p.y)-19,38,38,6);
-            g.lineStyle(2,0xffbfdf,.8);g.strokeRoundedRect(sx(shop.p.x)-19,sy(shop.p.y)-19,38,38,6);
-          }
-          if(active){g.lineStyle(2,0xf28fca,.84);g.lineBetween(sx(e.x),sy(e.y),sx(active.p.x),sy(active.p.y));}
-          if(linked){g.lineStyle(3,0xffa3cd,.88);g.lineBetween(sx(s.player.x),sy(s.player.y),sx(linked.p.x),sy(linked.p.y));}
-          if(soul){
-            const t=Math.min(1,(a.soul?.progress??0)/.88);
-            g.lineStyle(2,0xeab9ff,.52);g.lineBetween(sx(e.x),sy(e.y),sx(soul.p.x),sy(soul.p.y));
-            g.fillStyle(0xffe5fc,1);g.fillCircle(sx(e.x+(soul.p.x-e.x)*t),sy(e.y+(soul.p.y-e.y)*t),5);
-          }
-          if(host){g.lineStyle(3,0xffdc79,.95);g.strokeCircle(sx(host.p.x),sy(host.p.y),21);this.label("♛",host.p.x-8,host.p.y-32,"#ffe697",18);}
-          if(a.mode==="finale")for(const puppet of a.puppets)if(puppet.hp>0&&!puppet.severed){g.lineStyle(3,0xffc49e,.83);g.strokeCircle(sx(puppet.p.x),sy(puppet.p.y),25);}
-        }
-        const b=e.gardenBoss;if(e.hp<=0||!b)continue;
-        if(b.kind==="mimi"){
-          for(const x of b.drops)if(x.ttl>0){
-            g.fillStyle(tint[x.kind],x.reversing?.55+.4*Math.sin(s.time*28):.94);
-            g.fillCircle(sx(x.p.x),sy(x.p.y),9);
-            g.lineStyle(2,tint[x.kind],.65);g.strokeCircle(sx(x.p.x),sy(x.p.y),13);
-          }
-          for(const x of b.rolls){g.fillStyle(0xfa63a6,.9);g.fillCircle(sx(x.p.x),sy(x.p.y),17);}
-          for(const x of b.pools){g.fillStyle(0xac6033,.36);g.fillCircle(sx(x.p.x),sy(x.p.y),x.r);}
-        }else{
-          for(const x of b.trails){g.fillStyle(0xffe0a0,.31);g.fillCircle(sx(x.p.x),sy(x.p.y),x.r);}
-          const ix=sx(e.x)-25,iy=sy(e.y)-e.r-40;
-          g.fillStyle(0x281a2b,.85);g.fillRect(ix,iy,50,5);
-          g.fillStyle(b.move==="stuffed"?0xff725b:0xffc579,.95);g.fillRect(ix,iy,50*b.fullness/100,5);
-        }
-      }
-      for(const t of gardenWorldNotices(s)){
-        const x=sx(t.at.x),y=sy(t.at.y),c=t.key==="feast"?0xff85b8:t.key==="cream"?0xffe38e:0xffc478;
-        g.lineStyle(2,c,.92);
-        if(t.shape==="fan"&&t.aim){
-          const a=Math.atan2(t.aim.y,t.aim.x),half=t.key==="cream"?.48:.63;
-          g.beginPath();g.moveTo(x,y);g.arc(x,y,t.r,a-half,a+half,false);g.closePath();g.strokePath();
-        }else if(t.shape==="path"&&t.aim)g.lineBetween(x,y,x+t.aim.x*185,y+t.aim.y*185);
-        else g.strokeCircle(x,y,t.r);
-      }
-    }
-    if(hasCavernBossContext(s)){
-      const beam=(a:{x:number;y:number},b:{x:number;y:number},width:number,alpha:number)=>{
-        g.lineStyle(width,0x99d6ff,alpha);g.lineBetween(sx(a.x),sy(a.y),sx(b.x),sy(b.y));
-      };
-      for(const t of cavernTelegraphs(s)){
-        g.lineStyle(2,0xffbd70,.95);
-        if(t.end&&t.kind==="capsule"){
-          beam(t.at,t.end,t.r*2,.16);g.fillStyle(0xffbd70,.11);
-          g.fillCircle(sx(t.at.x),sy(t.at.y),t.r);g.fillCircle(sx(t.end.x),sy(t.end.y),t.r);
-        }else if(t.end&&t.kind==="fan"){
-          const a=Math.atan2(t.end.y-t.at.y,t.end.x-t.at.x);
-          g.beginPath();g.moveTo(sx(t.at.x),sy(t.at.y));
-          g.arc(sx(t.at.x),sy(t.at.y),t.r,a-Math.PI/3,a+Math.PI/3,false);
-          g.closePath();g.strokePath();
-        }else g.strokeCircle(sx(t.at.x),sy(t.at.y),t.r);
-      }
-      for(const x of s.rocks)if(x.cavernObstacle?.kind==="orbit"){
-        const h=Math.max(0,x.cavernObstacle.hp/94);
-        g.fillStyle(0x9d61ff,.72);g.fillCircle(sx(x.x),sy(x.y),x.r);
-        g.lineStyle(2,0xf3ceff,.97);g.strokeCircle(sx(x.x),sy(x.y),x.r);
-        g.lineStyle(3,0xe9d8ff,.9);
-        g.lineBetween(sx(x.x-x.r),sy(x.y-x.r-6),sx(x.x-x.r+2*x.r*h),sy(x.y-x.r-6));
-      }
-      for(const z of s.zones)if(z.kind==="cavernPhantomSpear"&&z.shape){
-        const a=z.shape.angle,d=z.shape.length*.5;
-        beam({x:z.x-Math.cos(a)*d,y:z.y-Math.sin(a)*d},
-             {x:z.x+Math.cos(a)*d,y:z.y+Math.sin(a)*d},z.r*2,z.delay>0?.34:.86);
-      }
-      for(const e of s.enemies)if(e.hp>0){
-        const twin=e.cavernTwin;
-        if(twin?.leader){
-          const p=s.enemies.find(x=>x.id===twin.partner&&x.hp>0);
-          if(p&&twinLinkVisible(s,e,p))beam(e,p,twin.beam?31:twin.tell?.kind==="beam"?10:2,twin.beam?.9:twin.tell?.kind==="beam"?.58:.34);
-        }
-        if(twin?.phase==="solo"){
-          const tint=e.kind==="narlie"?0x87ebff:0xf9b1ee;
-          g.lineStyle(2,tint,.68+.22*Math.sin(s.time*7));
-          g.strokeCircle(sx(e.x),sy(e.y),e.r+9);
-          this.label("决意",e.x-12,e.y+e.r+9,e.kind==="narlie"?"#a8efff":"#ffbee9",12);
-        }
-        if(twin?.tell?.kind==="leap"||twin?.tell?.kind==="bind"){
-          const pt=twin.tell.point;g.lineStyle(3,0xf7aee7,.8);g.strokeCircle(sx(pt.x),sy(pt.y),twin.tell.kind==="leap"?114:81);
-        }
-        const q=e.cavernQueen;
-        if(q&&(q.tell>0||q.active>0)){
-          if(q.attack==="ray"||q.attack==="orbit"){
-            const paths=q.attack==="ray"?prismPath(s,q.origin,q.direction,q.phase?3:2):queenOrbit(s,e,q);
-            for(const x of paths)beam(x.a,x.b,q.active>0?22:5,q.active>0?.86:.47);
-          }else{
-            const pts=q.attack==="create"?q.points:s.rocks.filter(r=>q.targets.includes(r.crystalId??r.cavernObstacle?.id??-1));
-            g.lineStyle(3,0xf6a5ff,.86);for(const x of pts)g.strokeCircle(sx(x.x),sy(x.y),q.attack==="create"?23:86);
-          }
-        }
-      }
-    }
+    paintSkillSprites(fx,display?.ownOpacity??1);
+    paintCastle(fx);
+    paintGarden(fx);
+    paintCavern(fx);
     const ownedCrossBodies=castleSeriesState(s)||cavernMultiRoute(s)||gardenMultiRoute(s);
     const artReady=(id:string)=>this.textures.exists("builtin:"+id);
     const v04EnemyArt=v04BossArtEnabled();
@@ -1156,7 +909,6 @@ export class GameScene extends Phaser.Scene {
     }
     const authoredFoot={aspect:1.5,originY:242/256};
     for (const e of s.enemies) {
-      if (castle) paintCastleEnemyOutline(g, e, sx(e.x), sy(e.y), castle);
       const fleeing =
         e.kind === "mimic" &&
         !e.behavior?.awakened &&
@@ -1192,17 +944,18 @@ export class GameScene extends Phaser.Scene {
         castleArt&&artReady(castleArt)?castleArt:gardenArt&&artReady(gardenArt)?gardenArt:
         cavernArt&&artReady(cavernArt)?cavernArt:s.ruleset==="forest-sample-v1"&&artReady(newEnemy)?newEnemy:undefined);
       const bossAction=!twin?v04BossAction(s,e,standardBossArt,v04EnemyArt,artReady):undefined;
-      const newBoss=bossAction??v04BossNeutral(s,e,standardBossArt,v04EnemyArt,artReady);
+      const pose05=bossPose05(s,e,artReady);
+      const newBoss=pose05??bossAction??v04BossNeutral(s,e,standardBossArt,v04EnemyArt,artReady);
       if(!twin&&newBoss){
         const yOffset=e.r*(newBoss.floating?.33:.56),size=e.r*2.7;
         const alpha=(e.hit>0?.55:1)*(lifecycle?.82+.18*arrivalBodyProgress04(s,e):1);
         const drawn=this.sprite(newBoss.id,{x:e.x,y:e.y+yOffset},size,0,alpha,
-          e.hit>0?0xffffff:e.freeze>0?0x91dafa:e.burn>0?0xffb888:undefined,undefined,bossAction?.flip,authoredFoot);
-        if(drawn&&lifecycle)rememberBossPose04(s,e,{id:newBoss.id,flip:drawn.flipX,size,yOffset,foot:authoredFoot});
+          e.hit>0?0xffffff:e.freeze>0?0x91dafa:e.burn>0?0xffb888:undefined,pose05?.frame,pose05?.flip??bossAction?.flip,authoredFoot);
+        if(drawn&&lifecycle)rememberBossPose04(s,e,{id:newBoss.id,frame:pose05?2:undefined,flip:drawn.flipX,size,yOffset,foot:authoredFoot});
       }
-      const ordinary=twin||newBoss?undefined:v04OrdinaryEnemy(s,e,v04EnemyArt,artReady);
+      const ordinary=twin||newBoss||s.layout06?undefined:v04OrdinaryEnemy(s,e,v04EnemyArt,artReady);
       if(!twin&&!newBoss) this.sprite(
-        ordinary?.id??standardBossArt??(e.kind==="mimic"&&!e.behavior?.awakened?"enemy.mimicDormant":"enemy."+e.kind),
+        ordinary?.id??(s.layout06&&artReady("enemy."+e.kind)?undefined:standardBossArt)??(e.kind==="mimic"&&!e.behavior?.awakened?"enemy.mimicDormant":"enemy."+e.kind),
         ordinary?{x:e.x,y:e.y+e.r*(ordinary.floating?.33:.56)}:e,
         e.r * 2.7 * (1 + bob),
         fleeing
@@ -1222,62 +975,26 @@ export class GameScene extends Phaser.Scene {
               : undefined,
         undefined,undefined,ordinary?{aspect:1.5,originY:242/256}:undefined,
       );
-      if (e.freeze > 0 || e.burn > 0 || e.slow > 0) {
-        g.lineStyle(
-          2,
-          e.freeze > 0 ? 0x9eeaff : e.burn > 0 ? 0xffa36f : 0xbcc6ff,
-          0.75,
-        );
-        g.strokeCircle(sx(e.x), sy(e.y), e.r + 2);
-      }
+      if(e.slow>0 && e.freeze<=0)fx.charm("drop",sx(e.x)+e.r*.6,sy(e.y)-e.r,17);
       if (e.kind === "mimic" && !e.behavior?.awakened) {
         g.fillStyle(0xeb8ca7, 0.9);
         g.fillCircle(sx(e.x) + e.r + 12, sy(e.y) - e.r - 8, 3);
-        if (fleeing) {
-          g.lineStyle(2, 0xffc772, 0.9);
-          g.strokeCircle(sx(e.x), sy(e.y), e.r + 7 + bob * 14);
-        }
+        if(fleeing)sparks(g,sx(e.x),sy(e.y),e.r+10,s.time,0xffc772,true);
       }
       if (e.behavior) {
         const b = e.behavior;
         if (b.target && b.warning > 0) {
-          g.lineStyle(3, 0xff8da5, 0.85);
-          g.strokeCircle(
-            sx(b.target.x),
-            sy(b.target.y),
-            e.kind === "ghost" ? 40 : 175,
-          );
+          paintMark06(g,sx(b.target.x),sy(b.target.y),e.kind==="ghost"?40:175,e.kind==="ghost"?"veil":"frost",b.warning,s.time);
+          fx.charm(e.kind==="ghost"?"bat":"ice",sx(b.target.x),sy(b.target.y),48/(.5+b.warning),0,.85);
         }
         if (b.shield > 0 || b.reflecting > 0) {
-          g.lineStyle(3, b.shield > 0 ? 0x86dfff : 0xe492ff, 0.9);
-          g.strokeCircle(sx(e.x), sy(e.y), e.r + 8);
-        }
-        if (e.kind === "crab") {
-          g.lineStyle(5, 0xffc474, 0.9);
-          g.beginPath();
-          g.arc(
-            sx(e.x),
-            sy(e.y),
-            e.r + 8,
-            b.facing - Math.PI / 3,
-            b.facing + Math.PI / 3,
-          );
-          g.strokePath();
+          fx.charm(b.shield>0?"wing":"crystal",sx(e.x),sy(e.y)+e.r*.5,e.r*1.65,.12*Math.sin(s.time*5),.86);
         }
       }
       if (e.elite) {
-        g.lineStyle(2, 0xffd285, 0.85);
-        g.strokeCircle(sx(e.x), sy(e.y), e.r + 5);
+        fx.charm("star",sx(e.x),sy(e.y)-e.r-12,20);
       }
-      if (e.charge) {
-        g.lineStyle(3, 0xff8e7c, 0.7);
-        g.lineBetween(
-          sx(e.x),
-          sy(e.y),
-          sx(e.x + e.charge.x * 220),
-          sy(e.y + e.charge.y * 220),
-        );
-      }
+      creatureTell(fx,e);
       if (e.hp < e.maxHp && !ENEMIES[e.kind].boss) {
         g.fillStyle(0x0a2025, 0.8);
         g.fillRect(sx(e.x) - 18, sy(e.y) - e.r - 14, 36, 4);
@@ -1290,21 +1007,7 @@ export class GameScene extends Phaser.Scene {
         );
       }
     }
-    if (p.shield > 0) {
-      this.sprite(
-        assetPack.assets["skill.ward"] ? "skill.ward" : "effect.ward",
-        p,
-        94,
-        s.time * 0.08,
-        0.23,
-      );
-      g.lineStyle(2, 0xa3e4ef, 0.6);
-      g.strokeCircle(W / 2, H / 2, 43 + Math.sin(s.time * 3) * 2);
-    }
-    if (p.dash > 0) {
-      g.lineStyle(14, 0xa7ead6, 0.3);
-      g.lineBetween(W / 2, H / 2, W / 2 - p.dx * 60, H / 2 - p.dy * 60);
-    }
+    if(p.shield>0 && assetPack.assets["skill.ward"])this.sprite("skill.ward",p,94,s.time*.08,.32);
     const actor = this.characterAnimation;
     const actionId = animationId(s.character, actor.action);
     const rootId = "player." + s.character;
@@ -1365,7 +1068,7 @@ export class GameScene extends Phaser.Scene {
       custom?.fps || CHARACTER_ACTIONS[actor.action].fps,
     );
     const ward=w.meiluCue;
-    const authoredArt=liveV04PlayerFrame(s,actor.action,phase,v04PlayerArtEnabled(),key=>this.textures.exists("builtin:"+key),
+    const authoredArt=heroPose05(s,actor.action,phase,artReady)??liveV04PlayerFrame(s,actor.action,phase,v04PlayerArtEnabled(),key=>this.textures.exists("builtin:"+key),
       ward?.kind==="ward"&&s.time>=ward.at&&s.time-ward.at<.17)
       ??(!phase&&s.phase==="playing"?rangerWalkFrame04(this.rangerGait04,actor.action,s.character,!!s.chapterTerrain04,
         key=>this.textures.exists("builtin:"+key),undefined,true):undefined);
@@ -1386,11 +1089,6 @@ export class GameScene extends Phaser.Scene {
     this.game.canvas.dataset.characterAction = actor.action;
     this.game.canvas.dataset.characterFrame = String(authoredArt?.frame ?? frame);
     this.game.canvas.dataset.characterTexture = neutralArt ?? id;
-    if (s.phase === "reviving") {
-      const radius = 35 + ensureRevival(s).elapsed * 160;
-      g.lineStyle(4, 0xffe3a6, 0.85);
-      g.strokeCircle(W / 2, H / 2, radius);
-    }
     for (const key of ["orbit", "drone"] as const) {
       if (!p.weapons[key]) continue;
       const count =
@@ -1467,6 +1165,7 @@ export class GameScene extends Phaser.Scene {
       ensureRevival(s).elapsed,
       display,
     );
+    this.game.canvas.dataset.effectStamps = String(stamps);
     this.game.canvas.dataset.effectSprites = String(this.fxUsed);
     this.game.canvas.dataset.effectBudget = String(this.fxLimit);
     const danger = this.danger;
@@ -1474,7 +1173,10 @@ export class GameScene extends Phaser.Scene {
     if(s.chapterTerrain04){
       for(const enemy of s.enemies) {
         const trace=twinLanceTrace04(s,enemy);
-        if(trace)drawTwinLance04(danger,trace,p=>({x:sx(p.x),y:sy(p.y)}));
+        if(trace?.stage==="warning"){
+          const a=Math.atan2(trace.to.y-trace.from.y,trace.to.x-trace.from.x);
+          fx.charm("spear",sx(trace.from.x)+Math.cos(a)*enemy.r,sy(trace.from.y)+Math.sin(a)*enemy.r,60,a,.98,6);
+        }else if(trace)drawTwinLance04(danger,trace,p=>({x:sx(p.x),y:sy(p.y)}));
       }
     }
     this.friendly.clear();
@@ -1485,6 +1187,7 @@ export class GameScene extends Phaser.Scene {
     if(s.chapterTerrain04&&v04SkillVfxEnabled()){
       const project=(p:{x:number;y:number})=>({x:sx(p.x),y:sy(p.y)});
       paintAuthoredSkillVfx04(own,s,w.effects,project,{width:W,height:H},this.settings.quality==="high"?7:4);
+      paintCavern05(danger,s,project,{width:W,height:H});
       paintHostedCombatVfx04(danger,s,w.effects,project,{width:W,height:H},this.settings.quality==="high"?6:3);
       paintHostilePrisms04(danger,s.bullets,project,{width:W,height:H});
     }
@@ -1497,54 +1200,8 @@ export class GameScene extends Phaser.Scene {
     }
     if (forestCombat(s) && !this.paused) {
       const numbers = w.forestNumbers();
-      if(lunaState(s))paintLunaCharge(this.friendly,s,numbers,sx,sy,this.touch?.lunaPreview(s,numbers),this.settings.quality==="high");
-      const preview = this.forestCast.preview(s, this.pointerAim(), numbers) ?? this.touch?.preview(s, numbers);
-      if (preview) {
-        const g = this.friendly, x = sx(preview.origin.x), y = sy(preview.origin.y),
-          tx = sx(preview.target.x), ty = sy(preview.target.y), r = preview.radius,
-          a = Math.atan2(ty - y, tx - x);
-        g.lineStyle(2.4, 0xfff1ad, 0.98);
-        g.fillStyle(0x9df4ea, 0.12);
-        if(preview.shape==="beam") {
-          paintLunaStrip(g,x,y,a,preview.radius,preview.width??0,0xcfc4ff,.93,.055);
-        } else if (preview.shape === "fan") {
-          const h = preview.halfAngle ?? Math.PI / 6;
-          g.beginPath();
-          g.moveTo(x, y);
-          g.arc(x, y, r, a - h, a + h, false);
-          g.closePath();
-          g.fillPath();
-          g.strokePath();
-        } else if (preview.shape === "circle") {
-          g.fillCircle(tx, ty, r);
-          g.strokeCircle(tx, ty, r);
-        } else {
-          g.lineBetween(x, y, tx, ty);
-          g.lineBetween(tx, ty, tx - 13 * Math.cos(a - 0.5), ty - 13 * Math.sin(a - 0.5));
-          g.lineBetween(tx, ty, tx - 13 * Math.cos(a + 0.5), ty - 13 * Math.sin(a + 0.5));
-        }
-      }
+      if(lunaState(s))paintLunaCharge(own,s,numbers,sx,sy,undefined,this.settings.quality==="high");
     }
-    for (const z of s.zones)
-      if (!z.enemy) {
-        own.lineStyle(2, 0x123b60, 0.5);
-        own.strokeCircle(sx(z.x), sy(z.y), z.r);
-        own.lineStyle(1.2, 0xb7efff, 0.65);
-        own.strokeCircle(sx(z.x), sy(z.y), z.r);
-      }
-    for (const effect of w.effects)
-      if (
-        !effect.text &&
-        ["slash", "orbit", "fire", "ice", "ward", "bloom", "storm"].includes(
-          effect.kind,
-        )
-      ) {
-        const alpha = effect.life / effect.maxLife;
-        own.lineStyle(2, 0x123b60, alpha * 0.25);
-        own.strokeCircle(sx(effect.x), sy(effect.y), effect.r);
-        own.lineStyle(1, 0xc6f8ff, alpha * 0.4);
-        own.strokeCircle(sx(effect.x), sy(effect.y), effect.r);
-      }
     for (const b of s.bullets)
       if (!b.enemy) {
         const x = sx(b.x), y = sy(b.y);
@@ -1573,51 +1230,32 @@ export class GameScene extends Phaser.Scene {
         this.friendly.fillCircle(x, y, Math.max(1.5, b.r * 0.4));
       }
 
-    if (!forestCombat(s) && this.touch?.enabled && this.touch.state.target) {
-      const point = clampAim(p, this.touch.state.target),
-        x = sx(point.x),
-        y = sy(point.y);
-      this.friendly.lineStyle(3, 0x123b60, 0.95);
-      this.friendly.strokeCircle(x, y, 14);
-      this.friendly.lineStyle(1.5, 0xffeab3, 1);
-      this.friendly.strokeCircle(x, y, 12);
-      this.friendly.lineBetween(x - 19, y, x + 19, y);
-      this.friendly.lineBetween(x, y - 19, x, y + 19);
-    }
-
-    // Canvas fills each stage as one nonzero path: overlapping hazards must
-    // not accumulate opacity and conceal the player or the remaining gaps.
-    for (const warning of [true, false]) {
-      danger.fillStyle(0xff4020, warning ? 0.035 : 0.1);
-      danger.beginPath();
-      for (const z of s.zones)
-        if (z.enemy && z.delay > 0 === warning) {
-          const x = sx(z.x),
-            y = sy(z.y);
-          this.zonePath(danger, z, x, y);
-        }
-      danger.fillPath();
-    }
     for (const z of s.zones)
       if (z.enemy) {
         const x = sx(z.x),
           y = sy(z.y);
-
-        danger.lineStyle(6, 0x351426, 0.95);
-        danger.beginPath();
-        this.zonePath(danger, z, x, y);
-        danger.strokePath();
-        danger.lineStyle(3, z.delay > 0 ? 0xffb32c : 0xff4828, 1);
-        danger.beginPath();
-        this.zonePath(danger, z, x, y);
-        danger.strokePath();
-        if (z.shape && (z.shape.vx || z.shape.vy)) {
-          danger.lineStyle(2, 0xffe7a5, 0.8);
-          danger.lineBetween(x, y, x + z.shape.vx * 0.6, y + z.shape.vy * 0.6);
+        if(z.shape?.kind==="fan"&&z.shape.halfAngle<Math.PI-.001)
+          sweep(danger,x,y,z.r,z.shape.angle,z.shape.halfAngle,z.delay>0?1/(1+z.delay*4):1,0xff9871,busy);
+        const motif=motif06(z);
+        if(z.shape?.kind==="bar"){
+          if(z.kind==="forestSlam")paintLane06(danger,z,x,y,s.time);
+          else if(z.kind!=="forestHunt"&&z.kind!=="forestBite"&&z.kind!=="cavernPhantomSpear"){
+            const a=z.shape.angle,puppet=z.kind==="gardenPuppetLunge";
+            const step=z.delay>0?-.41:Math.min(.4,.4-z.life*3);
+            const X=x+Math.cos(a)*z.shape.length*step,Y=y+Math.sin(a)*z.shape.length*step;
+            fx.charm(puppet?"spear":"bolt",X,Y,Math.max(45,z.r*2.6),a,.96,6);
+            if(z.delay<=0)for(let i=1;i<=5;i++){
+              const d=z.shape.length*(i/6-.5);
+              glint(danger,x+d*Math.cos(a),y+d*Math.sin(a),z.r*(.5+.25*Math.sin(i+s.time*27)),0xffdc94);
+            }
+          }
         }
-        if (z.delay > 0 && !z.shape) {
-          danger.lineStyle(2, 0xfff1bc, 0.9);
-          danger.strokeCircle(x, y, z.r * Math.max(0.06, 1 - z.delay / 1.6));
+        if(motif)paintMark06(danger,x,y,z.r,motif,z.delay,s.time,z.life);
+        if(motif==="meteor"||motif==="nova"){
+          const h=Math.min(1,Math.max(0,z.delay))*Math.min(z.r*1.2,110);
+          fx.charm(motif==="meteor"?"comet":"star",x+h*.4,y-h,Math.min(80,z.r*.9),.32,.94,8);
+        }else if(motif==="frost"||motif==="petals"||motif==="veil"){
+          fx.charm(motif==="veil"?"bat":motif==="frost"?"ice":"blossom",x,y,Math.min(85,z.r*1.16),.14*Math.sin(s.time*4),.9);
         }
       }
     paintForestBossReadability(danger, s, sx, sy, W, H, w.effects);
@@ -1628,20 +1266,19 @@ export class GameScene extends Phaser.Scene {
           y = sy(b.y),
           r = Math.max(3, b.r);
         if (b.motion && b.motion.wait > 0) {
-          const speed = Math.max(1, Math.hypot(b.vx, b.vy));
-          danger.lineStyle(3, 0xffbd58, 0.85);
-          danger.strokeCircle(x, y, r + 5);
-          danger.lineBetween(
-            x,
-            y,
-            x + (b.vx / speed) * 65,
-            y + (b.vy / speed) * 65,
-          );
+          glint(danger,x,y,r*(1.65+.35*Math.sin(s.time*14)),0xffcd94);
           continue;
         }
-        if (b.motion && b.motion.track > 0) {
-          danger.lineStyle(2, 0xffeeb0, 1);
-          danger.strokeRect(x - r - 3, y - r - 3, (r + 3) * 2, (r + 3) * 2);
+        if(s.layout06){
+          const length=Math.max(1,Math.hypot(b.vx,b.vy)),dx=b.vx/length,dy=b.vy/length;
+          const cold=b.source==="witch"||b.source==="narlie"||b.source==="crystalQueen"||b.source==="selena";
+          const c=cold?0xff66c3:0xff6930;
+          danger.fillStyle(c,.53).fillTriangle(x-dy*r,y+dx*r,x+dy*r,y-dx*r,x-dx*(r+14),y-dy*(r+14));
+          danger.fillStyle(0x351426,.98).fillCircle(x,y,r+2);
+          danger.fillStyle(c,1).fillCircle(x,y,r+.45);
+          danger.fillStyle(0xffffcb,1).fillTriangle(x+dx*r,y+dy*r,x-dy*r*.65,y+dx*r*.65,x+dy*r*.65,y-dx*r*.65);
+          if(display?.hostileContrast)paintChapterHostileCore(danger,b,x,y);
+          continue;
         }
         danger.fillStyle(0x321122, 1);
         danger.fillCircle(x, y, r + 3);
@@ -1659,21 +1296,12 @@ export class GameScene extends Phaser.Scene {
         );
         if(display?.hostileContrast)paintChapterHostileCore(danger,b,x,y);
       }
-    for (const f of env.fields)
-      if (f.kind === "eclipse") {
-        danger.lineStyle(6, 0x351426, 1);
-        danger.strokeCircle(sx(f.x), sy(f.y), f.r);
-        danger.lineStyle(3, f.delay > 0 ? 0xffb32c : 0xff4828, 1);
-        danger.strokeCircle(sx(f.x), sy(f.y), f.r);
-      }
-    danger.lineStyle(2, 0xffffe5, 0.85);
-    danger.strokeCircle(sx(p.x), sy(p.y), 21);
     if(display?.hitPoint&&s.phase==="playing"&&p.hp>0)
       paintChapterProjectileHitPoint(danger,sx(p.x),sy(p.y));
     const limit = busy ? 25 : 90;
     for (const e of w.effects.slice(-limit)) {
       const a = e.life / e.maxLife;
-      if (e.kind === "heal" && !this.textures.exists("builtin:vfx.heal"))
+      if (e.kind === "heal" && !this.hasEffect("heal"))
         this.sprite("effect.heal", e, 32, 0, a * 0.8);
       if (e.text) {
         if(display?.damageNumbers===false&&chapterDamageNumber(e.kind))continue;
@@ -1690,22 +1318,12 @@ export class GameScene extends Phaser.Scene {
       const art = transientEffect(e.kind);
       if (
         art &&
-        (this.textures.exists("builtin:vfx." + art) ||
-          this.textures.exists("custom:vfx." + art))
+        this.hasEffect(art)
       )
         continue;
-      g.lineStyle(
-        3,
-        e.kind === "hurt"
-          ? 0xff8e83
-          : e.kind === "fire"
-            ? 0xffb383
-            : e.kind === "ice"
-              ? 0xa9dfff
-              : 0xbcebd1,
-        a * 0.35,
-      );
-      g.strokeCircle(sx(e.x), sy(e.y), e.r * (1 - a * 0.4));
+      // Authored player/host events are rendered in their own passes.
+      if(!/^(forest|meilu|eirin|lief|luna|feiye|heavyReady)/.test(e.kind))
+        sparks(g,sx(e.x),sy(e.y),Math.min(e.r,64),1-a,e.kind==="hurt"?0xff856e:0xffefba,busy);
     }
     // A minimal minimap always shows boundaries and living bosses.
     if (!this.battleView && W > 700) {

@@ -1,3 +1,4 @@
+import {attack06} from "./balance06";
 import {noteBossMotion04} from "./chapterBossMotion04";
 import { inPrivateChapter } from "./chapterRules";
 import { castleQaOnlyEnemy } from "../data/castleBossSample";
@@ -22,7 +23,7 @@ function discharge(c:Combat,owner:Enemy,events:CastleFx[]){
  for(const x of events){
   if(x.type==="beat"&&owner.kind==="shion"&&s.chapterTerrain04)noteBossMotion04(s,owner,"release",p.x-owner.x);
   if(x.type==="hit"){
-   const hp=p.hp+p.shield;c.hurt(x.damage);if(p.hp+p.shield<hp)landed=true;
+   const hp=p.hp+p.shield;c.hurt(x.damage*attack06(c.s));if(p.hp+p.shield<hp)landed=true;
    if(x.delta&&p.hp>0&&p.hp+p.shield<hp)move(p,x.delta.x,x.delta.y,16,s.rocks);
   }else if(x.type==="slow"){
    addBuff(s,"slow",x.ttl,"enemy");
@@ -34,12 +35,12 @@ function discharge(c:Combat,owner:Enemy,events:CastleFx[]){
   else if(x.type==="shot"){
    if(x.kind==="paint-delayed-thunder"||x.kind==="paint-delayed-star"){
     const thunder=x.kind==="paint-delayed-thunder";
-    const z=c.zone(x.p,thunder?42:58,thunder?23:27,x.kind,true,thunder?.62:.93,.21,"eina");
+    const z=c.zone(x.p,thunder?42:58,(thunder?23:27)*attack06(c.s),x.kind,true,thunder?.62:.93,.21,"eina");
     if(z)z.shape={kind:"fan",angle:0,length:z.r,halfAngle:Math.PI,owner:owner.id,omega:0,vx:0,vy:0};
    }else{
     const speed=Math.hypot(x.v.x,x.v.y)||1;
     const wave=x.kind==="paint-pushing-wave",beast=x.kind==="paint-beast-charge";
-    c.shoot(x.p,{x:x.v.x/speed,y:x.v.y/speed},wave?17:beast?28:12,x.kind,"eina",true,
+    c.shoot(x.p,{x:x.v.x/speed,y:x.v.y/speed},(wave?17:beast?28:12)*attack06(c.s),x.kind,"eina",true,
      {vx:x.v.x,vy:x.v.y,r:wave?29:beast?23:8,life:beast?1.2:2.9,motion:{wait:0,turn:0,track:0,bounces:0,owner:owner.id}});
    }
   }

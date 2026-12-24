@@ -1,0 +1,62 @@
+name: Verify 08 integration
+on:
+  push:
+    branches: [codex/starry08-balance]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run tests/revision06.test.ts tests/campaign-lab.test.ts tests/campaign.test.ts tests/effects07.test.ts
+      - name: Build development preview with isolated save slot
+        env:
+          ROGUELAB_PAGES: '1'
+          ROGUELAB_PAGES_EDITION: chapters-complete-v1
+          VITE_CHAPTER_EDITION: chapters-complete-v1
+          # Public Pages stays fully unlocked during development. Switch to release only for an explicit release.
+          VITE_PROGRESS_MODE: preview
+          VITE_CHAPTER_TERRAIN: chapter-terrain-04-v1
+          VITE_CHAPTER_TERRAIN_ART: '1'
+          VITE_CHAPTER_PORTRAIT_ART: '1'
+          VITE_CHAPTER_CHARACTER_ART: '1'
+          VITE_RANGER_GAIT_04: '1'
+          VITE_CHAPTER_BOSS_ART: '1'
+          VITE_CHAPTER_TWIN_ART: '1'
+          VITE_CHAPTER_LIBRARY_ART: '1'
+          VITE_CHAPTER_SKILL_VFX: '1'
+        run: |
+          sed -i 's/"starfall-survivor"/"roguelab-starfall"/g' src/services/storage.ts
+          npm run build
+          test -s dist/index.html
+          test -s dist/ai.html
+          test -s dist/legacy.html
+          test -s dist/chapters/chapters-qa.html
+          grep -qF './chapters/chapters-qa.html' dist/index.html
+          grep -lF '"roguelab-four-chapters-04-rooms-v1-preview"' dist/chapters/assets/*.js > /dev/null
+          if grep -lF '"roguelab-four-chapters-04-rooms-v1"' dist/chapters/assets/*.js; then
+            echo 'Unexpected release save identity in development preview build' >&2
+            exit 1
+          fi
+          for map in cavern garden castle; do
+            test -s "dist/chapters/assets/v04-terrain/features/${map}.wall-run.webp"
+          done
+          for role in ranger warrior forest-luna forest-meilu forest-feiye; do
+            test -s "dist/chapters/assets/v04-players/${role}.webp"
+            test -s "dist/chapters/assets/v04-players/${role}-walk.webp"
+          done
+      - name: Compare packaged visuals and audio effects with 08
+        working-directory: dist/chapters
+        run: |
+          find assets audio -type f ! -name '*.js' ! -path 'audio/battle-*.mp3' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/manifest08"
+          wc -l "$RUNNER_TEMP/manifest08"
+          sha256sum "$RUNNER_TEMP/manifest08"
+          test "$(sha256sum "$RUNNER_TEMP/manifest08" | cut -d' ' -f1)" = 9bef9c325c9bb4cdb2ab4f9840d1969e57906b07fca315f35e00d9b1637fd3f5

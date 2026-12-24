@@ -1,6 +1,6 @@
 import { chapterOptionalParticle } from "../input/chapterDisplayPrefs";
 import type { Run, Effect, Vec } from "../core/types";
-import { bossEffect, skillEffect, FX_DEPTH } from "../data/effects";
+import { skillEffect, FX_DEPTH } from "../data/effects";
 import type { VisualPulse } from "./battleFeedback";
 export type FxDraw = (
   name: string,
@@ -27,7 +27,7 @@ const TRANSIENT_EFFECTS: Record<string, string> = {
   shield: "shield",
   portal: "mirror",
   reflect: "mirror",
-  warning: "warning",
+  warning: "critical",
   crystal: "frost",
   candy: "candy",
   mimicEscape: "candy",
@@ -63,7 +63,7 @@ export function paintBattleEffects(
     );
   else if (s.phase === "dying" || s.phase === "revive")
     draw("dissolve", p, 105, undefined, presentation * 0.25, 0.5, undefined, 9);
-  if (p.shield > 0)
+  if (p.shield > 0 && !s.chapterTerrain04)
     draw("shield", p, 98, undefined, t * 0.12, 0.65, undefined, 9);
   if (p.dash > 0)
     draw(
@@ -76,62 +76,15 @@ export function paintBattleEffects(
       undefined,
       9,
     );
-  else if (p.invincible > 0 && s.phase === "playing")
-    draw("revive", p, 72, undefined, -t * 0.3, 0.3, undefined, 9);
-  const buffs = s.environment?.buffs || [];
-  if (
-    buffs.some((b) => b.life > 0 && ["haste", "speed", "moon"].includes(b.kind))
-  )
-    draw("heal", p, 64, undefined, t * 0.18, 0.35, undefined, 1);
-  if ((p.upgrades.armor || 0) > 0)
-    draw("phase", p, 63, undefined, 0, 0.22, undefined, 1);
   for (const z of s.zones) {
-    const h = z.shape,
-      warning = z.delay > 0;
-    if (z.enemy) {
-      const art = bossEffect(z.source, h?.kind);
-      if (h?.kind === "bar")
-        draw(
-          art,
-          z,
-          h.length,
-          z.r * 2,
-          h.angle,
-          warning ? 0.16 : 0.5,
-          undefined,
-          11,
-        );
-      else if (h?.kind === "fan") {
-        // The artwork is inscribed within the real sector; it never replaces its boundary.
-        const center = {
-          x: z.x + Math.cos(h.angle) * z.r * 0.52,
-          y: z.y + Math.sin(h.angle) * z.r * 0.52,
-        };
-        draw(
-          art,
-          center,
-          z.r * 0.78,
-          z.r * Math.sin(h.halfAngle) * 0.8,
-          h.angle,
-          warning ? 0.18 : 0.5,
-          undefined,
-          11,
-        );
-      } else {
-        draw(
-          "warning",
-          z,
-          z.r * 1.9,
-          undefined,
-          t * 0.12,
-          warning ? 0.22 : 0.38,
-          undefined,
-          11,
-        );
-        if (!warning && art !== "warning")
-          draw(art, z, z.r * 1.15, undefined, t * 0.08, 0.4, undefined, 11);
-      }
-    } else {
+    const h=z.shape,warning=z.delay>0;
+    if(z.enemy){
+      if(z.kind==="beam"&&h?.kind==="bar"&&!warning)
+        draw("beam",z,h.length,z.r*2,h.angle,.72,undefined,11);
+      else if(!h&&z.kind==="storm")
+        draw("starfall",z,z.r*1.65,undefined,t*.1,.7,undefined,7);
+      continue;
+    }else{
       draw(
         skillEffect(z.kind),
         z,
@@ -161,9 +114,9 @@ export function paintBattleEffects(
     const name =
       (
         {
-          spawn: "mirror",
+          spawn: "critical",
           hit: "impact",
-          level: "phase",
+          level: "starfall",
           reward: "critical",
         } as Record<string, string>
       )[v.kind] || v.kind;
@@ -195,48 +148,9 @@ export function paintBattleEffects(
       );
   }
   for (const e of s.enemies) {
-    if (e.elite)
-      draw("phase", e, e.r * 3, undefined, t * 0.18, 0.45, undefined, 1);
     if (e.freeze > 0)
       draw("frost", e, e.r * 2.6, undefined, -t * 0.08, 0.45, undefined, 3);
     else if (e.burn > 0)
       draw("fireball", e, e.r * 2, undefined, -Math.PI / 2, 0.45, undefined, 3);
-    if (e.behavior?.shield || e.behavior?.reflecting)
-      draw(
-        e.behavior.shield > 0 ? "shield" : "mirror",
-        e,
-        e.r * 2.9,
-        undefined,
-        t * 0.2,
-        0.4,
-        undefined,
-        3,
-      );
-    if (e.charge)
-      draw(
-        "fan",
-        e,
-        Math.min(100, e.r * 3),
-        e.r * 2,
-        Math.atan2(e.charge.y, e.charge.x),
-        0.45,
-        undefined,
-        11,
-      );
   }
-  for (const f of s.environment?.fields || [])
-    draw(
-      f.kind === "eclipse"
-        ? "warning"
-        : f.kind === "shield"
-          ? "shield"
-          : "heal",
-      f,
-      f.r * 1.8,
-      undefined,
-      t * 0.1,
-      f.delay > 0 ? 0.15 : 0.3,
-      undefined,
-      f.kind === "eclipse" ? 11 : 1,
-    );
 }

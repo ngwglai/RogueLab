@@ -21,23 +21,13 @@ export function capsuleOutline04(from:Vec,to:Vec,r:number,n=14):Vec[]{
  }));
 }
 export function drawTwinLance04(g:Phaser.GameObjects.Graphics,trace:Trace,project:CanvasProject) {
- const {from,to,radius,stage,age}=trace;
- const points=capsuleOutline04(from,to,radius).map(project);
- const rem=stage==="warning"?1:1-age/.15;
- const path=()=>{
-  g.beginPath();
-  for(let i=0;i<points.length;i++){
-   const p=points[i]; if(i===0)g.moveTo(p.x,p.y);else g.lineTo(p.x,p.y);
-  }
-  g.closePath();
- };
- g.lineStyle(4,0x321b38,.95*rem);path();g.strokePath();
- g.lineStyle(2,stage==="warning"?0xffa4b1:0xffdde3,.94*rem);path();g.strokePath();
- if(stage==="impact"){
-  // Swept release streak along the measured segment ONLY. Outer capsule line
-  // teaches danger geometry; this thinner solid slash is decorative.
-  const a=project(from),b=project(to);
-  g.lineStyle(12,0xca598d,rem*.68);g.lineBetween(a.x,a.y,b.x,b.y);
-  g.lineStyle(5,0xffdbc4,rem*.98);g.lineBetween(a.x,a.y,b.x,b.y);
+ if(trace.stage!=="impact")return;
+ const {from,to,age}=trace,rem=1-age/.15;
+ const a=project(from),b=project(to),theta=Math.atan2(b.y-a.y,b.x-a.x);
+ const x=a.x+(b.x-a.x)*.72,y=a.y+(b.y-a.y)*.72;
+ for(const side of [-1,1]){
+   const u=Math.sin(theta)*side,v=-Math.cos(theta)*side;
+   g.fillStyle(0xca598d,rem*.78).fillTriangle(a.x,a.y,b.x,b.y,x+u*11,y+v*11);
+   g.fillStyle(0xfff6d7,rem).fillTriangle(a.x,a.y,b.x,b.y,x+u*5,y+v*5);
  }
 }

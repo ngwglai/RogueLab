@@ -265,7 +265,7 @@ export class Combat {
       }
     } else afterHit(this, e, source, critical, context);
   }
-  hurt(amount: number, kind?: "ambient") {
+  hurt(amount: number, kind?: "ambient", _owner?: number) {
     const p = this.s.player;
     if (this.s.phase !== "playing" || p.hp <= 0) return;
     if (p.invincible > 0) {
@@ -716,13 +716,13 @@ export class Combat {
     const borrowed=z.shape?.owner??z.garden25Owner;
     if(borrowed!==undefined&&castleBorrowedGarden(s,borrowed)&&s.rocks.some(r=>segmentDistance(r,z,p)<r.r))return;
     if (!forestCombat(s)) {
-      this.hurt(z.damage);
+      this.hurt(z.damage, undefined, z.shape?.owner);
       return;
     }
     // A locked wolf physically hits from its moving body; this zone is the warning only.
     if (z.kind === "forestBite" || z.kind === "forestHunt") return;
     const previous = p.hp + p.shield;
-    this.hurt(z.damage);
+    this.hurt(z.damage, undefined, z.shape?.owner);
     if (p.hp + p.shield >= previous || s.phase !== "playing") return;
     if (z.kind === "forestLoneRoar") addBuff(s, "slow", 1.6, "enemy");
     if (z.kind === "forestSlam" && z.shape) {
@@ -862,7 +862,7 @@ export class Combat {
             this.effect(b,"reflect",34,"镜面反射");
             continue;
           }
-          this.hurt(b.damage);
+          this.hurt(b.damage, undefined, b.motion?.owner);
           if(usesCastleBossWorld(s)&&b.kind==="paint-pushing-wave"&&s.player.hp>0&&s.player.hp+s.player.shield<total){
             const dir=unit(b.vx,b.vy);move(s.player,dir.x*54,dir.y*54,16,s.rocks);
           }

@@ -1,4 +1,7 @@
+import {ChapterPlaylist06} from "./services/chapterPlaylist06";
+declare const __LOCAL_PLAYLIST_06__:boolean;
 import {progressionArt} from "./ui/chapterProgressArt";
+import {resourceUrl} from "./services/resourceUrl";
 import {v04LibraryBossImage,v04LibrarySkillImage} from "./data/v04LibraryArt";
 import {chapterTerrain04Enabled} from "./core/chapterTerrain04";
 import { mountChapterCampaignMenu } from "./ui/campaignChapterMenu";
@@ -108,7 +111,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
   const initialVolume=storage?readChapterVolume(storage):.4;
   const feedback=withChapterAudio?new ChapterFeedbackAudio(initialVolume):undefined;
   const musicVolume=storage?readChapterMusicVolume(storage):.32;
-  const music=feedback?new ChapterMusic(musicVolume):undefined;
+  const music=feedback?(__LOCAL_PLAYLIST_06__?new ChapterPlaylist06(musicVolume):new ChapterMusic(musicVolume)):undefined;
   const trustedAudio=(e:Event)=>e.isTrusted&&(navigator.userActivation?.isActive??true);
   const unlockFeedback=(e:Event)=>feedback?.unlock(trustedAudio(e));
   if(feedback&&music){
@@ -127,7 +130,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
       if(n>0)unlockFeedback(e);
     });
     const musicLabel=document.createElement("label");
-    musicLabel.textContent="本试玩音乐（默认关闭） ";
+    musicLabel.textContent=__LOCAL_PLAYLIST_06__?"旧版战斗音乐（12 首） ":"本试玩音乐（默认关闭） ";
     const musicSwitch=document.createElement("input");
     musicSwitch.type="checkbox";musicSwitch.id="chapter-music-enabled";
     musicLabel.prepend(musicSwitch);notice.before(musicLabel);
@@ -558,7 +561,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
       const skill=i<3?forestSkill(s,i):undefined;
       const b=addButton("",()=>{});
       if(i<3)b.dataset.skillSlot=String(i);else b.dataset.dash="";
-      const icon=skill&&artUrl(skill.icon);
+      const icon=completeChapterEdition()?resourceUrl("assets/v05/skill-"+(i===3?"dash":s.character+"-"+i)+".webp"):skill&&artUrl(skill.icon);
       if(icon){const img=document.createElement("img");img.src=icon;img.alt="";b.append(img);}
       const label=key+(skill?" · "+skill.name+(skill.level>1?" "+skill.level+"级":""):"");
       if(battleEdition){
@@ -1219,7 +1222,11 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     }
     scene.paused=!scene.paused;
     if(scene.paused){feedback?.stopVoices();pauseUi?.open();}
-    else pauseUi?.close();
+    else {
+      pauseUi?.close();
+      scene.game.canvas.tabIndex=-1;
+      scene.game.canvas.focus({preventScroll:true});
+    }
     scene.clearQueuedInput();touch.reset();paintWorld();
   };
   htmlButton("chapter-pause").onclick=e=>{if(scene.paused)unlockFeedback(e);scene.onPause?.();};
@@ -1439,6 +1446,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
   }
   let last=0,lastRecurringArt="";
   scene.onFrame=()=>{
+    if(feedback&&world&&completeChapterEdition())feedback.combatFrame(world.s,world.effects,!scene.paused&&!busy&&!document.hidden);
     if(feedback&&world?.chapterFeedback)feedback.frame(world.chapterFeedback,!scene.paused&&!busy&&!document.hidden);
     if(timestamp()-last<=120)return;
     last=timestamp();

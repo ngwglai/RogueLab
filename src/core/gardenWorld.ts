@@ -1,3 +1,4 @@
+import {attack06} from "./balance06";
 import {noteBossMotion04} from "./chapterBossMotion04";
 import {emitVisualEvent04} from "./chapterVisualEvents04";
 import { castleBorrowedGarden, castleSeriesState, castleMultiRoute, cavern25OwnsActiveActor, garden25Route, gardenMultiRoute } from "./cavern25Context";
@@ -93,7 +94,7 @@ export function gardenWorldTick(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:En
  }
  for(const q of ev){
   const x="target" in q&&q.target!==0?s.enemies.find(v=>v.id===q.target&&v.hp>0):undefined;
-  if(q.kind==="damage"&&q.target===0)c.hurt(q.amount);
+  if(q.kind==="damage"&&q.target===0)c.hurt(q.amount*attack06(c.s));
   if(q.kind==="push"){
     const who=q.target===0?s.player:x;
     if(who)move(who,q.delta.x,q.delta.y,who===s.player?16:x!.r,s.rocks);
@@ -181,7 +182,7 @@ function gardenSecondWave(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:EnemyId,
     p:out.at,radius:out.range,source:"nicole"});
    for(const id of out.targets){
     if(id===0){
-     if(!castleHosted||!s.rocks.some(r=>segmentDistance(r,out.at,p)<r.r))c.hurt(22);
+     if(!castleHosted||!s.rocks.some(r=>segmentDistance(r,out.at,p)<r.r))c.hurt(22*attack06(c.s));
     }else {
      const x=s.enemies.find(z=>z.id===id&&z.hp>0);
      if(x&&(!castleHosted||!s.rocks.some(r=>segmentDistance(r,out.at,x)<r.r)))x.hp=Math.max(0,x.hp-42);
@@ -199,23 +200,23 @@ function gardenSecondWave(c:Combat,e:Enemy,dt:number,spawn:(c:Combat,id:EnemyId,
       const beforeX=p.x,beforeY=p.y;move(p,out.delta.x,out.delta.y,16,s.rocks);
       if(s.chapterTerrain04&&(beforeX!==p.x||beforeY!==p.y))noteBossMotion04(s,e,"release",p.x-e.x);
     }
-    if(out.kind==="damage")c.hurt(out.amount);
+    if(out.kind==="damage")c.hurt(out.amount*attack06(c.s));
     if(out.kind==="puppetAttack"){
       const n={x:out.to.x-out.from.x,y:out.to.y-out.from.y},angle=Math.atan2(n.y,n.x);
       if(out.role==="archer"){
         const count=out.enhanced?3:1;
         for(let i=0;i<count;i++){
          const a=angle+(i-(count-1)/2)*.13;
-         if(hosted)c.shoot(out.from,{x:Math.cos(a),y:Math.sin(a)},out.enhanced?17:11,"enemy","aili",true,
+         if(hosted)c.shoot(out.from,{x:Math.cos(a),y:Math.sin(a)},(out.enhanced?17:11)*attack06(c.s),"enemy","aili",true,
            {motion:{owner:e.id,wait:0,track:0,turn:0,bounces:0}});
-         else c.shoot(out.from,{x:Math.cos(a),y:Math.sin(a)},out.enhanced?17:11,"enemy","aili",true);
+         else c.shoot(out.from,{x:Math.cos(a),y:Math.sin(a)},(out.enhanced?17:11)*attack06(c.s),"enemy","aili",true);
         }
       }else if(out.role==="knight"&&out.enhanced){
-       const z=c.zone({x:out.from.x+Math.cos(angle)*77,y:out.from.y+Math.sin(angle)*77},26,21,"gardenPuppetLunge",true,.44,.25,"aili");
+       const z=c.zone({x:out.from.x+Math.cos(angle)*77,y:out.from.y+Math.sin(angle)*77},26,21*attack06(c.s),"gardenPuppetLunge",true,.44,.25,"aili");
        if(z)z.shape={kind:"bar",angle,length:154,halfAngle:Math.PI/4,owner:e.id,omega:0,vx:0,vy:0};
       }else {
        const point=out.role==="bear"&&out.enhanced?out.to:out.from;
-       const z=c.zone(point,out.role==="dancer"?76:58,out.enhanced?21:13,"gardenPuppet"+out.role,true,.48,.24,"aili");
+       const z=c.zone(point,out.role==="dancer"?76:58,(out.enhanced?21:13)*attack06(c.s),"gardenPuppet"+out.role,true,.48,.24,"aili");
        if(z&&hosted)z.garden25Owner=e.id;
       }
     }

@@ -57,6 +57,8 @@ export default defineConfig(({ command, mode }) => {
   const castle = mode === "castle-boss-qa" || allPrivateArt;
   const art = new Map<string, Buffer>();
   const pagesRoot = command === "build" && mode === "production" && isRogueLabPagesBuild();
+  const localPlaylist=mode==="chapter-complete"&&!isRogueLabPagesBuild();
+  if(localPlaylist)for(let i=1;i<=12;i++){const song="audio/battle-"+i+".mp3"; art.set(song,readFileSync(resolve(root,song)));}
   const pagesPublic = new Map<string, Buffer>();
   if (pagesRoot) {
     for (const file of assetFiles(root)) {
@@ -99,6 +101,16 @@ export default defineConfig(({ command, mode }) => {
       if (/\.(webp|svg)$/.test(file))
         art.set(relative(qaRoot, file).split(sep).join("/"), readFileSync(file));
     }
+  }
+  if(mode==="chapter-complete"){
+    for(const key of ["common","charms"]){
+      const path="assets/fx/"+key+".webp";
+      art.set(path,readFileSync(resolve(qaRoot,path)));
+    }
+    // The ordinary edition keeps its loose, user-replaceable files.
+    for(const name of art.keys())if(name.startsWith("assets/v1.9.0/effects/")&&name.endsWith(".webp"))art.delete(name);
+    for(const file of assetFiles(resolve(qaRoot,"assets","v05")))
+      if(file.endsWith(".webp"))art.set(relative(qaRoot,file).split(sep).join("/"),readFileSync(file));
   }
   if(mode==="chapter-complete"&&chapterArtEnv.VITE_CHAPTER_LIBRARY_ART==="1") {
     for(const kind of ["prism","ward","bloom"]){
@@ -153,6 +165,7 @@ export default defineConfig(({ command, mode }) => {
     }]}} : {}),
     plugins: [...(pagesRoot ? [privateBuildAssets(pagesPublic)] : []), ...(art.size ? [privateBuildAssets(art)] : [])],
     define: {
+      __LOCAL_PLAYLIST_06__: JSON.stringify(localPlaylist),
       __ROGUELAB_PAGES_WITHOUT_LEGACY_MUSIC__: JSON.stringify(pagesRoot),
       __RESOURCE_HASHES__: JSON.stringify(Object.fromEntries([
         ...(chapterAudio ? [] : publicFingerprints(pagesRoot)), ...Array.from(art, ([path, data]) => [path, fingerprint(data)]),

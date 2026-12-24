@@ -56,7 +56,7 @@ export function createChapterRun(progress:ChapterProgress,chapter:unknown,hero:u
   run.recordId=id;
   if(impactEdition&&completeChapterEdition()){
     run.chapterEdition=COMPLETE_CHAPTER_EDITION;
-    if(chapterTerrain04Enabled())initializeTerrain04(run,chapter);
+    if(chapterTerrain04Enabled()){run.layout06=true;initializeTerrain04(run,chapter);}
     if(chapter!=="forest"&&mode==="endless")run.chapterRoleEndlessTrial=FRESH_ROLE_ENDLESS_UNIFIED;
   }
   if(impactEdition&&forestImpactTrialEnabled())run.chapterImpactTrial=1;

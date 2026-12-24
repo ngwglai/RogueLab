@@ -1,3 +1,4 @@
+import {figure05} from "../data/art05";
 import {v04ChapterHeroPortrait} from "../data/v04LibraryArt";
 import { chapterAvailable,chapterBest,type ChapterProgress } from "../core/chapterProgress";
 import { PRIVATE_CHAPTER_HEROES,isChapterHero,recurringCapForStop,type ChapterHero,type ChapterId,type ChapterRoundMode } from "../core/chapterRules";
@@ -14,6 +15,9 @@ import { mountCampaignNavigation } from "./campaignNavigation";
 const assets={...VISUALS,...EXPERIMENTAL_VISUALS,...CAVERN_QA_VISUALS,...GARDEN_QA_VISUALS,...CASTLE_QA_VISUALS};
 export function campaignImage(doc:Document,...ids:string[]){
   const path=ids.map(id=>{
+    if(id.startsWith("forest.player.")){
+      const sheet=figure05(id.slice(14),"-motion");if(sheet)return sheet;
+    }
     const hero=id.startsWith("forest.portrait.")?id.slice("forest.portrait.".length):undefined;
     return (isChapterHero(hero)?v04ChapterHeroPortrait(hero)?.path:undefined)??assets[id];
   }).find(Boolean);
@@ -40,6 +44,7 @@ export function mountChapterCampaignMenu(nodes:Menu){
   const roster=group();
   for(const id of PRIVATE_CHAPTER_HEROES){
     const button=doc.createElement("button");button.type="button";button.textContent=FOREST_CHARACTERS[id].name;
+    const src=campaignImage(doc,"forest.portrait."+id);if(src){const img=doc.createElement("img");img.src=src;img.alt="";button.prepend(img);}
     button.onclick=()=>navigation.openAtlas("hero:"+id,button);roster.append(button);
   }
   const showcase=PRIVATE_CHAPTER_HEROES.flatMap(id=>{

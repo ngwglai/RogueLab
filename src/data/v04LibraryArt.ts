@@ -1,3 +1,5 @@
+import {completeChapterEdition} from "../core/chapterEdition";
+import {figure05} from "../data/art05";
 import type { EnemyId } from "../core/types";
 import type {ChapterHero} from "../core/chapterRules";
 
@@ -34,9 +36,11 @@ export function v04LibraryBossImage(
  const path=bosses[id as keyof typeof bosses];
  if(id==="narlie"||id==="noya")
   return twinImages ? {path,crop:{x:0,y:0,width:384,height:256,imageWidth:1536,imageHeight:256}} : undefined;
- return ordinaryBossImages?{path}:undefined;
+ if(completeChapterEdition()&&!figure05(id))return;
+ return ordinaryBossImages?{path:figure05(id)??path}:undefined;
 }
 export function v04LibrarySkillImage(hero:ChapterHero,slot:0|1|2,enabled=v04LibraryIconsEnabled()):V04LibraryImage|undefined{
+ if(completeChapterEdition())return {path:"v05/skill-"+hero+"-"+slot+".webp"};
  const k=hero+":"+slot;
  return enabled&&Object.hasOwn(skills,k)?{path:skills[k as keyof typeof skills]}:undefined;
 }
@@ -47,5 +51,5 @@ export function v04ChapterHeroPortrait(
  hero:ChapterHero,
  enabled=import.meta.env?.MODE==="chapter-complete"&&import.meta.env?.VITE_CHAPTER_PORTRAIT_ART==="1",
 ):V04LibraryImage|undefined{
- return enabled&&portraitRoles.has(hero)?{path:"v04-portraits/"+hero+".webp"}:undefined;
+ return enabled&&portraitRoles.has(hero)?{path:figure05(hero)??"v04-portraits/"+hero+".webp"}:undefined;
 }

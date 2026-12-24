@@ -58,11 +58,11 @@ it("only new live guards cancel a pending same-wolf roar",()=>{
  let color=0, warningLines=0, packDots=0;
  const ink={
    lineStyle(_size:number,rgb:number){color=rgb;return this;},
-   lineBetween(){if(color===0xa8d8ff)warningLines++;return this;},
-   strokeCircle(){if(color===0xb6e6ff)packDots++;return this;},
+   lineBetween(){return this;},
+   strokeCircle(){throw Error("unexpected summon ring");},
    strokeRect(){return this;},
-   fillStyle(){return this;},
-   fillTriangle(){return this;},
+   fillStyle(rgb:number){color=rgb;return this;},
+   fillTriangle(){if(color===0xa8d8ff)warningLines++;if(color===0xb6e6ff)packDots++;return this;},
  } as unknown as Parameters<typeof paintForestBossReadability>[0];
  const paint=()=>paintForestBossReadability(ink,s,n=>n,n=>n,3600,3600,w.effects);
  paint();expect(warningLines).toBe(4);expect(packDots).toBe(0);

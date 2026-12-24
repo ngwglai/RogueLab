@@ -1,3 +1,5 @@
+import {icon05} from "./icons05";
+import {completeChapterEdition} from "../core/chapterEdition";
 import {chapterRelicArt} from "./chapterArtRelics";
 import { FOREST_CARDS, FOREST_WEAPONS, type UniversalWeaponId } from "../data/cards/starlight";
 import { talents } from "../core/campaign";
@@ -143,10 +145,11 @@ export function progressionArt(input:string,kind:ArtKind="card"):ProgressionArt{
   const paths=engravings[subject];
   const main=accent?'<g transform="translate(-1 0) scale(.87)">'+paths+"</g>":paths;
   const seal=accent?'<circle cx="49" cy="48" r="13" fill="#182238" stroke-width="1.25"/><g transform="translate(34 33) scale(.46)" stroke-width="3">'+engravings[accent]+"</g>":"";
-  const svg=chapterRelicArt(kind==="talent"?"talent:"+id:id)??'<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g stroke-width="4.3" opacity=".20">'+main+'</g><g stroke-width="2.05">'+main+'</g><g stroke-width="1.45">'+deco+seal+'</g></g></svg>';
+  const illustration=completeChapterEdition()?icon05(kind==="talent"?"talent:"+id:id):undefined;
+  const svg=illustration??chapterRelicArt(kind==="talent"?"talent:"+id:id)??'<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g stroke-width="4.3" opacity=".20">'+main+'</g><g stroke-width="2.05">'+main+'</g><g stroke-width="1.45">'+deco+seal+'</g></g></svg>';
   const label=card?.name??(kind==="talent"&&Object.hasOwn(talents,id)?talents[id as keyof typeof talents][0]:input);
   return {id,label,family,silhouette:subject,accent,svg,
-    atlas:tile?{url:atlasUrl,tile}:undefined,mapped:!!(pair||configured)};
+    atlas:tile&&!illustration?{url:atlasUrl,tile}:undefined,mapped:!!(illustration||pair||configured)};
 }
 export function glyph(key:string,kind:"card"|"talent"="card"){return progressionArt(key,kind).svg;}
 /** Few static paths, generated only once per real card draw—not every paint. */

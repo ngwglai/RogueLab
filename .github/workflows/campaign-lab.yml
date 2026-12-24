@@ -1,0 +1,74 @@
+name: Campaign baseline
+on:
+  push:
+    branches: [codex/v1.12-campaign-lab]
+    paths: ['tools/campaign-lab/*.ts', 'tests/campaign-lab.test.ts']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx vitest run tests/campaign.test.ts tests/campaign-lab.test.ts
+      - run: |
+          seq 0 3 | xargs -P 4 -I % node --import tsx tools/campaign-lab/run.ts 1 0 % 4
+          node --import tsx tools/campaign-lab/report.ts 1
+          node -e "const {result}=require('./summary.json'); if(result.length!==8||result.some(x=>x.stars.reduce((a,b)=>a+b,0)!==1))throw Error('Inspect pilot before scaling')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pilot
+          path: lab-output/
+  batch:
+    needs: check
+    if: contains(github.event.head_commit.message, '[baseline-800]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: seq 0 3 | xargs -P 4 -I % node --import tsx tools/campaign-lab/run.ts 5 $((5 * ${{ matrix.shard }})) % 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ matrix.shard }}
+          path: lab-output/
+          retention-days: 14
+  report:
+    needs: batch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: raw-*
+          merge-multiple: true
+          path: lab-output
+      - run: node --import tsx tools/campaign-lab/report.ts 100
+      - uses: actions/upload-artifact@v4
+        with:
+          name: summary
+          path: |
+            summary.json
+            offers.json

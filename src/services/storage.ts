@@ -515,8 +515,9 @@ export function validateRun(input: unknown, qaLane?: QaRunLane): Run {
         z.life < 30,
     ),
   );
+  assert(s.layout06===undefined||(s.layout06===true&&!!s.chapterTerrain04&&Number.isInteger(s.seed)&&s.seed>=0&&s.seed<=0xffffffff));
   const terrainMap=s.environment?.mapId;
-  const authored=s.chapterTerrain04&&terrainMap&&terrainMap!=="eclipse"?terrainRocks04(terrainMap):[];
+  const authored=s.chapterTerrain04&&terrainMap&&terrainMap!=="eclipse"?terrainRocks04(terrainMap,s.layout06?s.seed:undefined):[];
   const nativeMatch=(a:Run["rocks"][number],b:Run["rocks"][number])=>a.x===b.x&&a.y===b.y&&a.r===b.r&&
     a.crystalId===undefined&&a.cavernObstacle===undefined&&a.terrainStructure04===b.terrainStructure04;
   assert(authored.every(o=>s.rocks.filter(r=>nativeMatch(r,o)).length===1));

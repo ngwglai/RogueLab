@@ -1,3 +1,5 @@
+import {figure05} from "../data/art05";
+import {icon05} from "./icons05";
 import {v04ChapterHeroPortrait} from "../data/v04LibraryArt";
 import { chapterPreview } from "../core/chapterEdition";
 import {
@@ -143,14 +145,14 @@ function catalogue(progress?: ChapterProgress) {
     groups.武器.push({
       name: c.role.split(" · ")[0] + " · 普攻",
       tag: c.name,
-      image: picture(art("avatar." + id)),
+      image: picture(figure05(id,"-face")?resourceUrl("assets/"+figure05(id,"-face")):art("avatar." + id)),
       body: desc,
     });
     skills.forEach((s, i) =>
       groups.技能.push({
         name: s.name,
         tag: c.name + " / " + "QER"[i],
-        image: picture(art(s.icon)),
+        image: picture(figure05(id)?resourceUrl("assets/v05/skill-"+id+"-"+i+".webp"):art(s.icon)),
         body:
           s.desc +
           "\n冷却时间 " +
@@ -179,7 +181,7 @@ function catalogue(progress?: ChapterProgress) {
       tag: rarity[c.rarity] + " · " + types[c.category],
       grade: rarity[c.rarity],
       type: types[c.category],
-      image: c.universal ? forestWeaponIcon(c.universal) : undefined,
+      image: icon05(c.id)??(c.universal ? forestWeaponIcon(c.universal) : undefined),
       body: c.desc + "\n叠加上限 " + (c.maxStacks ?? "不限"),
       links,
     };
@@ -193,7 +195,7 @@ function catalogue(progress?: ChapterProgress) {
       tag: "通用 · " + (w.damageType === "attack" ? "普攻" : "技能"),
       key: "card:" + w.card,
       hint: "首次持有后解锁",
-      image: forestWeaponIcon(id),
+      image: icon05(w.card)??forestWeaponIcon(id),
       body:
         FOREST_CARDS.get(w.card)?.desc +
         "\n基础倍率 " +
@@ -247,11 +249,11 @@ function catalogue(progress?: ChapterProgress) {
         const e = ENEMIES[k],
           defeated = chapterPreview() || seen.has("enemy:" + k);
         groups.首领.push({
-          name: e.name,
+          name: k==="witch"?"黑猫蒂娜":e.name,
           key: "boss:" + k,
           hint: "遭遇首领后解锁",
           tag: m.name + " · 第 " + (i + 1) * 5 + " 波",
-          image: picture(art(id + ".enemy." + k, "enemy." + k)),
+          image: picture(figure05(k)?resourceUrl("assets/"+figure05(k)):art(id + ".enemy." + k, "enemy." + k)),
           body:
             ENEMY_BEHAVIORS[k] +
             "\n" +
@@ -266,11 +268,11 @@ function catalogue(progress?: ChapterProgress) {
     const e = ENEMIES[k];
     if (!e.boss)
       groups.怪物.push({
-        name: e.name,
+        name: k==="witch"?"黑猫蒂娜":e.name,
         key: "enemy:" + k,
         hint: "首次击败后解锁",
         tag: maps.join(" · "),
-        image: picture(art("forest.enemy." + k, "enemy." + k)),
+        image: picture(art("enemy." + k, "forest.enemy." + k)),
         body:
           ENEMY_BEHAVIORS[k] +
           "\n基础生命 " +
