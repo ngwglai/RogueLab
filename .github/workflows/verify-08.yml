@@ -38,7 +38,8 @@ jobs:
           npm run build
           test -s dist/index.html
           test -s dist/ai.html
-          test -s dist/legacy.html
+          test ! -e dist/legacy.html
+          ! grep -F 'legacy.html' dist/index.html
           test -s dist/chapters/chapters-qa.html
           grep -qF './chapters/chapters-qa.html' dist/index.html
           grep -lF '"roguelab-four-chapters-04-rooms-v1-preview"' dist/chapters/assets/*.js > /dev/null

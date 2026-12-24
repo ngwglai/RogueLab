@@ -40,7 +40,8 @@ jobs:
           npm run build
           test -s dist/index.html
           test -s dist/ai.html
-          test -s dist/legacy.html
+          test ! -e dist/legacy.html
+          ! grep -F 'legacy.html' dist/index.html
           test -s dist/chapters/chapters-qa.html
           grep -qF './chapters/chapters-qa.html' dist/index.html
           grep -lF '"roguelab-four-chapters-04-rooms-v1-preview"' dist/chapters/assets/*.js > /dev/null
@@ -79,7 +80,8 @@ jobs:
             if [ "$(curl -fsSL "${URL%/}/revision.txt?$GITHUB_SHA")" = "$GITHUB_SHA" ]; then
               curl -fsSL "${URL%/}/" -o "$RUNNER_TEMP/roguelab-root.html"
               grep -qF './chapters/chapters-qa.html' "$RUNNER_TEMP/roguelab-root.html"
-              for page in chapters/chapters-qa.html legacy.html ai.html; do
+              test "$(curl -sS -o /dev/null -w '%{http_code}' "${URL%/}/legacy.html?$GITHUB_SHA")" = 404
+              for page in chapters/chapters-qa.html ai.html; do
                 curl -fsSL "${URL%/}/$page" -o "$RUNNER_TEMP/roguelab-entry.html"
                 grep -q '<script' "$RUNNER_TEMP/roguelab-entry.html"
               done
