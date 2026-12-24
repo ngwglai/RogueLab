@@ -40,3 +40,21 @@ for(const strategy of strategies){
   console.log("LABROW "+JSON.stringify(entry));
 }
 writeFileSync("summary.json",JSON.stringify({version,count,hz:rows[0].hz,result},null,2));
+
+const offers:Record<string,[number,number,number,number]>={};
+for(const row of rows){
+  for(const d of row.decisions as {action:string,offered:string[]}[]){
+    if(!d.action.startsWith("card:"))continue;
+    for(const id of d.offered){
+      const t=offers[id]??=[0,0,0,0];
+      t[0]++;
+      if(d.action==="card:"+id)t[1]++;
+      if(row.strategy==="balanced"){
+        t[2]++;
+        if(d.action==="card:"+id)t[3]++;
+      }
+    }
+  }
+}
+console.log("OFFERS "+JSON.stringify(offers));
+writeFileSync("offers.json",JSON.stringify(offers));

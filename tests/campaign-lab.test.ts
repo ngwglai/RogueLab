@@ -54,3 +54,26 @@ it("reproduces a complete expedition and reconciles its ledgers",()=>{
     expect(w.bossDps).toBeLessThanOrEqual(w.totalDps+1e-6);
   }
 },120000);
+
+import {newWave,tickWaves} from "../src/core/waves";
+import {bossHpMultiplier,ENEMIES} from "../src/data/content";
+it("scales only newly admitted standard forest bosses and preserves pursuit HP",()=>{
+  for(const mode of ["standard","endless","legacy"] as const){
+    const s=mode==="legacy"?createRun("standard","ranger",123):fresh(123);
+    if(mode==="endless")s.mode="endless";
+    const w=new World(s);
+    for(const [i,factor] of [0.75,0.80,1.75,1.50].entries()){
+      s.time=150+i*199;
+      s.wave=newWave(5*(i+1),s.time);
+      tickWaves(w,1/60,spawn);
+      const e=s.enemies.find(x=>x.bossOrdinal===i+1)!;
+      expect(e.maxHp).toBeCloseTo(ENEMIES[e.kind].hp*bossHpMultiplier(s.time)*(mode==="standard"?factor:1));
+      expect(e.hp).toBe(e.maxHp);
+      e.hp-=123;
+      const hp=e.hp;
+      tickWaves(w,1/60,spawn);
+      expect(e.hp).toBe(hp);
+      if(mode!=="standard")s.enemies=[];
+    }
+  }
+});
