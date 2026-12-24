@@ -1,3 +1,13 @@
+# 星夜少女弹幕录 · 四关远征
+
+[开始游戏](https://ngwglai.github.io/RogueLab/) · [AI 实验室](https://ngwglai.github.io/RogueLab/ai.html)
+
+本仓库以星夜 08 四关远征为主版本。运行 `npm ci` 后用 `npm run dev` 开发，或使用 `npm run build` 和 `npm run preview` 验证发布版。旧版独立游戏保留在 [GPT 仓库](https://github.com/ngwglai/GPT/tree/main/projects/RogueSurvivor)。
+
+## 历史版本记录
+
+以下旧版入口、操作与构建说明仅供历史对照。
+
 > **v1.11.0 星轨远征 · 新开局**　进入战斗后按 B 或点星铺。初始 150 金可以立即买第二把武器，也能用于锻体。按 ESC 返回战斗。各项规则、调参与验证见 [CAMPAIGN.md](CAMPAIGN.md)。下文旧版迭代记录中的规则仅供历史对照。
 
 > **v1.10.0 统一资源预加载**

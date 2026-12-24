@@ -92,16 +92,14 @@ test("子路径下正常入口、AI资源与独立存档保持一致", async ({
   baseURL,
 }) => {
   test.setTimeout(90000);
-  const prefix = "/GPT/RogueSurvivor";
+  const prefix = "/RogueLab";
   await page.route(`**${prefix}/**`, async (route) => {
     const u = new URL(route.request().url());
     u.pathname = u.pathname.slice(prefix.length);
     const response = await route.fetch({ url: u.href });
     await route.fulfill({ response });
   });
-  await page.goto(`${baseURL}${prefix}/index.html`);
-  await expect(page).toHaveTitle("星夜少女弹幕录");
-  await expect(page.getByRole("link", { name: "AI 实验室 ↗" })).toBeVisible();
+  await page.goto(`${baseURL}${prefix}/ai.html`);
   const manual = new World(createRun("standard", "knight", 52)).s;
   await page.evaluate(async (manual) => {
     await new Promise<void>((resolve, reject) => {
@@ -122,7 +120,6 @@ test("子路径下正常入口、AI资源与独立存档保持一致", async ({
   page.on("response", (r) => {
     if (r.status() >= 400) failed.push(r.url());
   });
-  await page.getByRole("link", { name: "AI 实验室 ↗" }).click();
   await expect(page).toHaveTitle("AI 自动玩家实验室 · 星夜少女弹幕录");
   await expect(page.locator(".lab-header .brand")).toContainText("星夜少女弹幕录");
   await expect(page).toHaveURL(new RegExp(`${prefix}/ai.html`));
@@ -148,9 +145,9 @@ test("子路径下正常入口、AI资源与独立存档保持一致", async ({
   );
   expect(value).toEqual(manual);
   await expect(
-    page.getByRole("link", { name: "返回手动游戏 ↗" }),
+    page.getByRole("link", { name: "返回四关远征 ↗" }),
   ).toHaveAttribute("href", "./index.html");
-  await page.getByRole("link", { name: "返回手动游戏 ↗" }).click();
-  await expect(page.getByRole("button", { name: /继续旅程/ })).toBeVisible();
+  await page.getByRole("link", { name: "返回四关远征 ↗" }).click();
+  await expect(page).toHaveURL(/\/chapters\/chapters-qa\.html/);
   expect(failed).toEqual([]);
 });

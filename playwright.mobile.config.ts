@@ -2,16 +2,8 @@ import { defineConfig } from "@playwright/test";
 import base from "./playwright.config";
 export default defineConfig({
   ...base,
-  testMatch: [
-    "mobile.spec.ts",
-    "reforge.spec.ts",
-    "respite.spec.ts",
-    "mimics.spec.ts",
-    "enemy-growth.spec.ts",
-    "effects.spec.ts",
-    "preload.spec.ts",
-  ],
-  use: { ...base.use, baseURL: "http://127.0.0.1:4175", launchOptions: {} },
+  testMatch: ["chapters-release.spec.ts"],
+  use: { ...base.use, hasTouch: true, viewport: {width: 844, height: 390}, baseURL: "http://127.0.0.1:4175", launchOptions: {} },
   projects: [
     { name: "webkit", use: { browserName: "webkit", launchOptions: {} } },
   ],
