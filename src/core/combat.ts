@@ -80,7 +80,9 @@ export class Combat {
   lastSound = "";
   sounds = new Set<string>();
   chapterFeedback?: Set<ChapterFeedbackCue>;
+  onSound?: (kind:string)=>void;
   sound(kind: string) {
+    this.onSound?.(kind);
     if (this.sounds.size < 24) this.sounds.add(kind);
   }
   constructor(

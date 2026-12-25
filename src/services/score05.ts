@@ -73,10 +73,11 @@ export class Score05{
   for(const node of this.sources.keys()){node.onended=null;node.stop();node.disconnect();}
   this.sources.clear();this.last.clear();
  }
- frame(ctx:AudioContext,out:GainNode,s:Run,effects:readonly Effect[]){
+ frame(ctx:AudioContext,out:GainNode,s:Run,effects:readonly Effect[],cue?:(key:string,group:string,priority:number,pos?:unknown)=>void){
   if(s!==this.run){this.stop();this.run=s;}
   const now=ctx.currentTime;
-  const play=(key:string,group:string,gap=.11,gain=.24,priority=1)=>{
+  const play=(key:string,group:string,gap=.11,gain=.24,priority=1,pos?:unknown)=>{
+   if(cue){cue(key,group,priority,pos);return;}
    if(!Object.hasOwn(score,key)||now-(this.last.get(group)??-10)<gap)return;
    if(this.sources.size>=7){
     const victim=[...this.sources].find(([,p])=>p<priority);if(!victim)return;
@@ -97,20 +98,20 @@ export class Score05{
   };
   for(const z of s.zones)if(z.enemy&&z.life>0&&boss.has(z.source)){
     const armed=z.delay>0;
-    if(changed(z,armed?"tell":"burst"))play(armed?(z.kind==="forestLoneRoar"?"inhale":"warning"):z.source,armed?"tell":"boss",.16,.38,4);
+    if(changed(z,armed?"tell":"burst"))play(armed?(z.kind==="forestLoneRoar"?"inhale":cue?z.source:"warning"):z.source,armed?"tell":"boss",.16,.38,4,z);
   }
   for(const e of s.enemies)if(e.hp>0&&boss.has(e.kind)){
     if(e.cavernTwin){
       const tell=e.cavernTwin.tell,release=twinRelease04(s,e.id);
-      if(tell&&changed(tell))play(e.kind,"twin-tell-"+e.id,.16,.25,4);
-      if(release&&s.time-release.at<.15&&changed(release))play(release.kind,"twin-"+e.id,.1,.36,4);
+      if(tell&&changed(tell))play(e.kind,"twin-tell-"+e.id,.16,.25,4,e);
+      if(release&&s.time-release.at<.15&&changed(release))play(release.kind,"twin-"+e.id,.1,.36,4,e);
       continue;
     }
-    const cue=bossMotionFor04(s,e)?.stage??((e.cavernQueen?.active??0)>0||e.cavernBoss?.mode==="strike"?"release":
+    const stage=bossMotionFor04(s,e)?.stage??((e.cavernQueen?.active??0)>0||e.cavernBoss?.mode==="strike"?"release":
       e.cavernBoss?.mode==="tell"||(e.cavernQueen?.tell??0)>0?"prepare":"idle");
-    if(changed(e,cue)){
-      if(cue==="release")play(e.kind,"boss",.15,.35,3);
-      if(cue==="prepare")play(e.cavernBoss||e.cavernQueen?"quartz":"warning","tell",.16,.25,4);
+    if(changed(e,stage)){
+      if(stage==="release")play(e.kind,"boss",.15,.35,3,e);
+      if(stage==="prepare")play(cue?e.kind:e.cavernBoss||e.cavernQueen?"quartz":"warning","tell",.16,.25,4,e);
     }
   }
   const luna=s.forestedCombat?.luna,charge=luna?.r??luna?.q;
@@ -121,7 +122,7 @@ export class Score05{
     play(fx.kind,auto?"auto":fx.kind,auto?.13:.1,auto?.18:.34,auto?1:3);
   }
   for(const b of s.bullets)if(b.life>0&&(b.motion?.wait??0)<=0&&changed(b)){
-    if(b.enemy){if(boss.has(b.source))play(b.source,"boss",.18,.28,2);}
+    if(b.enemy){if(boss.has(b.source))play(b.source,"boss",.18,.28,2,b);}
     else{
      const source=forestProjectile(b)?.credit;
      if(source==="lief:auto"||source==="feiye:auto")play(source==="lief:auto"?"bow":"ember","auto",.13,.18);

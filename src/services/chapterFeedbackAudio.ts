@@ -1,3 +1,4 @@
+import {S13} from "./sound13";
 import {Score05} from "./score05";
 import type {Run,Effect} from "../core/types";
 import { CHAPTER_FEEDBACK_CUES as CUES, type ChapterFeedbackCue } from "../core/chapterFeedbackCues";
@@ -45,10 +46,12 @@ export class ChapterFeedbackAudio {
   private readonly samples = new Map<ChapterFeedbackCue,AudioBuffer>();
   private readonly voices:Voice[]=[];
   private readonly last=new Map<string,number>();
-  constructor(volume=.4,private readonly platform:Platform=browserPlatform){
+  constructor(volume=.4,private readonly platform:Platform=browserPlatform,private readonly expanded=false){
     this.volume=volumeOf(volume);
   }
-  get activeVoices(){return this.voices.length;}
+  get activeVoices(){return this.expanded?S13.metrics().voices:this.voices.length;}
+  reward(kind:string,n=0){if(this.expanded)try{S13.reward(kind,n);}catch{/* Audio must not interrupt a committed action. */}}
+  event(kind:string){if(this.expanded)try{S13.event(kind);}catch{/* Audio must not interrupt combat. */}}
   /** Both independent buses share a browser gesture/context, not a gain. */
   musicContext(trusted:boolean):AudioContext|undefined {
     if(!trusted||this.stopped)return;
@@ -69,7 +72,8 @@ export class ChapterFeedbackAudio {
         gain.gain.value=this.volume;
         gain.connect(ctx.destination);
         this.master=gain;
-        this.pending=this.prepare(ctx);
+        if(this.expanded){S13.init(this);this.pending=Promise.resolve();}
+        else this.pending=this.prepare(ctx);
       }
       return true;
     }catch{return false;}
@@ -113,16 +117,24 @@ export class ChapterFeedbackAudio {
   }
   private score=new Score05();
   combatFrame(s:Run,effects:readonly Effect[],active:boolean){
+    if(this.expanded){
+      if(!this.stopped&&this.volume>0&&this.ctx?.state==="running"&&this.master){
+        try{S13.frame(s,active);S13.effects(s,effects);if(active&&s.phase==="playing")this.score.frame(this.ctx,this.master,s,effects,S13.cue);else this.score.stop();}
+        catch{/* A missing/unsupported audio node never stops the game. */}
+      }
+      return;
+    }
     if(!active||!s.chapterTerrain04||s.phase!=="playing"){this.score.stop();return;}
     if(!this.stopped&&this.volume>0&&this.ctx?.state==="running"&&this.master)this.score.frame(this.ctx,this.master,s,effects);
   }
-  stopVoices(){this.score.stop();for(const v of [...this.voices])this.stop(v);}
+  stopVoices(){if(this.expanded)try{S13.stop(true);}catch{/* Already stopped. */}this.score.stop();for(const v of [...this.voices])this.stop(v);}
   close(){
     if(this.stopped)return;
     this.stopped=true;this.abort.abort();this.stopVoices();this.samples.clear();
     if(this.ctx)void this.ctx.close().catch(()=>{});
   }
   playBatch(events:Iterable<ChapterFeedbackCue>){
+    if(this.expanded){if(!this.stopped)try{S13.batch(events);}catch{/* Presentation only. */}return;}
     if(this.stopped||this.volume<=0||this.ctx?.state!=="running"||!this.master)return;
     const unique=new Set([...events].filter(cue=>Object.hasOwn(CUES,cue)));
     if(unique.has("failure"))unique.delete("hurt");

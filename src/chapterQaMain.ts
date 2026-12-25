@@ -1,3 +1,4 @@
+import {S13,setSound13MusicListener} from "./services/sound13";
 import {ChapterPlaylist06} from "./services/chapterPlaylist06";
 declare const __LOCAL_PLAYLIST_06__:boolean;
 import {progressionArt} from "./ui/chapterProgressArt";
@@ -109,19 +110,19 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     storage=withForestV2?{getItem:key=>prefs.getItem(key+(completeChapterEdition()?progressPrefs:naturalMastery?":mastery-natural-qa":":forest-v2")),setItem:(key,value)=>prefs.setItem(key+(completeChapterEdition()?progressPrefs:naturalMastery?":mastery-natural-qa":":forest-v2"),value)}:prefs;
   }catch{/* Private fallback. */}
   const initialVolume=storage?readChapterVolume(storage):.4;
-  const feedback=withChapterAudio?new ChapterFeedbackAudio(initialVolume):undefined;
+  const feedback=withChapterAudio?new ChapterFeedbackAudio(initialVolume,undefined,completeChapterEdition()):undefined;
   const musicVolume=storage?readChapterMusicVolume(storage):.32;
   const music=feedback?(__LOCAL_PLAYLIST_06__?new ChapterPlaylist06(musicVolume):new ChapterMusic(musicVolume)):undefined;
   const trustedAudio=(e:Event)=>e.isTrusted&&(navigator.userActivation?.isActive??true);
   const unlockFeedback=(e:Event)=>feedback?.unlock(trustedAudio(e));
   if(feedback&&music){
     const label=document.createElement("label");
-    label.textContent="本试玩音效 ";
+    label.textContent=completeChapterEdition()?"音效总量 ":"本试玩音效 ";
     const slider=document.createElement("input");
     slider.type="range";slider.id="chapter-audio-volume";
     slider.min="0";slider.max="100";slider.value=String(initialVolume*100);
     const number=document.createElement("output");number.textContent=slider.value+"%";
-    label.append(slider,number);notice.before(label);
+    label.append(slider,number);if(completeChapterEdition())S13.settings(label);notice.before(label);
     slider.addEventListener("input",e=>{
       const n=Number(slider.value)/100;
       feedback.setVolume(n);
@@ -141,13 +142,15 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     musicLevel.min="0";musicLevel.max="100";musicLevel.value=String(musicVolume*100);
     const musicNumber=document.createElement("output");musicNumber.textContent=musicLevel.value+"%";
     musicLevelLabel.append(musicLevel,musicNumber);notice.before(musicLevelLabel);
+    let musicMaster=1;
+    if(completeChapterEdition())setSound13MusicListener((gain:number)=>{musicMaster=gain;music.setVolume(Number(musicLevel.value)/100*musicMaster);});
     musicSwitch.addEventListener("click",e=>{
       musicSwitch.checked=music.setEnabled(musicSwitch.checked,
         musicSwitch.checked?feedback.musicContext(trustedAudio(e)):undefined);
     });
     musicLevel.addEventListener("input",()=>{
       const n=Number(musicLevel.value)/100;
-      music.setVolume(n);musicNumber.textContent=musicLevel.value+"%";
+      music.setVolume(n*musicMaster);musicNumber.textContent=musicLevel.value+"%";
       if(storage)writeChapterMusicVolume(storage,n);
     });
     document.addEventListener("visibilitychange",()=>{
@@ -393,6 +396,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
         await reloadSlot();throw err;
       }
       talentConfirm=undefined;
+      feedback?.reward(pending.kind==="reset"?"reset":"talent");
       say(pending.kind==="reset"?"已返还 "+pending.refund+" 星尘，已开局不受影响。":
         "「"+target!.name+"」已升至 "+pending.rank+" 级，下一场四关新局生效。");
     }).then(ok=>{if(ok)talentSection.querySelector<HTMLElement>("summary")?.focus({preventScroll:true});});},"chapter-talent-confirm");
@@ -613,7 +617,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
         const pick=chapterDrawPick(s,id,i,()=>({
           busy,current:world?.s,choose:option=>{
             const ok=world?.choose(option)??false;
-            if(ok){showChapterCardPickup(choices,option);if(menu&&!chapterPreview())discoveredCard(option);}
+            if(ok){feedback?.reward(FOREST_CARDS.get(option)?.universal?"weapon":option==="forget"?"delete":FOREST_CARDS.get(option)?.rarity??"common");showChapterCardPickup(choices,option);if(menu&&!chapterPreview())discoveredCard(option);}
             return ok;
           },paint:paintWorld,preview:naturalMastery?openNaturalStarCut:undefined,
         }));
@@ -651,6 +655,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
       s.journey=committed.journey;s.player=committed.player;s.rng=committed.rng;s.deck=committed.deck;
       s.stats.healed=committed.stats.healed;
       const priceChange=" · 余额 "+before.gold+" → "+s.journey.gold+" 金";
+      feedback?.reward(quote.kind);
       lastShopReceipt=quote.kind==="forge-batch"?"已存档：完成 "+(s.journey.rolls-before.rolls)+" 次锻体"+priceChange:
         quote.kind==="forge-single"?"已存档："+(FOREST_CARDS.get(quote.id)?.name??quote.id)+" +"+((s.player.upgrades[quote.id]??0)-before.level)+" 层"+priceChange:
         quote.kind==="weapon-upgrade"?"已存档：武器升至 "+(quote.tier+1)+" 阶"+priceChange:
@@ -759,7 +764,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
           if(slotId!=="advance")s.player.skillLevels[s.player.skills[slotId]]=committed.player.skillLevels[committed.player.skills[slotId]];
           s.journey!.gold=committed.journey.gold;
           lastShop="";refreshSkills(s);lastShopReceipt="已存档："+title+" · 余额 "+beforeGold+" → "+s.journey!.gold+" 金";
-          say(lastShopReceipt);
+          feedback?.reward(command.kind);say(lastShopReceipt);
         }).then(ok=>{if(!ok){lastShopReceipt="没有提交这次技能升级。";lastShop="";paintWorld();}});
       },id);
       b.disabled=busy||j.gold<cost||paidCarrying();
@@ -973,7 +978,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
         await store({kind:"settle",run:s});
         if(feedback&&!document.hidden){
           const cue=chapterSettlementCue(before,slot?.progress.results??[],terminal.id);
-          if(cue)feedback.playBatch([cue]);
+          if(cue){feedback.playBatch([cue]);if(terminal.stars)feedback.reward("stars",terminal.stars);}
         }
         const fresh=freshReceipt(s);
         say(fresh?"独立无尽已结算：星尘 +"+fresh.dust+"，不增加星级。":
@@ -1135,7 +1140,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     forestSettlementError=false;caveSettlementError=false;
     closeChapterProgressOverlay(choices);closeChapterProgressOverlay(shop);
     shopOpen=false;shopOpenedPaused=false;settling=false;lastChoice="";lastShop="";lastShopReceipt="";choices.replaceChildren();
-    if(feedback)world.chapterFeedback=new Set();
+    if(feedback){world.chapterFeedback=new Set();if(completeChapterEdition())world.onSound=kind=>feedback.event(kind);}
     showLiveResult();camp.hidden=true;play.hidden=false; refreshSkills(s); touch.reset();
     scene.privateQaRoleArt=s.character;scene.setWorld(world);scene.paused=false;scene.showWorld=true;
     cdScale.fill(0);battle?.show(true);
