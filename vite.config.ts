@@ -103,6 +103,9 @@ export default defineConfig(({ command, mode }) => {
     }
   }
   if(mode==="chapter-complete"){
+    for(const file of assetFiles(resolve(qaRoot,"ost14"))){
+      if(file.endsWith(".mp3"))art.set("ost/"+relative(resolve(qaRoot,"ost14"),file).split(sep).join("/"),readFileSync(file));
+    }
     for(const file of assetFiles(resolve(qaRoot,"sfx13"))){
       if(file.endsWith(".wav"))art.set("sfx/"+relative(resolve(qaRoot,"sfx13"),file).split(sep).join("/"),readFileSync(file));
     }
