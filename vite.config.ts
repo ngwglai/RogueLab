@@ -39,7 +39,7 @@ function privateBuildAssets(files: Map<string, Buffer>): Plugin {
         const key = new URL(req.url ?? "/", "http://localhost").pathname.slice(1);
         const bytes = files.get(key);
         if (!bytes) return next();
-        res.setHeader("Content-Type", key.endsWith(".svg") ? "image/svg+xml" : key.endsWith(".mp3") ? "audio/mpeg" : key.endsWith(".ogg") ? "audio/ogg" : "image/webp");
+        res.setHeader("Content-Type", key.endsWith(".svg") ? "image/svg+xml" : key.endsWith(".mp3") ? "audio/mpeg" : key.endsWith(".ogg") ? "audio/ogg" : key.endsWith(".wav") ? "audio/wav" : "image/webp");
         res.setHeader("Content-Length", bytes.length);
         res.end(req.method === "HEAD" ? undefined : bytes);
       });
@@ -103,6 +103,9 @@ export default defineConfig(({ command, mode }) => {
     }
   }
   if(mode==="chapter-complete"){
+    for(const file of assetFiles(resolve(qaRoot,"sfx13"))){
+      if(file.endsWith(".wav"))art.set("sfx/"+relative(resolve(qaRoot,"sfx13"),file).split(sep).join("/"),readFileSync(file));
+    }
     for(const key of ["common","charms"]){
       const path="assets/fx/"+key+".webp";
       art.set(path,readFileSync(resolve(qaRoot,path)));
