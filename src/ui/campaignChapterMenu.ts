@@ -10,7 +10,7 @@ import { campaignAtlasEntries,type CampaignAtlasMedia } from "./campaignAtlasDat
 import { campaignAtlasArtwork,type CampaignProgressionArt } from "./campaignAtlasArtwork";
 import { makeCampaignAtlas } from "./campaignAtlas";
 import { mountCampaignDetails,type CampaignRecordView } from "./campaignDetails";
-import { mountCampaignNavigation } from "./campaignNavigation";
+import { mountCampaignNavigation, type CampaignPage } from "./campaignNavigation";
 
 const assets={...VISUALS,...EXPERIMENTAL_VISUALS,...CAVERN_QA_VISUALS,...GARDEN_QA_VISUALS,...CASTLE_QA_VISUALS};
 export function campaignImage(doc:Document,...ids:string[]){
@@ -25,7 +25,7 @@ export function campaignImage(doc:Document,...ids:string[]){
   return path?new URL(resourceUrl("assets/"+path),doc.baseURI).href:undefined;
 }
 type Menu = {
-  camp:HTMLElement;
+  camp:HTMLElement;onPage?:(page:CampaignPage)=>void;
   maps:HTMLElement; modes:HTMLElement; heroes:HTMLElement;
   start:HTMLButtonElement; resume:HTMLButtonElement; backup:HTMLButtonElement;
   talents:HTMLElement; settings:HTMLElement; homeRows?:readonly HTMLElement[];
@@ -62,7 +62,7 @@ export function mountChapterCampaignMenu(nodes:Menu){
     chooseHero:()=>canChooseHero,
     nativeContinue:nodes.resume,homeExtras:group(...(nodes.homeRows??[])),
     canContinue:()=>!nodes.resume.disabled,continueRun:()=>{},showcase,openAtlasEntry:atlas.open,
-    onEnter(page){if(page==="atlas"){atlas.refresh();atlas.reveal();}if(page==="talents"||page==="settings"){
+    onEnter(page){nodes.onPage?.(page);if(page==="atlas"){atlas.refresh();atlas.reveal();}if(page==="talents"||page==="settings"){
       const panel=page==="talents"?nodes.talents:nodes.settings;
       if(panel.tagName==="DETAILS")(panel as HTMLDetailsElement).open=true;
     }},

@@ -1,3 +1,4 @@
+import {ChapterScore14} from "./services/chapterScore14";
 import {S13,setSound13MusicListener} from "./services/sound13";
 import {ChapterPlaylist06} from "./services/chapterPlaylist06";
 declare const __LOCAL_PLAYLIST_06__:boolean;
@@ -112,7 +113,9 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
   const initialVolume=storage?readChapterVolume(storage):.4;
   const feedback=withChapterAudio?new ChapterFeedbackAudio(initialVolume,undefined,completeChapterEdition()):undefined;
   const musicVolume=storage?readChapterMusicVolume(storage):.32;
-  const music=feedback?(__LOCAL_PLAYLIST_06__?new ChapterPlaylist06(musicVolume):new ChapterMusic(musicVolume)):undefined;
+  const music=feedback?(completeChapterEdition()?new ChapterScore14(musicVolume,
+    __LOCAL_PLAYLIST_06__?id=>resourceUrl("audio/battle-"+id+".mp3"):undefined,storage):
+    __LOCAL_PLAYLIST_06__?new ChapterPlaylist06(musicVolume):new ChapterMusic(musicVolume)):undefined;
   const trustedAudio=(e:Event)=>e.isTrusted&&(navigator.userActivation?.isActive??true);
   const unlockFeedback=(e:Event)=>feedback?.unlock(trustedAudio(e));
   if(feedback&&music){
@@ -131,10 +134,10 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
       if(n>0)unlockFeedback(e);
     });
     const musicLabel=document.createElement("label");
-    musicLabel.textContent=__LOCAL_PLAYLIST_06__?"旧版战斗音乐（12 首） ":"本试玩音乐（默认关闭） ";
+    musicLabel.textContent=music instanceof ChapterScore14?"背景音乐 · 星夜原声 ":__LOCAL_PLAYLIST_06__?"旧版战斗音乐（12 首） ":"本试玩音乐（默认关闭） ";
     const musicSwitch=document.createElement("input");
     musicSwitch.type="checkbox";musicSwitch.id="chapter-music-enabled";
-    musicLabel.prepend(musicSwitch);notice.before(musicLabel);
+    musicLabel.prepend(musicSwitch);if(music instanceof ChapterScore14)music.setup(musicLabel,musicSwitch);notice.before(musicLabel);
     const musicLevelLabel=document.createElement("label");
     musicLevelLabel.textContent=" 音乐音量 ";
     const musicLevel=document.createElement("input");
@@ -155,9 +158,9 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     });
     document.addEventListener("visibilitychange",()=>{
       if(document.hidden){feedback.stopVoices();music.setAudible(false);}
-      else paintWorld();
+      else {if(music instanceof ChapterScore14&&!world)music.setAudible(true);paintWorld();}
     });
-    window.addEventListener("pageshow",()=>paintWorld());
+    window.addEventListener("pageshow",()=>{if(music instanceof ChapterScore14&&!world)music.setAudible(true);paintWorld();});
     window.addEventListener("pagehide",e=>{
       if(e.persisted){music.setAudible(false);feedback.stopVoices();}
       else {music.close();feedback.close();}
@@ -461,7 +464,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     for(const oldTitle of Array.from(camp.querySelectorAll<HTMLElement>(":scope > h2")))oldTitle.hidden=true;
     const oldRecords=find("chapter-records").parentElement;
     if(oldRecords)oldRecords.hidden=true;
-    return mountChapterCampaignMenu({camp,progressionArt,atlasMedia:{enemy:v04LibraryBossImage,skill:v04LibrarySkillImage},maps:find("chapter-maps"),modes,heroes:find("chapter-heroes"),
+    return mountChapterCampaignMenu({camp,onPage:page=>{if(music instanceof ChapterScore14)music.setMenu(page);},progressionArt,atlasMedia:{enemy:v04LibraryBossImage,skill:v04LibrarySkillImage},maps:find("chapter-maps"),modes,heroes:find("chapter-heroes"),
       start:htmlButton("chapter-start"),resume:htmlButton("chapter-continue"),backup:htmlButton("chapter-restore"),
       talents:find("chapter-talents"),settings:find("chapter-desktop-keyboard"),result:find("chapter-camp-result"),
       help:legacyHelp??undefined,discovery:campaignDiscovered,homeRows:[forestCamp,caveCamp,gardenCamp,castleCamp].filter((row):row is HTMLElement=>!!row)});
@@ -899,6 +902,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     if(!s)return;
     if(menu)observeRun(s);
     const inFence=fenced(s);
+    if(music instanceof ChapterScore14)music.update(s,shopOpen);
     music?.setAudible(!document.hidden&&!scene.paused&&!inFence&&!finished(s));
     const playing=!busy&&!scene.paused&&!inFence&&s.phase==="playing";
     touch.setActive(playing);
