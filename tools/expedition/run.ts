@@ -11,6 +11,9 @@ const rows = series(
   Number(limit),
   Number(hz),
   chapterPreview(),
+  undefined,
+  process.env.LAB_SEEK_BOSS==="1",
+  process.env.LAB_MAPS?.split(","),
 );
 writeFileSync(out, JSON.stringify(rows));
 console.log(

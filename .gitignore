@@ -18,3 +18,6 @@ dist-toy-release/
 RogueLab-V1.14-Bilibili-Toy-Release.zip
 RogueLab-V*-Bilibili-Toy*.zip
 dist-windows/
+
+# Reproducible headless balance working outputs
+.balance-lab/

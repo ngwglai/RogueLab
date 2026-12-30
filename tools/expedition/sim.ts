@@ -24,6 +24,10 @@ import { FOREST_CARDS } from "../../src/data/cards/starlight";
 import { CombatPolicy, COMBAT_V3 } from "../../src/ai/combat";
 import { observe } from "../../src/ai/types";
 import { distance, segmentDistance } from "../../src/core/math";
+import {
+  terrainBoundaryPath04,
+  terrainSegmentClear04,
+} from "../../src/core/chapterTerrain04";
 import type { Input, Vec } from "../../src/core/types";
 
 import { PRIVATE_CHAPTERS } from "../../src/core/chapterRules";
@@ -70,6 +74,18 @@ type Boss = {
   hp: number;
   ttk: number | null;
   damage10?: number;
+  observedSeconds: number;
+  path: number;
+  movingSeconds: number;
+  nearbySeconds: number;
+  engagedSeconds?: number;
+  remainingHp?: number;
+  pressureStarts?: number[];
+  blinks?: number;
+  attackStarts: number[];
+  deathWave?: number;
+  engagementSeconds?: number;
+  cause?: "player" | "other" | "removed";
 };
 export function play(
   run: Run,
@@ -77,6 +93,9 @@ export function play(
   interval: number,
   limit = 840,
   hz = 60,
+  observeAdmission?: (s: Run, wave: number) => void,
+  stopAfterEncounter = false,
+  seekBoss = false,
 ) {
   const hero = run.character as ChapterHero;
   const w = new World(run),
@@ -145,6 +164,76 @@ export function play(
     curr = { maxHit: 0, hitN: 0, sum: 0 },
     lastDamage = 0,
     lastTaken = 0;
+  const lethal = new Set<number>();
+  const previous = new Map<number, { x: number; y: number }>();
+  const ref = new Map<number, Run["enemies"][number]>();
+  const firstContact = new Map<number, number>();
+  const recentContact = new Map<number, number>();
+  const record = (e: Run["enemies"][number]) => {
+    if (!e.bossOrdinal || seen.has(e.id)) return;
+    seen.add(e.id);
+    const b: Boss = {
+      id: e.id,
+      kind: e.kind,
+      wave: s.wave!.number,
+      spawn: s.time,
+      hp: e.maxHp,
+      ttk: null,
+      observedSeconds: 0,
+      path: 0,
+      movingSeconds: 0,
+      nearbySeconds: 0,
+      attackStarts: [],
+    };
+    bosses.push(b);
+    active.set(e.id, b);
+    ref.set(e.id, e);
+    previous.set(e.id, { x: e.x, y: e.y });
+  };
+  // Listen at the real damage boundary, not to entity disappearance. Never count despawns as kills.
+  const damage = w.damage.bind(w);
+  w.damage = (e, ...args) => {
+    if (e.bossOrdinal) record(e);
+    const host =
+      e.gardenProp &&
+      s.enemies.find(
+        (x) =>
+          x.id === e.gardenProp!.owner &&
+          x.gardenAili?.possess === e.gardenProp!.local,
+      );
+    const hp = host?.hp ?? 0;
+    const before = e.hp;
+    damage(e, ...args);
+    if (host && hp > 0 && host.hp <= 0) {
+      record(host);
+      lethal.add(host.id);
+    }
+    if (e.bossOrdinal && before > 0 && e.hp < before) {
+      recentContact.set(e.id, s.time);
+      if (!firstContact.has(e.id)) firstContact.set(e.id, s.time);
+      if (e.hp <= 0) lethal.add(e.id);
+    }
+  };
+  const released = (kind: string, id?: number) => {
+    const b =
+      id === undefined
+        ? Array.from(active.values()).find((e) => e.kind === kind)
+        : active.get(id);
+    if (b && s.time - (b.attackStarts.at(-1) ?? -10) > 0.38)
+      b.attackStarts.push(+s.time.toFixed(2));
+  };
+  const shoot = w.shoot.bind(w),
+    zone = w.zone.bind(w);
+  w.shoot = (...a) => {
+    const result = shoot(...a);
+    if (result && a[5]) released(a[4], a[6]?.motion?.owner);
+    return result;
+  };
+  w.zone = (...a) => {
+    const result = zone(...a);
+    if (result && a[4]) released(a[7] ?? a[3]);
+    return result;
+  };
   const oldEffect = w.effect.bind(w);
   w.effect = (pt, kind, r, text) => {
     if (
@@ -359,6 +448,25 @@ export function play(
       const danger =
         live.some((t) => t.d < 130) ||
         s.bullets.some((b) => b.enemy && distance(b, p) < 105);
+      // Alternative test policy only: approach the real objective instead of indefinitely
+      // escaping in a straight line. Movement is still ordinary player input, never teleport.
+      const focus = seekBoss ? live.find((t) => t.e.bossOrdinal) : undefined;
+      if (focus && !danger && focus.d > Math.max(92, range * 0.8)) {
+        const a = Math.atan2(focus.e.y - p.y, focus.e.x - p.x);
+        for (const da of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.5, -1.5]) {
+          const x = Math.cos(a + da),
+            y = Math.sin(a + da),
+            to = { x: p.x + x * 64, y: p.y + y * 64 };
+          if (
+            terrainBoundaryPath04(s, p, to, 16) &&
+            terrainSegmentClear04(p, to, 16, s.rocks)
+          ) {
+            move.x = x;
+            move.y = y;
+            break;
+          }
+        }
+      }
       input = {
         x: move.x,
         y: move.y,
@@ -374,35 +482,49 @@ export function play(
         ],
       };
     } else input = { x: input.x, y: input.y, aim: input.aim };
+    const priorIndex = s.bossIndex;
     w.step(1 / hz, input);
     frames++;
-    for (const e of s.enemies)
-      if (e.bossOrdinal && !seen.has(e.id)) {
-        seen.add(e.id);
-        const o = {
-          id: e.id,
-          kind: e.kind,
-          wave: s.wave!.number,
-          spawn: s.time,
-          hp: e.maxHp,
-          ttk: null,
-        };
-        bosses.push(o);
-        active.set(e.id, o);
+    for (const e of s.enemies) if (e.bossOrdinal) record(e);
+    if (s.bossIndex !== priorIndex) observeAdmission?.(s, s.bossIndex * 5);
+    for (const [id, b] of active) {
+      const e = ref.get(id)!;
+      const xy = previous.get(id)!;
+      const delta = Math.hypot(e.x - xy.x, e.y - xy.y);
+      b.observedSeconds += 1 / hz;
+      if (delta > 1300 / hz) b.blinks = (b.blinks ?? 0) + 1;
+      else {
+        b.path += delta;
+        if (delta > 2 / hz) b.movingSeconds += 1 / hz;
       }
-    for (const b of active.values())
-      if (s.time - b.spawn <= 10) {
-        const e = s.enemies.find((e) => e.id === b.id);
-        b.damage10 = b.hp - (e?.hp ?? 0);
-      }
-    if (active.size) {
-      const ids = new Set(s.enemies.filter((e) => e.hp > 0).map((e) => e.id));
-      for (const [id, e] of active)
-        if (!ids.has(id)) {
-          if (w.s.phase !== "dead") e.ttk = +(s.time - e.spawn).toFixed(2);
-          active.delete(id);
+      b.remainingHp = Math.max(0, Math.round(e.hp));
+      const stamp = e.bossFootwork117?.last;
+      if (stamp !== undefined && stamp !== b.pressureStarts?.at(-1))
+        (b.pressureStarts ??= []).push(stamp);
+      if (distance(e, p) < 550) b.nearbySeconds += 1 / hz;
+      if (
+        s.time - (recentContact.get(id) ?? -10) < 2 ||
+        (distance(e, p) < 550 &&
+          terrainSegmentClear04(e, p, 3, s.rocks) &&
+          terrainBoundaryPath04(s, e, p, 3))
+      )
+        b.engagedSeconds = (b.engagedSeconds ?? 0) + 1 / hz;
+      xy.x = e.x;
+      xy.y = e.y;
+      if (s.time - b.spawn <= 10) b.damage10 = b.hp - e.hp;
+      if (e.hp <= 0 || !s.enemies.includes(e)) {
+        b.cause = lethal.has(id) ? "player" : e.hp <= 0 ? "other" : "removed";
+        if (b.cause === "player") {
+          b.ttk = +(s.time - b.spawn).toFixed(2);
+          b.deathWave = s.wave!.number;
+          b.engagementSeconds = +(
+            s.time - (firstContact.get(id) ?? s.time)
+          ).toFixed(2);
         }
+        active.delete(id);
+      }
     }
+    if (stopAfterEncounter && bosses.length && !active.size) break;
     if (s.wave!.number !== wave) {
       waveRows.push(snapshot());
       lastDamage = s.stats.damage;
@@ -419,7 +541,14 @@ export function play(
     phase: s.phase,
     terminal: chapterTerminal(s),
     seconds: s.time,
-    bosses,
+    bosses: bosses.map((b) => ({
+      ...b,
+      path: Math.round(b.path),
+      movingSeconds: +b.movingSeconds.toFixed(2),
+      nearbySeconds: +b.nearbySeconds.toFixed(2),
+      engagedSeconds: +(b.engagedSeconds ?? 0).toFixed(2),
+      observedSeconds: +b.observedSeconds.toFixed(2),
+    })),
     death: s.revival?.deaths ?? death,
     rolls: j.rolls,
     purchases,
@@ -440,12 +569,16 @@ export function series(
   limit = 840,
   hz = 60,
   isolated = false,
+  admission?: (s: Run, wave: number) => void,
+  seekBoss = false,
+  onlyIsolatedMaps?: string[],
 ) {
   let progress = freshChapterProgress(),
     talents: ChapterTalentRanks = {},
     earned = 0;
   const rows = [];
   for (const [i, map] of PRIVATE_CHAPTERS.entries()) {
+    if (isolated && onlyIsolatedMaps && !onlyIsolatedMaps.includes(map)) continue;
     if (isolated) {
       progress = freshChapterProgress();
       earned = 0;
@@ -466,7 +599,16 @@ export function series(
     );
     const before = { revision: 0, version: 1 as const, progress },
       start = { ...before, current: structuredClone(run) };
-    const result = play(run, strategy, interval, limit, hz);
+    const result = play(
+      run,
+      strategy,
+      interval,
+      limit,
+      hz,
+      admission,
+      false,
+      seekBoss,
+    );
     const row = {
       map,
       hz,

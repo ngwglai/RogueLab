@@ -31,7 +31,8 @@
     "test:full": "vitest run --testTimeout=180000",
     "test:fast": "node tools/test-fast.mjs",
     "lab:expedition": "node tools/expedition/lab.mjs",
-    "lab:probe": "node tools/expedition/lab.mjs --probe"
+    "lab:probe": "node tools/expedition/lab.mjs --probe",
+    "lab:boss": "node tools/expedition/bossLab117.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"
