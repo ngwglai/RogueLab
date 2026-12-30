@@ -15,7 +15,7 @@ test("首页进入四关远征、选择角色与开局卡并显示真实第一�
   const opening = page.locator(".cp-choice-button:visible");
   await expect(opening.first()).toBeVisible({ timeout: 75_000 });
   await opening.first().click();
-  await expect(page.locator(".chapter-battle-running")).toBeVisible();
+  await expect(page.locator("html")).toHaveClass(/\bchapter-battle-running\b/);
   await expect(page.getByText(/第\s*1\s*波\s*·/).first()).toBeVisible();
   await expect(page.locator("[data-battle-viewport] canvas").first()).toBeVisible();
   expect(pageErrors).toEqual([]);
