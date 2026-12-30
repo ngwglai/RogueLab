@@ -1,0 +1,1091 @@
+{
+  "comparisons": [
+    {
+      "hero": "ranger",
+      "map": "forest",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 1,
+        "rate": 1,
+        "seconds": 796.4499999998234
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "ranger",
+      "map": "cavern",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 0,
+        "rate": 0,
+        "seconds": 443.1000000000665
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "ranger",
+      "map": "garden",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 0,
+        "rate": 0,
+        "seconds": 356.30000000004674
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "ranger",
+      "map": "castle",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 0,
+        "rate": 0,
+        "seconds": 442.60000000006636
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "warrior",
+      "map": "forest",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 1,
+        "rate": 1,
+        "seconds": 796.4499999998234
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "warrior",
+      "map": "cavern",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 0,
+        "rate": 0,
+        "seconds": 446.00000000006713
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "warrior",
+      "map": "garden",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 1,
+        "rate": 1,
+        "seconds": 796.4499999998234
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "warrior",
+      "map": "castle",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 1,
+        "rate": 1,
+        "seconds": 796.4499999998234
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "forest-luna",
+      "map": "forest",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 1,
+        "rate": 1,
+        "seconds": 796.4499999998234
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "forest-luna",
+      "map": "cavern",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 0,
+        "rate": 0,
+        "seconds": 346.0000000000444
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "forest-luna",
+      "map": "garden",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 0,
+        "rate": 0,
+        "seconds": 335.0000000000419
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "forest-luna",
+      "map": "castle",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 0,
+        "rate": 0,
+        "seconds": 402.0000000000571
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "forest-meilu",
+      "map": "forest",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 1,
+        "rate": 1,
+        "seconds": 796.4499999998234
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "forest-meilu",
+      "map": "cavern",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 1,
+        "rate": 1,
+        "seconds": 796.4499999998234
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "forest-meilu",
+      "map": "garden",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 1,
+        "rate": 1,
+        "seconds": 796.4499999998234
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "forest-meilu",
+      "map": "castle",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 1,
+        "rate": 1,
+        "seconds": 796.4499999998234
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "forest-feiye",
+      "map": "forest",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 0,
+        "rate": 0,
+        "seconds": 232.0500000000185
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "forest-feiye",
+      "map": "cavern",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 0,
+        "rate": 0,
+        "seconds": 152.3500000000004
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "forest-feiye",
+      "map": "garden",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 0,
+        "rate": 0,
+        "seconds": 369.50000000004974
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    },
+    {
+      "hero": "forest-feiye",
+      "map": "castle",
+      "strategy": "balanced",
+      "interval": 3,
+      "hz": 20,
+      "isolated": true,
+      "n": 1,
+      "ai": {
+        "finished": 1,
+        "wins": 0,
+        "rate": 0,
+        "seconds": 453.7000000000689
+      },
+      "player": {
+        "finished": 0,
+        "wins": 0,
+        "rate": null,
+        "seconds": null
+      }
+    }
+  ],
+  "bosses": [
+    {
+      "map": "forest",
+      "kind": "warden",
+      "strategy": "balanced",
+      "n": 5,
+      "observed": 4,
+      "medianRemoval": 54.25,
+      "medianOpeningDamage": 422.8224
+    },
+    {
+      "map": "forest",
+      "kind": "wolfKing",
+      "strategy": "balanced",
+      "n": 4,
+      "observed": 4,
+      "medianRemoval": 13.674999999999999,
+      "medianOpeningDamage": 9608.52665184344
+    },
+    {
+      "map": "forest",
+      "kind": "witch",
+      "strategy": "balanced",
+      "n": 4,
+      "observed": 4,
+      "medianRemoval": 69.975,
+      "medianOpeningDamage": 14475.008785747581
+    },
+    {
+      "map": "forest",
+      "kind": "flora",
+      "strategy": "balanced",
+      "n": 4,
+      "observed": 3,
+      "medianRemoval": 18.25,
+      "medianOpeningDamage": 56039.68659721388
+    },
+    {
+      "map": "cavern",
+      "kind": "titan",
+      "strategy": "balanced",
+      "n": 5,
+      "observed": 1,
+      "medianRemoval": 73.15,
+      "medianOpeningDamage": 537.6996682452045
+    },
+    {
+      "map": "cavern",
+      "kind": "alice",
+      "strategy": "balanced",
+      "n": 4,
+      "observed": 1,
+      "medianRemoval": 27.05,
+      "medianOpeningDamage": 0
+    },
+    {
+      "map": "garden",
+      "kind": "mimi",
+      "strategy": "balanced",
+      "n": 5,
+      "observed": 1,
+      "medianRemoval": 373.8,
+      "medianOpeningDamage": 0
+    },
+    {
+      "map": "garden",
+      "kind": "pudding",
+      "strategy": "balanced",
+      "n": 4,
+      "observed": 1,
+      "medianRemoval": 311.75,
+      "medianOpeningDamage": 4845.543890099314
+    },
+    {
+      "map": "castle",
+      "kind": "eina",
+      "strategy": "balanced",
+      "n": 5,
+      "observed": 1,
+      "medianRemoval": 634.4,
+      "medianOpeningDamage": 0
+    },
+    {
+      "map": "castle",
+      "kind": "shion",
+      "strategy": "balanced",
+      "n": 5,
+      "observed": 2,
+      "medianRemoval": 402.65,
+      "medianOpeningDamage": 878.4044999999969
+    },
+    {
+      "map": "garden",
+      "kind": "nicole",
+      "strategy": "balanced",
+      "n": 2,
+      "observed": 1,
+      "medianRemoval": 14.7,
+      "medianOpeningDamage": 24625.329326172603
+    },
+    {
+      "map": "garden",
+      "kind": "aili",
+      "strategy": "balanced",
+      "n": 2,
+      "observed": 1,
+      "medianRemoval": 23,
+      "medianOpeningDamage": 12814.001143390484
+    },
+    {
+      "map": "castle",
+      "kind": "mia",
+      "strategy": "balanced",
+      "n": 2,
+      "observed": 2,
+      "medianRemoval": 106.175,
+      "medianOpeningDamage": 3331.199120559402
+    },
+    {
+      "map": "castle",
+      "kind": "selena",
+      "strategy": "balanced",
+      "n": 2,
+      "observed": 1,
+      "medianRemoval": 31.25,
+      "medianOpeningDamage": 17449.63554163753
+    },
+    {
+      "map": "cavern",
+      "kind": "narlie",
+      "strategy": "balanced",
+      "n": 1,
+      "observed": 1,
+      "medianRemoval": 13.45,
+      "medianOpeningDamage": 3410.6714522819857
+    },
+    {
+      "map": "cavern",
+      "kind": "noya",
+      "strategy": "balanced",
+      "n": 1,
+      "observed": 1,
+      "medianRemoval": 12.95,
+      "medianOpeningDamage": 12817.67166964314
+    },
+    {
+      "map": "cavern",
+      "kind": "crystalQueen",
+      "strategy": "balanced",
+      "n": 1,
+      "observed": 1,
+      "medianRemoval": 1.5,
+      "medianOpeningDamage": 62674.97570911656
+    }
+  ],
+  "cards": [
+    {
+      "id": "windfall",
+      "n": 16,
+      "picks": 13
+    },
+    {
+      "id": "mastery_warrior_power",
+      "n": 16,
+      "picks": 3
+    },
+    {
+      "id": "economy_wave",
+      "n": 14,
+      "picks": 3
+    },
+    {
+      "id": "debuff_resistance",
+      "n": 8,
+      "picks": 1
+    },
+    {
+      "id": "mastery_mage_haste",
+      "n": 4,
+      "picks": 2
+    },
+    {
+      "id": "mana_return",
+      "n": 10,
+      "picks": 1
+    },
+    {
+      "id": "fully_armed",
+      "n": 11,
+      "picks": 7
+    },
+    {
+      "id": "starfall",
+      "n": 13,
+      "picks": 1
+    },
+    {
+      "id": "long_dash",
+      "n": 16,
+      "picks": 1
+    },
+    {
+      "id": "time_walker",
+      "n": 5,
+      "picks": 1
+    },
+    {
+      "id": "universal_sword_array",
+      "n": 11,
+      "picks": 10
+    },
+    {
+      "id": "light_kit",
+      "n": 10,
+      "picks": 1
+    },
+    {
+      "id": "life_barrier",
+      "n": 12,
+      "picks": 10
+    },
+    {
+      "id": "elite_hunter",
+      "n": 4,
+      "picks": 3
+    },
+    {
+      "id": "low_hp_fury",
+      "n": 7,
+      "picks": 3
+    },
+    {
+      "id": "bully",
+      "n": 10,
+      "picks": 2
+    },
+    {
+      "id": "collector",
+      "n": 3,
+      "picks": 3
+    },
+    {
+      "id": "rack_expansion",
+      "n": 7,
+      "picks": 0
+    },
+    {
+      "id": "cleanse_light",
+      "n": 15,
+      "picks": 7
+    },
+    {
+      "id": "universal_meteor_rain",
+      "n": 3,
+      "picks": 3
+    },
+    {
+      "id": "dual_arms",
+      "n": 11,
+      "picks": 11
+    },
+    {
+      "id": "mastery_warrior_speed",
+      "n": 10,
+      "picks": 2
+    },
+    {
+      "id": "annihilation",
+      "n": 5,
+      "picks": 1
+    },
+    {
+      "id": "strong_body",
+      "n": 7,
+      "picks": 2
+    },
+    {
+      "id": "heavy_armor",
+      "n": 3,
+      "picks": 2
+    },
+    {
+      "id": "mastery_warrior_haste",
+      "n": 8,
+      "picks": 0
+    },
+    {
+      "id": "silver_lining",
+      "n": 18,
+      "picks": 1
+    },
+    {
+      "id": "lucky_forge",
+      "n": 4,
+      "picks": 2
+    },
+    {
+      "id": "boss_dominion",
+      "n": 3,
+      "picks": 3
+    },
+    {
+      "id": "loot_bonus",
+      "n": 11,
+      "picks": 2
+    },
+    {
+      "id": "star_cut",
+      "n": 12,
+      "picks": 0
+    },
+    {
+      "id": "hard_shield",
+      "n": 17,
+      "picks": 1
+    },
+    {
+      "id": "star_dash",
+      "n": 9,
+      "picks": 1
+    },
+    {
+      "id": "focus_stars",
+      "n": 10,
+      "picks": 2
+    },
+    {
+      "id": "delayed_gratification",
+      "n": 11,
+      "picks": 4
+    },
+    {
+      "id": "distant_pickup",
+      "n": 7,
+      "picks": 0
+    },
+    {
+      "id": "universal_smite",
+      "n": 10,
+      "picks": 10
+    },
+    {
+      "id": "universal_wind_tome",
+      "n": 7,
+      "picks": 5
+    },
+    {
+      "id": "ultimate_hunter",
+      "n": 5,
+      "picks": 1
+    },
+    {
+      "id": "extreme_focus",
+      "n": 3,
+      "picks": 1
+    },
+    {
+      "id": "mastery_mage_frequency",
+      "n": 10,
+      "picks": 2
+    },
+    {
+      "id": "fate_favor",
+      "n": 11,
+      "picks": 4
+    },
+    {
+      "id": "gold_chest",
+      "n": 1,
+      "picks": 1
+    },
+    {
+      "id": "emergency_exit",
+      "n": 8,
+      "picks": 2
+    },
+    {
+      "id": "silver_chest",
+      "n": 9,
+      "picks": 7
+    },
+    {
+      "id": "universal_sky_curtain",
+      "n": 2,
+      "picks": 2
+    },
+    {
+      "id": "soul_return",
+      "n": 19,
+      "picks": 2
+    },
+    {
+      "id": "echo_q",
+      "n": 8,
+      "picks": 0
+    },
+    {
+      "id": "mastery_mage_radius",
+      "n": 3,
+      "picks": 2
+    },
+    {
+      "id": "lone_army",
+      "n": 16,
+      "picks": 4
+    },
+    {
+      "id": "final_overture",
+      "n": 7,
+      "picks": 2
+    },
+    {
+      "id": "healthy_regen",
+      "n": 11,
+      "picks": 6
+    },
+    {
+      "id": "after_e",
+      "n": 10,
+      "picks": 2
+    },
+    {
+      "id": "last_stars",
+      "n": 13,
+      "picks": 1
+    },
+    {
+      "id": "reflection",
+      "n": 1,
+      "picks": 0
+    },
+    {
+      "id": "close_combat",
+      "n": 3,
+      "picks": 1
+    },
+    {
+      "id": "duet",
+      "n": 6,
+      "picks": 5
+    },
+    {
+      "id": "starlight_pull",
+      "n": 13,
+      "picks": 2
+    },
+    {
+      "id": "mastery_mage_speed",
+      "n": 16,
+      "picks": 2
+    },
+    {
+      "id": "after_battle_rest",
+      "n": 7,
+      "picks": 6
+    },
+    {
+      "id": "universal_iron_hammer",
+      "n": 8,
+      "picks": 8
+    },
+    {
+      "id": "healthy_power",
+      "n": 5,
+      "picks": 4
+    },
+    {
+      "id": "golden_rule",
+      "n": 3,
+      "picks": 2
+    },
+    {
+      "id": "spell_crit",
+      "n": 4,
+      "picks": 3
+    },
+    {
+      "id": "lucky_merchant",
+      "n": 7,
+      "picks": 1
+    },
+    {
+      "id": "forbidden_book",
+      "n": 6,
+      "picks": 6
+    },
+    {
+      "id": "fate_exchange",
+      "n": 8,
+      "picks": 1
+    },
+    {
+      "id": "midas",
+      "n": 3,
+      "picks": 3
+    },
+    {
+      "id": "time_stop",
+      "n": 9,
+      "picks": 1
+    },
+    {
+      "id": "mastery_mage_power",
+      "n": 9,
+      "picks": 4
+    },
+    {
+      "id": "unhurt",
+      "n": 3,
+      "picks": 2
+    },
+    {
+      "id": "death_refusal",
+      "n": 9,
+      "picks": 1
+    },
+    {
+      "id": "talisman",
+      "n": 11,
+      "picks": 0
+    },
+    {
+      "id": "mastery_warrior_radius",
+      "n": 8,
+      "picks": 2
+    },
+    {
+      "id": "universal_orb_guard",
+      "n": 4,
+      "picks": 4
+    },
+    {
+      "id": "dim_light",
+      "n": 3,
+      "picks": 0
+    },
+    {
+      "id": "wither",
+      "n": 4,
+      "picks": 1
+    },
+    {
+      "id": "lead_foot",
+      "n": 6,
+      "picks": 4
+    },
+    {
+      "id": "life_harvest",
+      "n": 4,
+      "picks": 0
+    },
+    {
+      "id": "controlled_prey",
+      "n": 9,
+      "picks": 1
+    },
+    {
+      "id": "mastery_warrior_frequency",
+      "n": 9,
+      "picks": 0
+    },
+    {
+      "id": "repulsion",
+      "n": 13,
+      "picks": 2
+    },
+    {
+      "id": "storm_freq",
+      "n": 3,
+      "picks": 1
+    },
+    {
+      "id": "perplexity",
+      "n": 3,
+      "picks": 0
+    },
+    {
+      "id": "barrage",
+      "n": 2,
+      "picks": 0
+    },
+    {
+      "id": "perfect_dodge",
+      "n": 2,
+      "picks": 1
+    },
+    {
+      "id": "barren",
+      "n": 4,
+      "picks": 4
+    },
+    {
+      "id": "erosion",
+      "n": 4,
+      "picks": 0
+    },
+    {
+      "id": "star_baptism",
+      "n": 4,
+      "picks": 3
+    },
+    {
+      "id": "dodge_response",
+      "n": 4,
+      "picks": 1
+    },
+    {
+      "id": "glass_cannon",
+      "n": 5,
+      "picks": 0
+    },
+    {
+      "id": "triple_beat",
+      "n": 2,
+      "picks": 0
+    },
+    {
+      "id": "shadowstep",
+      "n": 2,
+      "picks": 1
+    },
+    {
+      "id": "universal_orbital_satellite",
+      "n": 2,
+      "picks": 2
+    },
+    {
+      "id": "immortal",
+      "n": 2,
+      "picks": 0
+    },
+    {
+      "id": "critical_ripple",
+      "n": 1,
+      "picks": 1
+    },
+    {
+      "id": "one_life",
+      "n": 1,
+      "picks": 0
+    },
+    {
+      "id": "silence",
+      "n": 2,
+      "picks": 0
+    },
+    {
+      "id": "grit",
+      "n": 4,
+      "picks": 2
+    },
+    {
+      "id": "steady_fight",
+      "n": 4,
+      "picks": 1
+    },
+    {
+      "id": "life_overflow",
+      "n": 1,
+      "picks": 0
+    },
+    {
+      "id": "fragile",
+      "n": 1,
+      "picks": 0
+    }
+  ]
+}

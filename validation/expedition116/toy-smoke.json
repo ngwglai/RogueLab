@@ -1,0 +1,51 @@
+{
+  "before_user_audio": [],
+  "landscape": {
+    "chapter-joy": [
+      13.96875,
+      301.03125,
+      76,
+      76
+    ],
+    "chapter-skills": [
+      678.03125,
+      226.03125,
+      151,
+      98
+    ],
+    "chapter-game": [
+      0,
+      0,
+      844,
+      390
+    ]
+  },
+  "audio_decoded": {
+    "decoded": 224,
+    "canPlayType": "probably"
+  },
+  "checks": [
+    "nested iframe",
+    "real combat",
+    "touch joystick and skill",
+    "portrait & landscape",
+    "full cloud save",
+    "new device restores via Continue",
+    "divergence safe",
+    "account isolation",
+    "offline guest",
+    "rank list",
+    "orientation gesture",
+    "no score for ordinary play"
+  ],
+  "http_errors": [],
+  "js_errors": [],
+  "bridge_counts": {
+    "get": 6,
+    "set": 2,
+    "rank": 1,
+    "rotate": 1,
+    "score": 0
+  },
+  "first_boot_ost_fetch_count": 0
+}

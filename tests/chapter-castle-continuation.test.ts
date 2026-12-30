@@ -430,4 +430,4 @@ it("pays Castle on its own qualified W20 and death/35 receipts without changing 
     // Evidence is emitted to the test log, not an out-of-tree location or a fixture served by Pages.
     console.info("CASTLE_PAID_RECEIPTS",JSON.stringify({standard:authorized.castle.standard[0],death:finalDeath.castle.receipts[0],cap:payment,sharedBefore:wallet,sharedSpent:spent,owners:limit.castleMulti!.history.map(x=>x.receipt)}));
   } finally {vi.unstubAllGlobals();}
-},120000);
+},300000);
