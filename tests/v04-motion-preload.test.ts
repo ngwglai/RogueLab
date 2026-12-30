@@ -90,7 +90,7 @@ it("registers native parser frames after the actual dimension guard for all five
 it("selects one of the actual approved files in each native full chapter outcome",async()=>{
  const {createCampaignResultArt}=await import("../src/ui/campaignResultArt");
  const mk=(tagName:string)=>({tagName,dataset:{},children:[] as unknown[],append(n:unknown){this.children.push(n)}});
- const doc={baseURI:"https://example.test/RogueLab/chapters/chapters-qa.html",createElement:mk} as unknown as Document;
+ const doc={baseURI:"https://example.test/RogueLab/chapters/expedition.html",createElement:mk} as unknown as Document;
  for(const hero of V04_PLAYER_ROLES)for(const outcome of ["victory","defeat"] as const){
   const path="v04-portraits/result-"+outcome+"/"+hero+".webp";
   const frame=createCampaignResultArt(doc,{hero,outcome},()=>({path,pose:outcome}));

@@ -7,7 +7,7 @@ import { World } from "../src/core/world";
 import { chapterAvailable, chapterBest } from "../src/core/chapterProgress";
 import { selectEncounter, type EncounterSchedule } from "../src/core/endlessEncounterSchedule";
 import { CAVERN_25_FENCE, CAVERN_MULTI_MODE, CAVERN_MULTI_MAX_WAVE, CAVERN_MULTI_STOP, GARDEN_25_FENCE, GARDEN_MULTI_MODE, GARDEN_MULTI_MAX_WAVE, GARDEN_MULTI_STOP, CASTLE_25_FENCE, chapterCrossState, chapterRecurringState, chapterTerminal, PRIVATE_CHAPTERS, CHAPTER_ENCOUNTERS, type ChapterId } from "../src/core/chapterRules";
-import { decodeChapterRun, decodeChapterSlot, emptyChapterSlot, nextChapterSlot, type ChapterSlot } from "../src/services/chapterQaStorage";
+import { decodeChapterRun, decodeChapterSlot, emptyChapterSlot, nextChapterSlot, type ChapterSlot } from "../src/services/expeditionStorage";
 import { decodeForestLedger, emptyForestLedger, forestDust, transitionForestWithCampaign } from "../src/services/chapterForestContinuation";
 import { buy, forge, price, type MarketWeapon } from "../src/core/market";
 import { growthStats } from "../src/core/forestGrowth";

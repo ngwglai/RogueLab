@@ -1,6 +1,6 @@
 import {it,expect,vi} from "vitest";
 import {createChapterRun,freshChapterProgress} from "../src/core/chapterProgress";
-import {decodeChapterRun,emptyChapterSlot,nextChapterSlot} from "../src/services/chapterQaStorage";
+import {decodeChapterRun,emptyChapterSlot,nextChapterSlot} from "../src/services/expeditionStorage";
 import {terrainBoundaryFits04} from "../src/core/chapterTerrain04";
 import {features06} from "../src/data/chapterTerrain04";
 import {spawn} from "../src/core/director";

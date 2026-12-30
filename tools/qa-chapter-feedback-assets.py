@@ -35,7 +35,7 @@ def main():
     files=expected["files"]
     assert len(files)==8 and set(files)==set(policy)
     root=args.build.resolve()
-    assert sorted(x.name for x in root.glob("*.html"))==["chapters-qa.html"]
+    assert sorted(x.name for x in root.glob("*.html"))==["expedition.html"]
     assert not (root/"music-cache-sw.js").exists()
     music_source=(base/"src/data/chapterOriginalLoops.ts").read_text()
     loops={chapter:(name,int(size),int(frames),sha) for chapter,name,size,frames,sha in re.findall(
@@ -98,7 +98,7 @@ def main():
         w.setnchannels(1);w.setsampwidth(2);w.setframerate(44100);w.writeframes(out.tobytes())
     receipt={
       "validatedOriginalAssets":len(files),"mp3Bytes":sum(f["bytes"] for f in files.values()),
-      "exactPrivateArtFiles":pics,"onlyEntry":"chapters-qa.html","legacyAudioOrWorker":False,
+      "exactPrivateArtFiles":pics,"onlyEntry":"expedition.html","legacyAudioOrWorker":False,
       "clipMetrics":{n:{k:v for k,v in x.items() if k!="data"} for n,x in actual.items()},
         "exactOriginalLoops":{n:{k:v for k,v in x.items() if k!="data"} for n,x in actual_loops.items()},
         "fiveVoiceWorstCasePeakAtFullGain":worst,"scoreWorstCasePeakAtFullGain":max_music,

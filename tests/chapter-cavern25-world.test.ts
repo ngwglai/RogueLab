@@ -6,7 +6,7 @@ import {selectEncounter} from "../src/core/endlessEncounterSchedule";
 import {EmptyChapterChecks, openReadyCavern} from "./chapter-cavern25-support";
 import {spawn} from "../src/core/director";
 import {newWave} from "../src/core/waves";
-import {decodeChapterRun,decodeChapterSlot,emptyChapterSlot,nextChapterSlot} from "../src/services/chapterQaStorage";
+import {decodeChapterRun,decodeChapterSlot,emptyChapterSlot,nextChapterSlot} from "../src/services/expeditionStorage";
 import {decodeCavernQa} from "../src/services/cavernQaStorage";
 import {validateRun} from "../src/services/storage";
 import type {Run} from "../src/core/types";

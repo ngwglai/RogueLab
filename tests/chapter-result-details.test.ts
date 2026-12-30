@@ -3,7 +3,7 @@ import {describe,expect,it} from "vitest";
 import {createChapterRun, type ChapterResult} from "../src/core/chapterProgress";
 import {CASTLE_MULTI_STOP, CAVERN_MULTI_STOP, GARDEN_MULTI_STOP} from "../src/core/chapterRules";
 import {chapterResultDetails,chapterStarReasons} from "../src/ui/chapterResultDetails";
-import {decodeChapterSlot,emptyChapterSlot,nextChapterSlot} from "../src/services/chapterQaStorage";
+import {decodeChapterSlot,emptyChapterSlot,nextChapterSlot} from "../src/services/expeditionStorage";
 
 const lane="chapters-v2" as const;
 const id=(n:number)=>n.toString(16).padStart(32,"0");
@@ -100,7 +100,7 @@ describe("explain only four-chapter results that the same-version save confirms"
 
 
 it("mounts the stored and live details in the actual chapter page without replacing the old buttons",()=>{
-  const html=readFileSync(new URL("../chapters-qa.html",import.meta.url),"utf8");
+  const html=readFileSync(new URL("../expedition.html",import.meta.url),"utf8");
   const camp=html.indexOf('<section id="chapter-camp"'), play=html.indexOf('<section id="chapter-play"');
   expect(camp).toBeGreaterThan(-1);
   expect(play).toBeGreaterThan(camp);

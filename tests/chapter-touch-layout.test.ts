@@ -2,7 +2,7 @@ import {afterEach,expect,it,vi} from "vitest";
 import {TouchControls} from "../src/input/touchControls";
 import {CHAPTER_TOUCH_LAYOUT_KEY,chapterTouchSlotOrder,defaultChapterTouchLayout,placeChapterJoystick,
   readChapterTouchLayout,writeChapterTouchLayout} from "../src/input/chapterTouchLayout";
-import {nextChapterSlot,emptyChapterSlot} from "../src/services/chapterQaStorage";
+import {nextChapterSlot,emptyChapterSlot} from "../src/services/expeditionStorage";
 import {World} from "../src/core/world";
 afterEach(()=>vi.unstubAllGlobals());
 it("settings only save their own key; swapped slots stay unique and malformed data restores defaults",()=>{

@@ -1,9 +1,11 @@
+import {toyAudioPath} from "../toy/fingerprint";
+declare const __TOY_RESOURCE_PATHS__: Record<string,string>;
 declare const __RESOURCE_HASHES__: Record<string, string>;
 
 export function resourceUrl(path: string) {
   return (
     import.meta.env.BASE_URL +
-    path +
+    (import.meta.env?.VITE_ROGUELAB_TOY==="1"?((typeof __TOY_RESOURCE_PATHS__!=="undefined"?__TOY_RESOURCE_PATHS__[path]:undefined)??toyAudioPath(path,__RESOURCE_HASHES__[path])):path) +
     "?v=" +
     encodeURIComponent(__RESOURCE_HASHES__[path])
   );

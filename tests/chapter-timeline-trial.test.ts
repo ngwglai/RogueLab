@@ -1,6 +1,6 @@
 import {afterEach,expect,it,vi} from "vitest";
 import {FOREST_LUNA_ID,FOREST_MEILU_ID,FOREST_FEIYE_ID} from "../src/data/characters";
-import {emptyChapterSlot,nextChapterSlot,decodeChapterRun} from "../src/services/chapterQaStorage";
+import {emptyChapterSlot,nextChapterSlot,decodeChapterRun} from "../src/services/expeditionStorage";
 import {forestCombat} from "../src/core/forestCombatState";
 import type {ForestBullet} from "../src/core/forestCombatState";
 import {lifecycleCutWait} from "../src/core/forestLifecycleCut";

@@ -6,3 +6,15 @@ playwright-report/
 
 # Full AI telemetry is committed compressed; expanded review files are reproducible.
 validation/ai-player/*/matches.json
+
+# Separate locally built Bilibili Toy artifacts
+dist-toy/
+RogueLab-V1.14-Bilibili-Toy.zip
+dist-toy-compact/
+.toy-compact-assets/
+RogueLab-V1.14-Bilibili-Toy-50MB.zip
+tools/toy/__pycache__/
+dist-toy-release/
+RogueLab-V1.14-Bilibili-Toy-Release.zip
+RogueLab-V*-Bilibili-Toy*.zip
+dist-windows/

@@ -1,6 +1,6 @@
 import {expect,it,vi} from "vitest";
 import {PRIVATE_CHAPTER_HEROES} from "../src/core/chapterRules";
-import {chapterDatabaseName,decodeChapterRun,emptyChapterSlot,nextChapterSlot} from "../src/services/chapterQaStorage";
+import {chapterDatabaseName,decodeChapterRun,emptyChapterSlot,nextChapterSlot} from "../src/services/expeditionStorage";
 it("opens the real 04 preview authority on all forty chapter starts without reusing previous or release storage",()=>{
  vi.stubEnv("MODE","chapter-complete");vi.stubEnv("VITE_CHAPTER_EDITION","chapters-complete-v1");
  vi.stubEnv("VITE_PROGRESS_MODE","preview");

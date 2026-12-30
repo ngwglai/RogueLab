@@ -6,7 +6,7 @@ import {CHAPTER_FEEDBACK_CUES,chapterSettlementCue,type ChapterFeedbackCue} from
 import {World} from "../src/core/world";
 import {LIMITS,xpNeeded} from "../src/data/content";
 import {placeDrop} from "../src/core/drops";
-import {emptyChapterSlot,nextChapterSlot,decodeChapterRun} from "../src/services/chapterQaStorage";
+import {emptyChapterSlot,nextChapterSlot,decodeChapterRun} from "../src/services/expeditionStorage";
 import {ChapterFeedbackAudio,CHAPTER_VOLUME_KEY,readChapterVolume,writeChapterVolume} from "../src/services/chapterFeedbackAudio";
 import type {Run} from "../src/core/types";
 

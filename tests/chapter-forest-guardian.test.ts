@@ -15,7 +15,7 @@ import type {Run} from "../src/core/types";
 import {World} from "../src/core/world";
 import {FOREST_WEAPONS,universalIds} from "../src/data/cards/starlight";
 import {forestCharacter} from "../src/data/characters";
-import {decodeChapterRun,emptyChapterSlot,nextChapterSlot} from "../src/services/chapterQaStorage";
+import {decodeChapterRun,emptyChapterSlot,nextChapterSlot} from "../src/services/expeditionStorage";
 
 const lane="chapters-v2" as const, dt=1/60, stay={x:0,y:0};
 const clone=structuredClone, id=(n:number)=>n.toString(16).padStart(32,"0");

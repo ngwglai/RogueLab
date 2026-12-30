@@ -12,7 +12,7 @@ import {forestCharacter} from "../src/data/characters";
 import {FOREST_WEAPONS,universalIds} from "../src/data/cards/starlight";
 import {spawn} from "../src/core/director";
 import {World} from "../src/core/world";
-import {decodeChapterRun,emptyChapterSlot,nextChapterSlot} from "../src/services/chapterQaStorage";
+import {decodeChapterRun,emptyChapterSlot,nextChapterSlot} from "../src/services/expeditionStorage";
 import {DEFAULT_PROFILE} from "../src/services/storage";
 import {createRun} from "../src/core/create";
 import {createChapterRun,readChapterProgress} from "../src/core/chapterProgress";

@@ -5,7 +5,7 @@ import { chapterBest, chapterRecordId, chapterResult } from "../core/chapterProg
 import { chapterTalentSpend, keepsChapterRerolls, readChapterTalentRanks, sameChapterTalentRanks, type ChapterTalentRanks } from "../core/chapterForestTalents";
 import { World } from "../core/world";
 import type { Run } from "../core/types";
-import type { ChapterSlot } from "./chapterQaStorage";
+import type { ChapterSlot } from "./expeditionStorage";
 
 export const CHAPTER_FOREST_KEY = "forest-continuation-v1";
 type Claim = { id:string; kills:number; bosses:number; dust:number; starGain:number };

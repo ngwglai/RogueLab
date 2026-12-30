@@ -11,7 +11,7 @@ import { World } from "../src/core/world";
 import { spawn } from "../src/core/director";
 import { forestSkill } from "../src/data/forestSkills";
 import { decodeChapterRun, decodeChapterSlot, emptyChapterSlot, nextChapterSlot, readChapterForestPair,
-  updateChapterForestPair, changeChapterForestGrowth, CHAPTER_V2_DATABASE, type ChapterForestSnapshot } from "../src/services/chapterQaStorage";
+  updateChapterForestPair, changeChapterForestGrowth, CHAPTER_V2_DATABASE, type ChapterForestSnapshot } from "../src/services/expeditionStorage";
 import { CHAPTER_FOREST_KEY, applyForestAction, decodeForestLedger, emptyForestLedger,
   forestDust, forestInProgress, forestTalentBalance, transitionForestWithCampaign } from "../src/services/chapterForestContinuation";
 import type { Run } from "../src/core/types";

@@ -20,7 +20,7 @@ def files(target):return {f.relative_to(target).as_posix():f for f in target.rgl
 def sha(f):return hashlib.sha256(f.read_bytes()).hexdigest()
 def b64(hex_digest):return base64.b64encode(bytes.fromhex(hex_digest))
 current,baseline,normal=map(files,(private,before,ordinary))
-assert [p for p in current if p.endswith(".html")]==["chapters-qa.html"]
+assert [p for p in current if p.endswith(".html")]==["expedition.html"]
 assert sorted(p for p in normal if p.endswith(".html"))==["ai.html","index.html"]
 assert not any(p.startswith("audio/loops/") or "sample-danger-warning" in p for p in normal)
 assert not any(p.endswith((".wav",".flac",".m4a",".zip",".bundle",".map",".py","-sw.js")) for p in current)
@@ -48,7 +48,7 @@ for path,n,want,old in entries:
 for stable in ("assets/effects/drone.webp","assets/v1.9.0/effects/spirit.webp"):
     assert sha(current[stable])==sha(baseline[stable])==sha(normal[stable])
 assert sorted(p for p in current if p.startswith("audio/"))==sorted(p for p in baseline if p.startswith("audio/"))
-report={"privateEntrypoint":"chapters-qa.html","defaultEntrypoints":["index.html","ai.html"],
+report={"privateEntrypoint":"expedition.html","defaultEntrypoints":["index.html","ai.html"],
         "assetsChangedAgainstAudioCheckpoint":sorted(changed),"totalPrivateFiles":len(current),
         "privateAssetRecords":photos,"realDecodedAlpha":True,"dangerOrProjectileArtworkModified":False,
         "userOrBrowserVerified":False,"staticBuildEntries":{k:sha(v) for k,v in current.items()

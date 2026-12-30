@@ -3,7 +3,7 @@ import {
   chapterDatabaseName,
   emptyChapterSlot,
   nextChapterSlot,
-} from "../src/services/chapterQaStorage";
+} from "../src/services/expeditionStorage";
 import {
   PRIVATE_CHAPTERS,
   PRIVATE_CHAPTER_HEROES,

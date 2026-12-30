@@ -9,7 +9,7 @@ const root=await realpath(process.env.QA_CHAPTER_DIST ?? "../private-dist-r1");
 const out=process.env.QA_CHAPTER_BROWSER_REPORT;
 const digest=v=>createHash("sha256").update(v).digest("hex");
 const report={scope:"actual private Vite menu, all five starts use real input and blank campaign; no prefilled result or simulated browser history",cases:[],scriptErrors:[],assets:{}};
-for(const name of ["index.html","chapters-qa.html"])
+for(const name of ["index.html","expedition.html"])
   report.assets[name]=digest(await readFile(resolve(root,name)));
 const types={".html":"text/html; charset=utf-8",".js":"text/javascript",".css":"text/css",".svg":"image/svg+xml",".webp":"image/webp",".mp3":"audio/mpeg"};
 const server=createServer(async(req,res)=>{
@@ -89,7 +89,7 @@ try {
   assert.equal(ordinary.character,"knight");
   await main.close();
 
-  let p=await page("/RogueLab/chapters-qa.html");
+  let p=await page("/RogueLab/expedition.html");
   await waitEnabled(p,"chapter-start");
   await onlyDb(p,campaignDb);
   assert.equal(await q(p,"chapter-continue").isDisabled(),true);
@@ -129,7 +129,7 @@ try {
   }
   const fresh=await snapshot(campaignDb,"chapters","campaign");
   await p.close();
-  p=await page("/RogueLab/chapters-qa.html");
+  p=await page("/RogueLab/expedition.html");
   await waitEnabled(p,"chapter-continue");
   await onlyDb(p,campaignDb);
   await q(p,"chapter-continue").click();

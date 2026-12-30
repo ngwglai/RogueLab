@@ -8,7 +8,7 @@ import {placeDrop} from "../src/core/drops";
 import {forestCombat} from "../src/core/forestCombatState";
 import {CHAPTER_V2_CARD_POOL} from "../src/core/chapterCardEdition";
 import {createChapterRun,freshChapterProgress} from "../src/core/chapterProgress";
-import {decodeChapterRun} from "../src/services/chapterQaStorage";
+import {decodeChapterRun} from "../src/services/expeditionStorage";
 import {DEFAULT_PROFILE,validateRun as validateDefault} from "../src/services/storage";
 import type {Run} from "../src/core/types";
 

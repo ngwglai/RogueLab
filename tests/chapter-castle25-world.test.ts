@@ -1,7 +1,7 @@
 import {expect,it} from "vitest";
 import {chapterAvailable} from "../src/core/chapterProgress";
 import {CASTLE_25_FENCE,CROSS_CHAPTER_FENCE,chapterModeScope,type ChapterHero} from "../src/core/chapterRules";
-import {decodeChapterRun,decodeChapterSlot,nextChapterSlot,emptyChapterSlot,type ChapterSlot} from "../src/services/chapterQaStorage";
+import {decodeChapterRun,decodeChapterSlot,nextChapterSlot,emptyChapterSlot,type ChapterSlot} from "../src/services/expeditionStorage";
 import {createCastleBossQaRun} from "../src/core/castleBossQaFixture";
 import {decodeCastleBossQa} from "../src/services/castleBossQaStorage";
 import {decodeCavernQa} from "../src/services/cavernQaStorage";

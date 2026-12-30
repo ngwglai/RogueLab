@@ -11,7 +11,7 @@ import {CHAPTER_GARDEN_KEY,canJoinGarden,gardenDust,gardenInProgress} from "../s
 import {CHAPTER_CAVERN_KEY} from "../src/services/chapterCavernContinuation";
 import {CHAPTER_FOREST_KEY,forestDust} from "../src/services/chapterForestContinuation";
 import {CHAPTER_V2_DATABASE,decodeChapterRun,readChapterGardenPair,readChapterSharedWallet,updateChapterGardenPair,
- updateChapterSlot,updateChapterForestPair,updateChapterCavernPair,type ChapterSlot} from "../src/services/chapterQaStorage";
+ updateChapterSlot,updateChapterForestPair,updateChapterCavernPair,type ChapterSlot} from "../src/services/expeditionStorage";
 import type {Run} from "../src/core/types";
 
 const dt=1/60,input={x:0,y:0,aim:{x:1800,y:1800}},seed=2346,lane="chapters-v2" as const;
@@ -323,7 +323,7 @@ it("atomically pays new Garden standard and continuation at real death/cap once 
 
 it("routes Garden actions to the same terminal pane without restyling the short HUD",()=>{
  const read=(p:string)=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
- const code=read("src/chapterQaMain.ts"),html=read("chapters-qa.html");
+ const code=read("src/expeditionMain.ts"),html=read("expedition.html");
  // The complete edition nests the same action node in its result dialog; older chapter
  // presentation still mounts into the shared live-result container itself.
  expect(code).toContain('if(!box.isConnected)(liveResult.querySelector("[data-cp-result-extra]")??liveResult).append(box)');

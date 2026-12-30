@@ -1,7 +1,7 @@
 import {blank,payout,rating} from "../core/campaign";
 import {chapterRecordId,createChapterRun,freshChapterProgress} from "../core/chapterProgress";
 import type {Run} from "../core/types";
-import {decodeChapterRun} from "./chapterQaStorage";
+import {decodeChapterRun} from "./expeditionStorage";
 
 export const FOREST_CONTINUATION_DB="roguelab-private-forest-continuation-v1";
 type Stage="standard"|"endless";

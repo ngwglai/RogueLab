@@ -9,7 +9,7 @@ import {tickRevival} from "../src/core/revival";
 import {CHAPTER_CAVERN_KEY,cavernDust,cavernInProgress} from "../src/services/chapterCavernContinuation";
 import {CHAPTER_FOREST_KEY,forestDust} from "../src/services/chapterForestContinuation";
 import {CHAPTER_V2_DATABASE,decodeChapterRun,readChapterCavernPair,readChapterSharedWallet,updateChapterCavernPair,
- updateChapterSlot,updateChapterForestPair,type ChapterSlot} from "../src/services/chapterQaStorage";
+ updateChapterSlot,updateChapterForestPair,type ChapterSlot} from "../src/services/expeditionStorage";
 import type {Run} from "../src/core/types";
 import {chapterResultDetails} from "../src/ui/chapterResultDetails";
 
@@ -321,7 +321,7 @@ it("atomically pays new Cavern standard and continuation at real death/cap once 
 
 it("keeps one terminal field, with the existing short HUD and 44px Cavern result actions",()=>{
  const read=(f:string)=>readFileSync(new URL("../"+f,import.meta.url),"utf8");
- const code=read("src/chapterQaMain.ts"),html=read("chapters-qa.html");
+ const code=read("src/expeditionMain.ts"),html=read("expedition.html");
  // The real complete-edition result dialog contains the shared Cavern actions;
  // legacy rendering retains the same outer result host and short HUD reserve.
  expect(code).toContain('if(!box.isConnected)(liveResult.querySelector("[data-cp-result-extra]")??liveResult).append(box)');

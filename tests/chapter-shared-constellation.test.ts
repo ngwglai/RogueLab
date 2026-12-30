@@ -19,7 +19,7 @@ import {newWave} from "../src/core/waves";
 import {World} from "../src/core/world";
 import {forestCharacter} from "../src/data/characters";
 import {ENEMIES} from "../src/data/content";
-import {decodeChapterRun,emptyChapterSlot,nextChapterSlot} from "../src/services/chapterQaStorage";
+import {decodeChapterRun,emptyChapterSlot,nextChapterSlot} from "../src/services/expeditionStorage";
 
 const chapterLane="chapters-v2" as const, dt=1/60, stay={x:0,y:0};
 const id=(n:number)=>n.toString(16).padStart(32,"0");

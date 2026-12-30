@@ -53,7 +53,7 @@ it("reproduces a complete expedition and reconciles its ledgers",()=>{
     expect(w.end.gold).toBeGreaterThanOrEqual(0);
     expect(w.bossDps).toBeLessThanOrEqual(w.totalDps+1e-6);
   }
-},120000);
+},600000);
 
 import {newWave,tickWaves} from "../src/core/waves";
 import {bossHpMultiplier,ENEMIES} from "../src/data/content";

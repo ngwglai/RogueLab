@@ -2,7 +2,7 @@ import {readFileSync} from "node:fs";
 import {parse} from "postcss";
 import {expect,it} from "vitest";
 
-const html=readFileSync("chapters-qa.html","utf8");
+const html=readFileSync("expedition.html","utf8");
 const css=parse(html.match(/<style>([\s\S]*?)<\/style>/)![1]);
 function rulesWith(selector:string,property:string,exact=false){
  const results:string[]=[];
@@ -42,7 +42,7 @@ it("keeps World input targets, at least 44px menu and skill hit boxes and native
   expect(html).toContain('href="#'+id+'"');
   expect(html).toContain('id="'+id+'"');
  }
- expect(html).toContain('<script type="module" src="./src/chapterQaMain.ts"></script>');
+ expect(html).toContain('<script type="module" src="./src/expeditionMain.ts"></script>');
 });
 it("contains long status, cards and shop in scrolling modules rather than clipping battle controls",()=>{
  expect(rulesWith("#chapter-runtime","overflow")).toContain("auto");
@@ -69,7 +69,7 @@ it("mirrors the live wave and HP only as a non-blocking, menu-aware extreme land
  expect(rulesWith("#chapter-short-hud","pointer-events")).toEqual(["none"]);
  expect(rulesWith("#chapter-short-hud","grid-area")).toEqual([]);
  expect(html).toContain('<section id="chapter-field"><div id="chapter-game"></div><span id="chapter-short-hud" aria-hidden="true">');
- const code=readFileSync("src/chapterQaMain.ts","utf8");
+ const code=readFileSync("src/expeditionMain.ts","utf8");
  expect(code).toContain("const wave=s.wave?.number??1, hp=Math.ceil(s.player.hp)");
  expect(code).toContain('shortHud.textContent="第 "+wave+" 波 · HP "+hp');
 });

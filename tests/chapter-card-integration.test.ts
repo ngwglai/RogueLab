@@ -12,7 +12,7 @@ import {forestGrowth} from "../src/core/forestGrowthState";
 import {grantForestCard} from "../src/core/forestRewards";
 import {eligibleForest} from "../src/core/forestCards";
 import {placeDrop} from "../src/core/drops";
-import {decodeChapterRun,emptyChapterSlot,nextChapterSlot} from "../src/services/chapterQaStorage";
+import {decodeChapterRun,emptyChapterSlot,nextChapterSlot} from "../src/services/expeditionStorage";
 import {DEFAULT_PROFILE,validateRun} from "../src/services/storage";
 import {createRun} from "../src/core/create";
 import {begin} from "../src/core/market";

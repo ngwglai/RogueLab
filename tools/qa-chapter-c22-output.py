@@ -19,13 +19,13 @@ assert normal == before and "index.html" in normal and "ai.html" in normal
 old = inventory(baseline_private)
 new = inventory(new_private)
 legacy = inventory(rebuilt_original)
-assert [p for p in new if p.endswith(".html")] == ["chapters-qa.html"]
-assert [p for p in old if p.endswith(".html")] == ["chapters-qa.html"]
+assert [p for p in new if p.endswith(".html")] == ["expedition.html"]
+assert [p for p in old if p.endswith(".html")] == ["expedition.html"]
 assert not any(p.endswith((".wav",".flac",".map","-sw.js",".zip",".bundle")) for p in new)
 def runtime_assets(paths):
     return {n: h for n, h in paths.items() if not n.endswith((".html",".js"))}
 assert runtime_assets(new) == runtime_assets(old) == runtime_assets(legacy)
-assert [p for p in legacy if p.endswith(".html")] == ["chapters-qa.html"]
+assert [p for p in legacy if p.endswith(".html")] == ["expedition.html"]
 assert sum(n.endswith(".mp3") for n in new) == 8 and sum(n.endswith(".ogg") for n in new) == 4
 assert {n:h for n,h in old.items() if n.startswith("assets/phaser-")} == {n:h for n,h in new.items() if n.startswith("assets/phaser-")}
 js = [n for n in new if re.fullmatch(r"assets/chaptersQa-[^.]+\.js",n)]

@@ -8,7 +8,7 @@ import {buy,price} from "../src/core/market";
 import {chapterWeaponQuotes} from "../src/core/chapterUniversalShop";
 import {quotePrivateUniversalCut,stagePrivateUniversalCut} from "../src/core/forestUniversalCut";
 import {FOREST_WEAPONS,universalIds,type UniversalWeaponId} from "../src/data/cards/starlight";
-import {decodeChapterRun,nextChapterSlot,emptyChapterSlot} from "../src/services/chapterQaStorage";
+import {decodeChapterRun,nextChapterSlot,emptyChapterSlot} from "../src/services/expeditionStorage";
 import type {Run} from "../src/core/types";
 
 const lane="chapters-v2" as const;

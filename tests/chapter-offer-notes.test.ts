@@ -8,7 +8,7 @@ import {CHAPTER_V2_CARD_POOL} from "../src/core/chapterCardEdition";
 import {createChapterRun} from "../src/core/chapterProgress";
 import {eligibleForest,implementedForestCard} from "../src/core/forestCards";
 import {FOREST_CARDS,FOREST_WEAPONS} from "../src/data/cards/starlight";
-import {emptyChapterSlot} from "../src/services/chapterQaStorage";
+import {emptyChapterSlot} from "../src/services/expeditionStorage";
 import {appendChapterOfferNote,chapterDrawNote,chapterEquippedWeaponNote,chapterForgeNote} from "../src/ui/chapterOfferNotes";
 
 const open=(edition=true)=>createChapterRun(emptyChapterSlot().progress,"forest","ranger","standard",33,
@@ -85,8 +85,8 @@ describe("chapter offer explanations do not expand or change the real roll",()=>
    expect(node.textContent).toBe("<em>read as text</em>");
    expect(attributes).toEqual({"aria-label":"镜面反射","aria-describedby":"chapter-draw-pick-1-description"});
    expect(button.onclick).toBe(click);expect(click).not.toHaveBeenCalled();
-   const html=readFileSync(new URL("../chapters-qa.html",import.meta.url),"utf8");
-   const code=readFileSync(new URL("../src/chapterQaMain.ts",import.meta.url),"utf8");
+   const html=readFileSync(new URL("../expedition.html",import.meta.url),"utf8");
+   const code=readFileSync(new URL("../src/expeditionMain.ts",import.meta.url),"utf8");
    const css=parse(html.match(/<style>([\s\S]*?)<\/style>/)![1]);
    const rules:Record<string,string>={};
    css.walkRules(".chapter-offer-pick",r=>r.walkDecls(d=>{rules[d.prop]=d.value;}));

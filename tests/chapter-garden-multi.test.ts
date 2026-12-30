@@ -10,7 +10,7 @@ import { World } from "../src/core/world";
 import { newWave } from "../src/core/waves";
 import { decodeGardenQa } from "../src/services/gardenQaStorage";
 import { decodeCavernQa } from "../src/services/cavernQaStorage";
-import { decodeChapterRun,decodeChapterSlot,emptyChapterSlot,nextChapterSlot,type ChapterSlot } from "../src/services/chapterQaStorage";
+import { decodeChapterRun,decodeChapterSlot,emptyChapterSlot,nextChapterSlot,type ChapterSlot } from "../src/services/expeditionStorage";
 import { saveRun,validateRun } from "../src/services/storage";
 import { createRun } from "../src/core/create";
 import type { Input,Run } from "../src/core/types";
@@ -178,5 +178,5 @@ describe("Garden recurring chapter authority",()=>{
   for(let i=0;i<150;i++)stop.step(dt,{...input,x:1,skills:[true,true,true]});
   expect(JSON.stringify(stop.s)).toBe(frozen);
  // This fixed 24→70 replay exceeded two minutes on hosted Windows CI. Only its wall-clock allowance changes.
- },240_000);
+ },600_000);
 });

@@ -1,6 +1,6 @@
 {
   "name": "rogue-survivor",
-  "version": "1.11.0",
+  "version": "1.15.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,7 +22,14 @@
     "ai:benchmark": "tsx tools/ai/benchmark.ts",
     "ai:report": "tsx tools/ai/report.ts",
     "report:growth": "tsx tools/enemy-growth-report.ts",
-    "test:ai:complete": "playwright test -c playwright.ai.config.ts"
+    "test:ai:complete": "playwright test -c playwright.ai.config.ts",
+    "build:toy": "node tools/toy/build.mjs",
+    "build:toy:compact": "node tools/toy/build.mjs --compact",
+    "build:toy:release": "node tools/toy/build.mjs --compact --release",
+    "build:pages": "tsc --noEmit && node tools/distribute.mjs pages",
+    "build:windows": "tsc --noEmit && node tools/distribute.mjs windows",
+    "test:full": "vitest run --testTimeout=180000",
+    "test:fast": "node tools/test-fast.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"

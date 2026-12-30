@@ -12,7 +12,7 @@ import { distance,segmentDistance } from "../src/core/math";
 import { newWave } from "../src/core/waves";
 import { World } from "../src/core/world";
 import { encounterPool,type EncounterId } from "../src/data/endlessEncounterRoster";
-import { decodeChapterRun,decodeChapterSlot,emptyChapterSlot,nextChapterSlot,type ChapterSlot } from "../src/services/chapterQaStorage";
+import { decodeChapterRun,decodeChapterSlot,emptyChapterSlot,nextChapterSlot,type ChapterSlot } from "../src/services/expeditionStorage";
 import { decodeGardenQa } from "../src/services/gardenQaStorage";
 import { decodeCavernQa } from "../src/services/cavernQaStorage";
 import { validateRun } from "../src/services/storage";

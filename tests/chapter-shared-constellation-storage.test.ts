@@ -8,7 +8,7 @@ import {World} from "../src/core/world";
 import type {Run} from "../src/core/types";
 import {CHAPTER_V2_DATABASE,decodeChapterRun,readChapterCastlePair,readChapterSharedWallet,updateChapterEditionPair,
   updateChapterForestPair,updateChapterCavernPair,updateChapterGardenPair,updateChapterCastlePair,
-  type ChapterEditionSnapshot} from "../src/services/chapterQaStorage";
+  type ChapterEditionSnapshot} from "../src/services/expeditionStorage";
 import {CHAPTER_FOREST_KEY} from "../src/services/chapterForestContinuation";
 
 const clone=structuredClone,lane="chapters-v2" as const,dt=1/60;
@@ -500,7 +500,7 @@ it("batch stops after a payable step; unaffordable, capped, or stale entry leave
 it("locks the new edition and continuous owner when paying and carrying a native four-boss run",async()=>{
   vi.stubEnv("VITE_CHAPTER_EDITION","chapters-complete-v1");
   const db=serialIDB();
-  const {chapterDatabaseName}=await import("../src/services/chapterQaStorage");
+  const {chapterDatabaseName}=await import("../src/services/expeditionStorage");
   const {recurringChapter}=await import("../src/core/chapterRules");
   const {grantForestCard}=await import("../src/core/forestRewards");
   try{
@@ -563,7 +563,7 @@ it("locks the new edition and continuous owner when paying and carrying a native
     await expect(updateChapterCastlePair(v.campaign.revision,{kind:"save-castle",run:sliding})).rejects.toThrow();
     expect((await readChapterCastlePair()).campaign.revision).toBe(v.campaign.revision);
     const {MASTERY}=await import("../src/data/cards/starlight");
-    const {confirmPrivateMastery,confirmApprovedPaidActiveStarCut}=await import("../src/services/chapterQaStorage");
+    const {confirmPrivateMastery,confirmApprovedPaidActiveStarCut}=await import("../src/services/expeditionStorage");
     const {placeDrop}=await import("../src/core/drops");
     const {closeForestDrawWithoutRoll}=await import("../src/core/forestProgression");
     const {beginApprovedForestStarCut}=await import("../src/core/forestStarCut");

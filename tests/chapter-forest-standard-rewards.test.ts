@@ -4,7 +4,7 @@ import {chapterAvailable,chapterResult} from "../src/core/chapterProgress";
 import {PRIVATE_CHAPTER_HEROES,supportsChapterForestPool} from "../src/core/chapterRules";
 import {buy,forge,price} from "../src/core/market";
 import {ENEMIES} from "../src/data/content";
-import {CHAPTER_V2_DATABASE,decodeChapterRun,emptyChapterSlot,readChapterCastlePair,readChapterSharedWallet,updateChapterSlot,updateChapterForestPair} from "../src/services/chapterQaStorage";
+import {CHAPTER_V2_DATABASE,decodeChapterRun,emptyChapterSlot,readChapterCastlePair,readChapterSharedWallet,updateChapterSlot,updateChapterForestPair} from "../src/services/expeditionStorage";
 import {CHAPTER_FOREST_KEY,canJoinForest,decodeForestLedger,type ForestLedger} from "../src/services/chapterForestContinuation";
 import type {Input,Run} from "../src/core/types";
 

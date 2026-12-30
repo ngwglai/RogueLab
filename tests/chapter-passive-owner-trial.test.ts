@@ -1,5 +1,5 @@
 import {afterEach,expect,it,vi} from "vitest";
-import {emptyChapterSlot,nextChapterSlot,decodeChapterRun} from "../src/services/chapterQaStorage";
+import {emptyChapterSlot,nextChapterSlot,decodeChapterRun} from "../src/services/expeditionStorage";
 import {PRIVATE_CHAPTER_HEROES,PRIVATE_CHAPTERS,ownsChapterForestPool} from "../src/core/chapterRules";
 import {supportsForestCardInRun} from "../src/core/rulesets";
 import {World} from "../src/core/world";

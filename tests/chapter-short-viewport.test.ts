@@ -1,7 +1,7 @@
 import {readFileSync} from "node:fs";
 import {expect,it} from "vitest";
 import {chapterShortHeight,CHAPTER_COMPLETE_SHORT_QUERY} from "../src/ui/chapterShortViewport";
-const html=readFileSync(new URL("../chapters-qa.html",import.meta.url),"utf8");
+const html=readFileSync(new URL("../expedition.html",import.meta.url),"utf8");
 it("compact edition has an explicit, safe-height battle grid and keeps all five actions and four skill targets in normal flow",()=>{
  expect(CHAPTER_COMPLETE_SHORT_QUERY).toContain("orientation: landscape");
  expect(chapterShortHeight(false,844)).toBeUndefined(); // 390x844 and normal edition unaffected

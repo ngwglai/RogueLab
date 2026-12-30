@@ -38,7 +38,7 @@ async function page(c){
 }
 async function load(p,path){
   await p.goto(origin+path,{waitUntil:"domcontentloaded",timeout:30000});
-  await p.waitForURL("**/chapters/chapters-qa.html");
+  await p.waitForURL("**/chapters/expedition.html");
   await homeReady(p);
 }
 async function read(p,edition){

@@ -37,7 +37,7 @@ describe("04 terrain candidate",()=>{
 });
 
 import {moveForestPlayer} from "../src/core/forestGeometry";
-import {emptyChapterSlot,nextChapterSlot,decodeChapterRun} from "../src/services/chapterQaStorage";
+import {emptyChapterSlot,nextChapterSlot,decodeChapterRun} from "../src/services/expeditionStorage";
 it("claims only newly started authored runs and rejects a same-id stripped marker",()=>{
  vi.stubEnv("MODE","chapter-complete");
  vi.stubEnv("VITE_CHAPTER_EDITION","chapters-complete-v1");
