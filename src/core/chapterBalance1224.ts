@@ -14,10 +14,10 @@ const F=CHAPTER_FORGE_1224;
 const pct=(n:number)=>Number((100*n).toFixed(3))+"%";
 const desc:Record<string,string>={
  haste:"技能急速 +"+pct(F.haste)+"，冷却时间除以（1+总急速）。",
- vitality:"最大生命 +"+F.vitality+"，每层立即回复 "+F.vitalityHeal+" 生命；基础总值超过2000后仍递减。",
+ vitality:"最大生命 +"+F.vitality+"，每层立即回复 "+F.vitalityHeal+" 生命；基础总值超过2000后仍递减。与回复合计每有效层对首领普攻和技能增伤2%，最多18%。",
  speed:"移动速度 +"+F.speed+"，兼有闪避冷却收益（单层收益降低）。",
  critical:"暴击率 +"+pct(F.critical)+"，超过100%仍增加暴击额外伤害。",
- regen:"每秒生命回复 +"+F.regen+"，基础每秒回复超过10后仍递减。",
+ regen:"每秒生命回复 +"+F.regen+"，基础每秒回复超过10后仍递减。与生命合计每有效层对首领普攻和技能增伤2%，最多18%。",
  pickup:"拾取半径 +"+F.pickup+"。",
  aspect_power:"无相之力 +"+F.aspect_power+"。",
  power:"全伤害系数 +"+pct(F.power)+"，基础伤害系数超过3后仍递减。",
@@ -30,4 +30,14 @@ const desc:Record<string,string>={
 };
 export function chapterForgeDescription(id:string){
  return desc[id]===undefined?undefined:("前5层每层基础贡献："+desc[id]+" 第6层起，同一属性收益逐步对数递减。");
+}
+
+// A bounded boss-only outlet for defensive builds. No effect on ordinary enemies or card hits.
+export function chapterGuardBonus(vitality:number,regen:number){
+  return Math.min(.18,.02*(chapterForgeLayers(vitality)+chapterForgeLayers(regen)));
+}
+// Keep the existing first 100 purchases. Compress only the late endless tail.
+export function chapterEndlessGain(rolls:number){
+  const x=Math.log1p(rolls/25), knee=Math.log(5);
+  return 1+(rolls<=100?x:knee+Math.log1p(x-knee));
 }

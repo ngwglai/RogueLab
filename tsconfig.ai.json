@@ -4,6 +4,7 @@
   "include": [
     "src/ai/**/*.ts",
     "tools/ai/**/*.ts",
+    "tools/expedition/**/*.ts",
     "tests/ai.test.ts",
     "tests/ai-acceptance.ts"
   ]

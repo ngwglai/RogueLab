@@ -155,6 +155,7 @@ export function forestBossForOrdinal(ordinal: number, mode: Run["mode"], seed: n
   return roster[((hash ^ (hash >>> 16)) >>> 0) % roster.length];
 }
 // Indexed by successful admission, including when a previous boss is still pursuing.
+export const expeditionForestHp = [0.75, 0.90, 1.60, 1.50] as const;
 const forestCampaignHp = [0.75, 0.80, 1.75, 1.50] as const;
 
 export function tickWaves(c: Combat, _dt: number, spawn: Spawn) {
@@ -244,7 +245,7 @@ export function tickWaves(c: Combat, _dt: number, spawn: Spawn) {
       const ordinary = !s.ruleset && !s.chapterQa && !chapter && !s.journey?.growth;
       const preview08 = chapter && s.layout06 && s.chapterEdition === "chapters-complete-v1";
       if (map.id === "forest" && s.mode === "standard" && s.journey && (ordinary || preview08)) {
-        e.maxHp *= forestCampaignHp[index] ?? 1;
+        e.maxHp *= (preview08 ? expeditionForestHp : forestCampaignHp)[index] ?? 1;
         e.hp = e.maxHp;
       }
       e.bossOrdinal = ++s.bossIndex;

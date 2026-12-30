@@ -1,4 +1,4 @@
-import {chapterBalance1224,CHAPTER_FORGE_1224,chapterForgeLayers} from "./chapterBalance1224";
+import {chapterGuardBonus,chapterEndlessGain,chapterBalance1224,CHAPTER_FORGE_1224,chapterForgeLayers} from "./chapterBalance1224";
 import { FOREST_ANNIHILATION_POINTS, hasForestAnnihilation } from "./forestAnnihilationCard";
 import { creditOneLifeShield, creditOverflowShield, forestOneLifeBasis, trimOverflowShield } from "./forestShieldCards";
 import { forestFocusBonus } from "./forestFocusCard";
@@ -105,7 +105,7 @@ export function growthStats(s:Run){
     attackFrequency:b.attackFrequency*regularFrequency,weaponFrequency:regularFrequency,cooldownMultiplier,
     experienceMultiplier:(1+soft(forge("experience",.16),2))*studyMultiplier(s)/(1+.08*u("perplexity")),
     incomingMultiplier:1+.15*u("fragile"),
-    endlessMultiplier:s.mode==="endless"?(tuned?1+Math.log1p(s.journey!.rolls/25):1+(s.journey!.rolls/25)**2):1,
+    endlessMultiplier:s.mode==="endless"?(tuned?chapterEndlessGain(s.journey!.rolls):1+(s.journey!.rolls/25)**2):1,
     universalCapacity:capacity,
   };
 }
@@ -113,6 +113,7 @@ export function conditionalDamageMultiplier(s:Run,e:Enemy,type:HitKind,origin?:V
   if(!forestGrowth(s)||type==="card")return 1;
   const u=(id:string)=>layer(s,id), eHp=e.hp/Math.max(1,e.maxHp), boss=!!ENEMIES[e.kind]?.boss;
   let bonus=(boss?soft(chapterBalance1224(s)?CHAPTER_FORGE_1224.boss_damage*chapterForgeLayers(u("boss_damage")):.25*u("boss_damage"),2):e.elite?u("elite_hunter")*.50:u("bully")*.20);
+  if(boss&&chapterBalance1224(s))bonus+=chapterGuardBonus(u("vitality"),u("regen"));
   if(direct&&!e.forestTarget){
     bonus+=forestFocusBonus(s,e.id);
     if(type==="attack"&&solo&&hasForestAnnihilation(s))bonus+=FOREST_ANNIHILATION_POINTS;
