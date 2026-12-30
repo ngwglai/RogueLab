@@ -65,14 +65,15 @@ it("separates monster tells and omits a radial overlay from linear attacks",()=>
 },30000);
 
 import {newWave,tickWaves} from "../src/core/waves";
-it("applies one encounter multiplier to the four v1.16 forest bosses after normal growth",()=>{
+it("applies the authored forest tuning once, after normal growth, only to admitted bosses",()=>{
  preview();
  try{
   const r=createChapterRun(freshChapterProgress(),"forest","ranger","standard",31,"5".repeat(32),undefined,undefined,undefined,true);
   expect(r.layout06).toBe(true);
   const w=new World(r);
   const kinds=["warden","wolfKing","witch","flora"] as const;
-  const factors=[.75,.9,1.6,1.5];
+  // V1.16 regional weights × V1.17 per-boss encounter tuning, not a second pass on tick.
+  const factors=[.75*1.12,.9*3.45,1.6*1.65,1.5*1.8];
   for(const [i,kind] of kinds.entries()){
     r.time=144+199*i;
     r.wave=newWave(5*(i+1),r.time);

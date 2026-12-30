@@ -209,6 +209,13 @@ export function forestBossAI(c:Combat,e:Enemy,dt:number,spawn:Spawn,walkRatio=1)
   e.phase++;
   return true;
 }
+// Summons still heal and can still be destroyed. A bigger expedition body does not
+// multiply the flower's healing out of proportion to the damage of ordinary builds.
+function flowerHealingFactor(s: Combat["s"], e: Enemy) {
+  const admittedFlora = s.layout06 && s.chapterEdition === "chapters-complete-v1" &&
+    e.kind === "flora" && e.bossOrdinal === 4;
+  return admittedFlora ? 0.23 : 1;
+}
 export function forestTargetAI(c:Combat,e:Enemy,dt:number):boolean {
   const t=e.forestTarget;if(!t)return false;
   const s=c.s,p=s.player,owner=s.enemies.find(x=>x.id===t.owner&&x.hp>0);
@@ -240,7 +247,7 @@ export function forestTargetAI(c:Combat,e:Enemy,dt:number):boolean {
   if(s.time<t.ready)return true;
   if(t.pulse<0){
     if(s.time< -t.pulse)return true;
-    if(t.kind==="sun")owner.hp=Math.min(owner.maxHp,owner.hp+owner.maxHp*.045);
+    if(t.kind==="sun")owner.hp=Math.min(owner.maxHp,owner.hp+owner.maxHp*.045*flowerHealingFactor(s,owner));
     if(t.kind==="bite"){const o=behavior(owner);o.shield=owner.maxHp*.045;o.shieldTime=4;}
     if(t.kind==="star"&&owner.forestBoss)owner.forestBoss.haste=s.time+5;
     if(t.kind==="thorn")petal(124,owner.damage,.65);
@@ -250,7 +257,7 @@ export function forestTargetAI(c:Combat,e:Enemy,dt:number):boolean {
   if(s.time>=t.pulse){
     const enhanced=owner.forestBoss?.stage===1;
     t.pulse=s.time+(enhanced?2.2:3.2);
-    if(t.kind==="sun")for(const x of s.enemies)if(x.hp>0&&!x.forestTarget&&distance(x,e)<120)x.hp=Math.min(x.maxHp,x.hp+x.maxHp*(enhanced?.048:.027));
+    if(t.kind==="sun")for(const x of s.enemies)if(x.hp>0&&!x.forestTarget&&distance(x,e)<120)x.hp=Math.min(x.maxHp,x.hp+x.maxHp*(enhanced?.048:.027)*flowerHealingFactor(s,x));
     if(t.kind==="thorn"&&d<440)c.shoot(hosted?{x:e.x,y:e.y}:e,unit(p.x-e.x,p.y-e.y),owner.damage*.65,"enemy",owner.kind,true,hosted?{motion:{owner:t.owner,wait:0,track:0,turn:0,bounces:0}}:{});
     if(t.kind==="bite"&&d<135)petal(65,owner.damage*.66,.54);
   }

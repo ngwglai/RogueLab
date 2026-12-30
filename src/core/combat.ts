@@ -1,3 +1,4 @@
+import {expeditionGuard} from "./expeditionBossPressure";
 import {noteBossMotion04} from "./chapterBossMotion04";
 import {emitVisualEvent04,impactRole04} from "./chapterVisualEvents04";
 import {terrainBoundaryPath04,terrainStructureBlocks04} from "./chapterTerrain04";
@@ -183,7 +184,11 @@ export class Combat {
     const miaShield=type && e.castleLate?.kind==="mia" ? e.castleLate : undefined;
     const outerBefore=(aliceShield?.durability??0)+(miaShield?.shield??0);
     const outcome = cavernTwinDamage(this,e,cavernWorldDamage(this,e,damage * forestEnemyDamageFactor(this.s, e),kind==="burn"?"dot":origin?"direct":"area",origin));
-    const value = castleWorldDamage(this.s,e,gardenHostedDamage(this.s,e,gardenWorldDamage(this.s,e,hasCavernBossContext(this.s,e.id)&&e.kind==="crystalQueen"?queenDamage(this.s,e,outcome):outcome)));
+    const defended = castleWorldDamage(this.s,e,gardenHostedDamage(this.s,e,gardenWorldDamage(this.s,e,hasCavernBossContext(this.s,e.id)&&e.kind==="crystalQueen"?queenDamage(this.s,e,outcome):outcome)));
+    const value=expeditionGuard(this.s,e,defended);
+    if(e.bossGuard117&&defended-value>Math.max(1,e.maxHp*.001)&&this.s.time-(e.bossGuard117.cueAt??-10)>5){
+      this.effect(e,"shield",e.r+8,"强韧");e.bossGuard117.cueAt=this.s.time;
+    }
     const shield = e.behavior?.shield || 0,
       absorbed = Math.min(shield, value);
     if (e.behavior) e.behavior.shield -= absorbed;

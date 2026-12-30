@@ -1,3 +1,4 @@
+import {applyExpeditionVitals} from "./expeditionBossPressure";
 import {
   CROSS_25_FENCES, chapterCrossState, chapterCrossHost, chapterEndlessRestricted, chapterRecurringState, recurringChapter, CROSS_CHAPTER_FENCE, isChapterId, isPrivateChapterRun,
   localChapterEncounter, PRIVATE_CHAPTER_FENCE_AFTER,
@@ -195,7 +196,10 @@ export function tickWaves(c: Combat, _dt: number, spawn: Spawn) {
     w = s.wave = newWave(w.number + 1, s.time);
     if (hosted&&w.number===25)beginCavern25(s);
     if (s.journey) {
-      if (s.mode === "standard") w.duration = duration(w.boss);
+      if (s.mode === "standard") {
+        const finalExpedition = w.number === 20 && s.layout06 && s.chapterEdition === "chapters-complete-v1";
+        w.duration = finalExpedition ? WAVE_RULES.bossDuration : duration(w.boss);
+      }
       waveBonus(s);
     }
   }
@@ -240,6 +244,7 @@ export function tickWaves(c: Combat, _dt: number, spawn: Spawn) {
         if(!partner){s.enemies=s.enemies.filter(x=>x!==e);return;}
         pairTwins(e,partner);
         partner.bossOrdinal=s.bossIndex+1;
+        applyExpeditionVitals(s,partner);
       }
       // Both editions use their own spawn HP, including the 08 logarithmic factor.
       const ordinary = !s.ruleset && !s.chapterQa && !chapter && !s.journey?.growth;
@@ -249,6 +254,7 @@ export function tickWaves(c: Combat, _dt: number, spawn: Spawn) {
         e.hp = e.maxHp;
       }
       e.bossOrdinal = ++s.bossIndex;
+      applyExpeditionVitals(s,e);
       if(usesCastleBossWorld(s))admitLateCastleBoss(s,e);
       s.event = `首领降临 · ${s.ruleset === "forest-sample-v1" && kind === "witch" ? "黑猫蒂娜" : ENEMIES[e.kind].name}`;
       s.eventUntil = s.time + 8;

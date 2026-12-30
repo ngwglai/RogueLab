@@ -1,3 +1,4 @@
+import {stepExpeditionPressure} from "./expeditionBossPressure";
 import {attack06,health06} from "./balance06";
 import {noteBossMotion04} from "./chapterBossMotion04";
 import {pursuit04} from "./chapterNavigation04";
@@ -182,6 +183,7 @@ export function ai(c: Combat, dt: number, travel?:GardenTravel) {
     const actionDt = Math.min(impactDt,e.elite || ENEMIES[e.kind].boss ? dt : ordinaryActionDt);
     if ((ordinaryActionDt!==dt||impactDt!==dt)&&actionDt<=1e-8) continue;
     if (s.forestedCombat?.feiye&&fleeFeiyeFear(s,e,impactDt))continue;
+    if(e.bossOrdinal)stepExpeditionPressure(c,e,actionDt*walkRatio);
     if (((s.ruleset === "forest-sample-v1" && environment(s).mapId === "forest")||cavern25OwnForestActor(s,e)) &&
         (forestTargetAI(c, e, impactDt) || forestBossAI(c,e,dt,spawn,walkRatio))) continue;
     if (stepCastleWorldBoss(c,e,dt,spawn,walkRatio)) continue;

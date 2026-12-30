@@ -1,3 +1,4 @@
+import {validExpeditionPressure} from "../core/expeditionBossPressure";
 import {terrainRocks04} from "../data/chapterTerrain04";
 import {chapterTerrain04Enabled,terrainRunFits04} from "../core/chapterTerrain04";
 import {COMPLETE_CHAPTER_EDITION,completeChapterEdition} from "../core/chapterEdition";
@@ -474,6 +475,7 @@ export function validateRun(input: unknown, qaLane?: QaRunLane): Run {
       (e) =>
         Object.hasOwn(ENEMIES, e.kind) &&
         !Object.hasOwn(e, "forestDeathKind") &&
+        validExpeditionPressure(s,e) &&
         e.hp > 0 &&
         e.maxHp > 0 &&
         e.r > 0 &&

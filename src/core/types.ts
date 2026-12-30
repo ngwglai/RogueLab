@@ -84,6 +84,8 @@ export interface Enemy extends Vec {
   forestBoss?: import("./forestBoss").ForestBossState;
   forestTarget?: import("./forestBoss").ForestTargetState;
   bossOrdinal?: number;
+  bossFootwork117?: {cool:number;turn:number;last?:number};
+  bossGuard117?: {at:number;spent:number;surge?:number;cueAt?:number};
   dashPattern?: {
     wait: number;
     time: number;
