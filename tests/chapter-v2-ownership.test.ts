@@ -12,7 +12,7 @@ import {forestMirrorRoll} from "../src/core/forestMirrorCard";
 import {director,spawn} from "../src/core/director";
 import {newWave} from "../src/core/waves";
 import {decodeChapterRun as readRun,decodeChapterSlot as readSlot,emptyChapterSlot,
-  nextChapterSlot as transact,type ChapterSlot} from "../src/services/chapterQaStorage";
+  nextChapterSlot as transact,type ChapterSlot} from "../src/services/expeditionStorage";
 import {decodeCavernQa} from "../src/services/cavernQaStorage";
 import {validateRun} from "../src/services/storage";
 import type {Bullet,Run} from "../src/core/types";

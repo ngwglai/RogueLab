@@ -5,7 +5,7 @@ import {createRun} from "../src/core/create";
 import {GARDEN_MULTI_MODE} from "../src/core/chapterRules";
 import {readChapterProgress,type ChapterResult} from "../src/core/chapterProgress";
 import {chapterEncounterArtKeys,cross25ArtKeys,cross25BodyArt,recurringArtOrdinal} from "../src/render/cross25Art";
-import {emptyChapterSlot,nextChapterSlot,decodeChapterRun} from "../src/services/chapterQaStorage";
+import {emptyChapterSlot,nextChapterSlot,decodeChapterRun} from "../src/services/expeditionStorage";
 
 describe("isolated Garden recurring art receipt",()=>{
  it("previews only the selected boss pack, then binds only the real live owner",()=>{

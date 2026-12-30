@@ -10,9 +10,9 @@ let state:ScoreState={zone:"forest",wave:1,boss:false,win:false,endless:false,ru
 afterEach(()=>vi.unstubAllGlobals());
 describe("original OST 1.14",()=>{
  it("checks all 24 original user-supplied MP3s byte-for-byte",()=>{
-   expect(readdirSync("qa/ost14").sort()).toEqual(metadata.map(x=>x.file).sort());
+   expect(readdirSync("media/ost").sort()).toEqual(metadata.map(x=>x.file).sort());
    expect(metadata).toHaveLength(24);
-   for(const x of metadata){const b=readFileSync("qa/ost14/"+x.file);expect(b.length).toBe(x.bytes);expect(createHash("sha256").update(b).digest("hex")).toBe(x.sha256);}
+   for(const x of metadata){const b=readFileSync("media/ost/"+x.file);expect(b.length).toBe(x.bytes);expect(createHash("sha256").update(b).digest("hex")).toBe(x.sha256);}
  });
  it("maps menu and actual waves/boss presence, including twins and finale",()=>{
    expect(Object.values(MENU_SCORE)).toContain(6);

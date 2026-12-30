@@ -5,7 +5,7 @@ import {spawn} from "../src/core/director";
 import {forgeForest,grantForestCard} from "../src/core/forestRewards";
 import {growthStats} from "../src/core/forestGrowth";
 import {tickRevival} from "../src/core/revival";
-import {CHAPTER_V2_DATABASE,CHAPTER_QA_DATABASE} from "../src/services/chapterQaStorage";
+import {CHAPTER_V2_DATABASE,CHAPTER_QA_DATABASE} from "../src/services/expeditionStorage";
 import {ROGUELAB_DB_NAME} from "../src/services/saveNamespace";
 import {FOREST_CONTINUATION_DB,decodeForestContinuation,emptyForestContinuation,
  nextForestContinuation,readForestContinuation,updateForestContinuation,type ForestContinuationSlot} from "../src/services/forestContinuationTrial";

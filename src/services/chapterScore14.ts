@@ -1,3 +1,4 @@
+import {toyRelease} from "../toy/context";
 import type {ChapterId} from "../core/chapterRules";
 import type {Run} from "../core/types";
 import type {CampaignPage} from "../ui/campaignNavigation";
@@ -67,6 +68,7 @@ export class ChapterScore14{
         if(Array.isArray(saved.list))this.selected=scorePool(this.state,"custom",saved.list,!!classicUrl).ids;
       }
     }catch{/* Unavailable browser preferences are nonfatal. */}
+    if(toyRelease()){this.mode="original";this.enabled=true;this.selected=[];}
   }
   get playing(){return !!this.current&&!this.current.a.paused;}
   get track(){return this.current?.id;}
@@ -75,7 +77,8 @@ export class ChapterScore14{
   setup(label:HTMLElement,check:HTMLInputElement){
     this.check=check;check.checked=this.enabled;
     const button=document.createElement("button");button.type="button";button.id="chapter-score-library";button.textContent="曲库";
-    button.onclick=e=>{e.preventDefault();e.stopPropagation();this.gesture(e);this.panel();};label.append(button);
+    if(!toyRelease()){button.onclick=e=>{e.preventDefault();e.stopPropagation();this.gesture(e);this.panel();};label.append(button);}
+    else {check.hidden=true;check.disabled=true;}
     const opt={capture:true,signal:this.abort.signal};
     document.addEventListener("pointerdown",this.gesture,opt);
     document.addEventListener("keydown",this.gesture,opt);
@@ -119,6 +122,9 @@ export class ChapterScore14{
     document.body.append(dialog);refresh();dialog.showModal();
   }
   setEnabled(on:boolean,ctx?:AudioContext){
+    // Official embedded release has an always-selected original score. Native
+    // autoplay is still gated by the first trusted gesture; volume can be 0.
+    if(toyRelease())return true;
     // The native switch is a trusted interaction; preserve existing gesture gate.
     this.enabled=!!(on&&ctx&&ctx.state!=="closed");
     if(this.enabled){this.activated=true;if(this.mode==="off")this.mode="original";}

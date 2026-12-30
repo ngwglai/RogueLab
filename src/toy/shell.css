@@ -1,0 +1,18 @@
+:root{--toy-top:0px;--toy-right:0px;--toy-bottom:0px;--toy-left:0px}
+body{margin:0;padding:max(var(--toy-top),env(safe-area-inset-top)) max(var(--toy-right),env(safe-area-inset-right)) max(var(--toy-bottom),env(safe-area-inset-bottom)) max(var(--toy-left),env(safe-area-inset-left));overscroll-behavior-y:contain}
+.campaign-utilities{flex-wrap:wrap}
+.toy-dialog{box-sizing:border-box;color:#f4f2ff;background:linear-gradient(140deg,#172445,#302c56);border:1px solid #acbde6;border-radius:16px;max-width:min(30rem,calc(100% - 24px));max-height:80svh;overflow:auto}
+.toy-dialog::backdrop{background:rgb(6 8 26 / 78%)}
+.toy-dialog header,.toy-actions{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.toy-dialog header{justify-content:space-between}.toy-dialog h2{font-size:1.15rem}
+.toy-dialog button,.campaign-utilities button{min-height:44px}.toy-dialog ol{padding-left:1.4em}.toy-dialog li{overflow-wrap:anywhere;margin-block:.4em}
+@media(max-width:720px),(max-height:560px) and (orientation:landscape){
+html.touch-controls main:has(> #chapter-play:not([hidden])){--battle-top:max(.4rem,var(--toy-top),env(safe-area-inset-top));--battle-bottom:max(.4rem,var(--toy-bottom),env(safe-area-inset-bottom));
+padding-inline:max(.4rem,var(--toy-left),env(safe-area-inset-left)) max(.4rem,var(--toy-right),env(safe-area-inset-right))}
+}
+/* The four-chapter combat scene uses a fixed full-screen overlay rather than <main>.
+   Also feed its geometry probe, so virtual sticks and dodge buttons clear B站 chrome. */
+html #chapter-play[data-battle-viewport]{
+ --s-top:max(env(safe-area-inset-top,0px),var(--toy-top));--s-right:max(env(safe-area-inset-right,0px),var(--toy-right));
+ --s-bottom:max(env(safe-area-inset-bottom,0px),var(--toy-bottom));--s-left:max(env(safe-area-inset-left,0px),var(--toy-left))
+}

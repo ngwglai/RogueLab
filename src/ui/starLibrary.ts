@@ -1,3 +1,4 @@
+import {toyScope} from "../toy/context";
 import {figure05} from "../data/art05";
 import {icon05} from "./icons05";
 import {v04ChapterHeroPortrait} from "../data/v04LibraryArt";
@@ -49,7 +50,7 @@ const portrait = (h: ChapterHero) => {
 };
 const backdrop = (id: ChapterId) => art(mapDefinition(id).preview, "ui.world");
 const storageKey =
-  "starfall-library-v1-" + (chapterPreview() ? "preview" : "release");
+  (import.meta.env?.VITE_ROGUELAB_TOY==="1"?toyScope("library-"):"starfall-library-v1-") + (chapterPreview() ? "preview" : "release");
 const seen = new Set<string>();
 try {
   for (const k of JSON.parse(localStorage.getItem(storageKey) || "[]"))

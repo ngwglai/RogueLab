@@ -49,7 +49,7 @@ it("moves an actual spawn away from an obstructed point without extra seeded dra
 });
 
 import {vi} from "vitest";
-import {emptyChapterSlot,nextChapterSlot,decodeChapterRun} from "../src/services/chapterQaStorage";
+import {emptyChapterSlot,nextChapterSlot,decodeChapterRun} from "../src/services/expeditionStorage";
 import {newWave} from "../src/core/waves";
 import {selectEncounter} from "../src/core/endlessEncounterSchedule";
 for(const mode of ["standard","endless"] as const)it("native chapter scheduler admits the authored pair: "+mode,()=>{

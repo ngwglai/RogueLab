@@ -3,7 +3,7 @@ import {ChapterDesktopKeys,CHAPTER_DEFAULT_KEYS,CHAPTER_KEY_STORAGE,chapterNativ
   readChapterKeyBindings,writeChapterKeyBindings,plainChapterKeyboard} from "../src/input/chapterDesktopKeys";
 import {DesktopSmartCast,desktopDashAim} from "../src/input/smartCast";
 import {World} from "../src/core/world";
-import {emptyChapterSlot,nextChapterSlot} from "../src/services/chapterQaStorage";
+import {emptyChapterSlot,nextChapterSlot} from "../src/services/expeditionStorage";
 import {chapterShopCanToggle} from "../src/ui/chapterShopInput";
 
 it("settings only write one versioned key; duplicate/corrupt layouts fall back, reset makes defaults resumable",()=>{

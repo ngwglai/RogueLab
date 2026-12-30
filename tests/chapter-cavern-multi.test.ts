@@ -7,7 +7,7 @@ import { admitCavern25 } from "../src/core/cavern25World";
 import { spawn } from "../src/core/director";
 import { newWave } from "../src/core/waves";
 import { World } from "../src/core/world";
-import { decodeChapterRun,decodeChapterSlot,emptyChapterSlot,nextChapterSlot,type ChapterSlot } from "../src/services/chapterQaStorage";
+import { decodeChapterRun,decodeChapterSlot,emptyChapterSlot,nextChapterSlot,type ChapterSlot } from "../src/services/expeditionStorage";
 import { validateRun } from "../src/services/storage";
 import { decodeCavernQa } from "../src/services/cavernQaStorage";
 import { chapterEncounterArtKeys,cross25BodyArt,recurringArtOrdinal } from "../src/render/cross25Art";

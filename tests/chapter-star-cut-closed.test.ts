@@ -27,7 +27,7 @@ import {closeForestDrawWithoutRoll} from "../src/core/forestProgression";
 import {PRIVATE_CHAPTER_HEROES,ownsChapterForestPool} from "../src/core/chapterRules";
 import {quotePrivateUniversalCut} from "../src/core/forestUniversalCut";
 import {makeMasteryFixture} from "./chapter-mastery-fixture";
-import {confirmPrivateMastery,chapterDatabaseName,resumePrivateUniversal} from "../src/services/chapterQaStorage";
+import {confirmPrivateMastery,chapterDatabaseName,resumePrivateUniversal} from "../src/services/expeditionStorage";
 import {afterEach,describe,expect,it,vi} from "vitest";
 import {FOREST_CARDS,MASTERY,FOREST_WEAPONS} from "../src/data/cards/starlight";
 import {eligibleForest,implementedForestCard} from "../src/core/forestCards";
@@ -45,7 +45,7 @@ import {World} from "../src/core/world";
 import type {Enemy,Run} from "../src/core/types";
 import {deferForestDraw} from "../src/core/forestProgression";
 import {forestGrowth} from "../src/core/forestGrowthState";
-import {CHAPTER_V2_DATABASE,decodeChapterRun,emptyChapterSlot,nextChapterSlot,confirmApprovedChapterStarCut,readChapterSlot,updateChapterEditionPair,updateChapterSlot,type ChapterSlot} from "../src/services/chapterQaStorage";
+import {CHAPTER_V2_DATABASE,decodeChapterRun,emptyChapterSlot,nextChapterSlot,confirmApprovedChapterStarCut,readChapterSlot,updateChapterEditionPair,updateChapterSlot,type ChapterSlot} from "../src/services/expeditionStorage";
 import {beginApprovedForestStarCut,starCutDeferred,type ForestStarCutProof} from "../src/core/forestStarCut";
 
 const lane="chapters-v2" as const,tick=1/60;
@@ -690,7 +690,7 @@ for(const first of ["cut","card"] as const)it("spends only the native double-pic
 it.skipIf(!process.env.ROGUELAB_NATIVE_FOREST_FIRST_THREE)("cuts only the actual paid Forest active slot",async()=>{
  vi.stubEnv("MODE","chapter-mastery-qa");
  const {readFileSync}=await import("node:fs");
- const {confirmApprovedForestActiveStarCut,readChapterCastlePair,updateChapterForestPair}=await import("../src/services/chapterQaStorage");
+ const {confirmApprovedForestActiveStarCut,readChapterCastlePair,updateChapterForestPair}=await import("../src/services/expeditionStorage");
  const db=memoryIdb();
  const fixture=JSON.parse(readFileSync(process.env.ROGUELAB_NATIVE_FOREST_FIRST_THREE!,"utf8")) as {keys:Record<string,unknown>};
  for(const [key,value] of Object.entries(fixture.keys))db.data.set(key,clone(value));
@@ -720,7 +720,7 @@ for(const host of ["cavern","garden","castle"] as const)for(const target of ["fr
  it.skipIf(!path)("keeps true paid "+host+"/"+target+" activity and the other ledgers isolated",async()=>{
   vi.stubEnv("MODE","chapter-mastery-qa");
   const {readFileSync}=await import("node:fs");
-  const api=await import("../src/services/chapterQaStorage");
+  const api=await import("../src/services/expeditionStorage");
   const db=memoryIdb();
   const fixture=JSON.parse(readFileSync(path!,"utf8")) as {keys:Record<string,unknown>};
   for(const [key,value] of Object.entries(fixture.keys))db.data.set(key,clone(value));
@@ -1571,7 +1571,7 @@ it("real skill rank and shared talent reroll survive a subsequent natural cut",a
  vi.stubEnv("MODE","chapter-mastery-natural-qa");
  vi.stubEnv("VITE_CHAPTER_Q_TRIAL","private-skill-growth-v2");
  const db=memoryIdb();
- const api=await import("../src/services/chapterQaStorage");
+ const api=await import("../src/services/expeditionStorage");
  // Exact previously verified prerequisite credit fixture; actual talent transactions
  // spend its earned dust before starting the legitimate combined test run.
  db.data.set("campaign",{version:1,revision:10,progress:readChapterProgress({version:1,results:[{
@@ -1628,7 +1628,7 @@ it("real skill rank and shared talent reroll survive a subsequent natural cut",a
 it("only the live earned Star Cut slot previews once and confirmation cannot double-spend or bypass revision",async()=>{
  vi.stubEnv("MODE","chapter-mastery-natural-qa");
  const {db,base,w}=await freshDb(4027);
- const api=await import("../src/services/chapterQaStorage");
+ const api=await import("../src/services/expeditionStorage");
  try{
   expect(addForestNegative(w.s,"fragile")).toBe(true);
   let index=-1;

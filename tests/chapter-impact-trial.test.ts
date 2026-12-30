@@ -1,5 +1,5 @@
 import {afterEach,expect,it,vi} from "vitest";
-import {emptyChapterSlot,nextChapterSlot,decodeChapterRun} from "../src/services/chapterQaStorage";
+import {emptyChapterSlot,nextChapterSlot,decodeChapterRun} from "../src/services/expeditionStorage";
 import {createRun} from "../src/core/create";
 import {World} from "../src/core/world";
 import {spawn} from "../src/core/director";

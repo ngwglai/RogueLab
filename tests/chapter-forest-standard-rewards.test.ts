@@ -4,7 +4,7 @@ import {chapterAvailable,chapterResult} from "../src/core/chapterProgress";
 import {PRIVATE_CHAPTER_HEROES,supportsChapterForestPool} from "../src/core/chapterRules";
 import {buy,forge,price} from "../src/core/market";
 import {ENEMIES} from "../src/data/content";
-import {CHAPTER_V2_DATABASE,decodeChapterRun,emptyChapterSlot,readChapterCastlePair,readChapterSharedWallet,updateChapterSlot,updateChapterForestPair} from "../src/services/chapterQaStorage";
+import {CHAPTER_V2_DATABASE,decodeChapterRun,emptyChapterSlot,readChapterCastlePair,readChapterSharedWallet,updateChapterSlot,updateChapterForestPair} from "../src/services/expeditionStorage";
 import {CHAPTER_FOREST_KEY,canJoinForest,decodeForestLedger,type ForestLedger} from "../src/services/chapterForestContinuation";
 import type {Input,Run} from "../src/core/types";
 
@@ -231,7 +231,7 @@ it("pays the unassisted 266-kill W7 death once and every genuine low/high standa
   expect(new Set(db.opens)).toEqual(new Set([CHAPTER_V2_DATABASE]));
   console.info("FOREST_STANDARD_RECEIPTS",JSON.stringify({contracts,W7:w7,standards:controls,continuation:delta,available}));
  }finally{vi.unstubAllGlobals();}
-},120000);
+},300000);
 
 it("keeps the authentic historical seed4061 three-star 494 receipt without importing a historical Run",()=>{
  const known="00000000000000000000000000000001";

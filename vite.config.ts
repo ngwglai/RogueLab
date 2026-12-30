@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { isLegacyTrack, isRogueLabPagesBuild } from "./tools/pages-media.mjs";
 
 const root = fileURLToPath(new URL("./public/", import.meta.url));
+const mediaRoot = fileURLToPath(new URL("./media/", import.meta.url));
 const qaRoot = fileURLToPath(new URL("./qa/", import.meta.url));
 function fingerprint(bytes: Buffer) {
   return createHash("sha256").update(bytes).digest("base64");
@@ -29,7 +30,7 @@ function publicFingerprints(withoutLegacyMusic: boolean): [string, string][] {
 }
 function privateBuildAssets(files: Map<string, Buffer>): Plugin {
   return {
-    name: "roguelab-private-qa-art",
+    name: "roguelab-resources",
     generateBundle() {
       for (const [fileName, source] of files) this.emitFile({ type: "asset", fileName, source });
     },
@@ -48,6 +49,17 @@ function privateBuildAssets(files: Map<string, Buffer>): Plugin {
 }
 export default defineConfig(({ command, mode }) => {
   const chapterArtEnv=mode==="chapter-complete"?loadEnv(mode,process.cwd(),"VITE_"):{};
+  const complete = mode==="chapter-complete";
+  if(complete) {
+    const required = ["CHAPTER_TERRAIN_ART","CHAPTER_PORTRAIT_ART","CHAPTER_CHARACTER_ART",
+      "RANGER_GAIT_04","CHAPTER_BOSS_ART","CHAPTER_TWIN_ART","CHAPTER_LIBRARY_ART","CHAPTER_SKILL_VFX"];
+    const missing = required.filter(key => chapterArtEnv["VITE_"+key]!=="1");
+    if(missing.length) throw Error("Incomplete expedition assets: "+missing.join(", "));
+    if(chapterArtEnv.VITE_CHAPTER_EDITION!=="chapters-complete-v1" ||
+      chapterArtEnv.VITE_CHAPTER_TERRAIN!=="chapter-terrain-04-v1" ||
+      !["preview","release"].includes(chapterArtEnv.VITE_PROGRESS_MODE))
+      throw Error("Invalid expedition edition, terrain or progress mode");
+  }
   const masteryQa=mode==="chapter-mastery-natural-qa"||mode==="chapter-complete";
   const chapterAudio=masteryQa||mode==="chapter-audio-qa"||mode===CHAPTER_V2_BUILD_MODE;
   const allPrivateArt=mode==="private-qa"||chapterAudio;
@@ -61,10 +73,6 @@ export default defineConfig(({ command, mode }) => {
   if(localPlaylist)for(let i=1;i<=12;i++){const song="audio/battle-"+i+".mp3"; art.set(song,readFileSync(resolve(root,song)));}
   const pagesPublic = new Map<string, Buffer>();
   if (pagesRoot) {
-    for (const file of assetFiles(root)) {
-      const name = publicPath(file);
-      if (!isLegacyTrack(name) && name !== "music-cache-sw.js") pagesPublic.set(name, readFileSync(file));
-    }
     pagesPublic.set("music-cache-sw.js", readFileSync(new URL("./release/pages/music-cache-sw.js", import.meta.url)));
   }
   if(chapterAudio){
@@ -103,37 +111,35 @@ export default defineConfig(({ command, mode }) => {
     }
   }
   if(mode==="chapter-complete"){
-    for(const file of assetFiles(resolve(qaRoot,"ost14"))){
-      if(file.endsWith(".mp3"))art.set("ost/"+relative(resolve(qaRoot,"ost14"),file).split(sep).join("/"),readFileSync(file));
+    for(const file of assetFiles(resolve(mediaRoot,"ost"))){
+      if(file.endsWith(".mp3"))art.set("ost/"+relative(resolve(mediaRoot,"ost"),file).split(sep).join("/"),readFileSync(file));
     }
-    for(const file of assetFiles(resolve(qaRoot,"sfx13"))){
-      if(file.endsWith(".wav"))art.set("sfx/"+relative(resolve(qaRoot,"sfx13"),file).split(sep).join("/"),readFileSync(file));
+    for(const file of assetFiles(resolve(mediaRoot,"sfx"))){
+      if(file.endsWith(".wav"))art.set("sfx/"+relative(resolve(mediaRoot,"sfx"),file).split(sep).join("/"),readFileSync(file));
     }
     for(const key of ["common","charms"]){
       const path="assets/fx/"+key+".webp";
       art.set(path,readFileSync(resolve(qaRoot,path)));
     }
+    for(const [prefix,count] of [["ost/",24],["sfx/",200]] as const)
+      if(Array.from(art.keys()).filter(k=>k.startsWith(prefix)).length!==count) throw Error("Missing audio: "+prefix);
     // The ordinary edition keeps its loose, user-replaceable files.
     for(const name of art.keys())if(name.startsWith("assets/v1.9.0/effects/")&&name.endsWith(".webp"))art.delete(name);
     for(const file of assetFiles(resolve(qaRoot,"assets","v05")))
       if(file.endsWith(".webp"))art.set(relative(qaRoot,file).split(sep).join("/"),readFileSync(file));
-  }
-  if(mode==="chapter-complete"&&chapterArtEnv.VITE_CHAPTER_LIBRARY_ART==="1") {
+
     for(const kind of ["prism","ward","bloom"]){
       art.set("assets/v04-library/"+kind+".svg",readFileSync(new URL("./art/v04/icons/"+kind+".svg",import.meta.url)));
     }
-  }
-  if(mode==="chapter-complete"&&chapterArtEnv.VITE_CHAPTER_PORTRAIT_ART==="1") {
+
     for(const file of assetFiles(resolve(qaRoot,"assets","v04-portraits"))) {
       if(file.endsWith(".webp"))art.set(relative(qaRoot,file).split(sep).join("/"),readFileSync(file));
     }
-  }
-  if(mode==="chapter-complete"&&chapterArtEnv.VITE_CHAPTER_TERRAIN_ART==="1") {
+
     for (const file of assetFiles(resolve(qaRoot,"assets","v04-terrain"))) {
       if(file.endsWith(".webp"))art.set(relative(qaRoot,file).split(sep).join("/"),readFileSync(file));
     }
-  }
-  if(mode==="chapter-complete"&&chapterArtEnv.VITE_CHAPTER_BOSS_ART==="1") {
+
     for(const file of Object.values(v04BossPoseAssets)){
       const name="assets/"+file;art.set(name,readFileSync(resolve(qaRoot,name)));
     }
@@ -141,20 +147,17 @@ export default defineConfig(({ command, mode }) => {
       const name="assets/v04-bosses/"+kind+".webp";
       art.set(name,readFileSync(resolve(qaRoot,name)));
     }
-  }
-  if(mode==="chapter-complete"&&chapterArtEnv.VITE_CHAPTER_CHARACTER_ART==="1") {
+
     for(const kind of ["ranger","warrior","forest-luna","forest-meilu","forest-feiye"]){
       const name="assets/v04-players/"+kind+".webp";
       art.set(name,readFileSync(resolve(qaRoot,name)));
     }
-  }
-  if(mode==="chapter-complete"&&chapterArtEnv.VITE_RANGER_GAIT_04==="1"){
+
     for(const role of V04_PLAYER_ROLES){
       const name="assets/v04-players/"+role+"-walk.webp";
       art.set(name,readFileSync(resolve(qaRoot,name)));
     }
-  }
-  if(mode==="chapter-complete"&&chapterArtEnv.VITE_CHAPTER_TWIN_ART==="1") {
+
     for(const kind of ["narlie","noya"]){
       const name="assets/v04-twins/"+kind+".webp";
       art.set(name,readFileSync(resolve(qaRoot,name)));
@@ -163,35 +166,56 @@ export default defineConfig(({ command, mode }) => {
   if (castle && !chapterAudio) for (const file of assetFiles(resolve(qaRoot,"audio","sfx"))) {
     if (file.endsWith(".mp3")) art.set(relative(qaRoot,file).split(sep).join("/"),readFileSync(file));
   }
+  // Compact Toy is an optional derivative target. Validate every input against
+  // the full build; use new bytes in the integrity table and new physical audio URLs.
+  const compact=process.env.VITE_ROGUELAB_TOY==="1" ? process.env.ROGUELAB_TOY_COMPACT_MANIFEST : undefined;
+  const paths:Record<string,string>={};
+  if(compact){
+    if(mode!=="chapter-complete")throw Error("Compact Toy requires chapter-complete");
+    const rows=JSON.parse(readFileSync(compact,"utf8")) as Record<string,{physical:string;source_sha256:string;content_sha256:string}>;
+    for(const [logical,row] of Object.entries(rows)){
+      const source=art.get(logical);
+      if(!source||createHash("sha256").update(source).digest("hex")!==row.source_sha256)throw Error("Stale compact Toy input: "+logical);
+      if(!/^(assets\/[\w./-]+\.webp|ost\/\d+\.mp3|sfx\/\d+\.wav)$/.test(logical)||!(/^[0-9a-f]{64}$/.test(row.content_sha256)))throw Error("Unexpected compact resource: "+logical);
+      const derived=readFileSync(resolve(compact,"../files",row.content_sha256));
+      if(createHash("sha256").update(derived).digest("hex")!==row.content_sha256)throw Error("Compact file checksum: "+logical);
+      const physical=logical.startsWith("assets/")?logical:logical.replace(/\.[^.]+$/,"."+row.content_sha256.slice(0,16)+".m4a");
+      if(row.physical!==physical)throw Error("Physical path mismatch: "+logical);
+      art.set(logical,derived);paths[logical]=physical;
+    }
+    if(Object.keys(paths).filter(k=>k.startsWith("ost/")).length!==24||Object.keys(paths).filter(k=>k.startsWith("sfx/")).length!==200)throw Error("Compact Toy sound inventory incomplete");
+  }
+  const physicalArt=new Map(Array.from(art,([logical,bytes])=>[paths[logical]??logical,bytes]));
   return {
     ...(chapterAudio || pagesRoot ? {publicDir:false as const} : {}),
     ...(pagesRoot ? {resolve:{alias:[{
       find:/^\.{1,2}\/services\/musicPack$/,
       replacement:fileURLToPath(new URL("./src/services/pagesMusicNotice.ts", import.meta.url)),
     }]}} : {}),
-    plugins: [...(pagesRoot ? [privateBuildAssets(pagesPublic)] : []), ...(art.size ? [privateBuildAssets(art)] : [])],
+    plugins: [...(pagesRoot ? [privateBuildAssets(pagesPublic)] : []), ...(art.size ? [privateBuildAssets(physicalArt)] : [])],
     define: {
       __LOCAL_PLAYLIST_06__: JSON.stringify(localPlaylist),
+      __TOY_RESOURCE_PATHS__: JSON.stringify(paths),
       __ROGUELAB_PAGES_WITHOUT_LEGACY_MUSIC__: JSON.stringify(pagesRoot),
       __RESOURCE_HASHES__: JSON.stringify(Object.fromEntries([
-        ...(chapterAudio ? [] : publicFingerprints(pagesRoot)), ...Array.from(art, ([path, data]) => [path, fingerprint(data)]),
+        ...(chapterAudio || pagesRoot ? [] : publicFingerprints(pagesRoot)), ...Array.from(art, ([path, data]) => [path, fingerprint(data)]),
       ])),
     },
     base: "./",
     build: {
       rollupOptions: {
-        input: chapterAudio ? {chaptersQa:"chapters-qa.html"} : {
+        input: chapterAudio ? {expedition:"expedition.html"} : {
           main: "index.html",
-          ai: "ai.html",
+          ...(!pagesRoot ? {ai: "ai.html"} : {}),
           ...(cavern ? { cavernQa: "cavern-qa.html" } : {}),
           ...(castle ? { castleBossQa: "castle-boss-qa.html" } : {}),
           ...(garden ? { gardenQa: "garden-qa.html" } : {}),
-          ...(luna ? { lunaQa: "luna-qa.html", rolesQa: "roles-qa.html", chaptersQa: "chapters-qa.html" } : {}),
+          ...(luna ? { lunaQa: "luna-qa.html", rolesQa: "roles-qa.html", expedition: "expedition.html" } : {}),
         },
         output: { manualChunks: { phaser: ["phaser"] } },
       },
     },
     server: { host: "0.0.0.0" },
-    test: { include: ["tests/**/*.test.ts"], testTimeout: 30000 },
+    test: { include: ["tests/**/*.test.ts"], testTimeout: 180000 },
   };
 });

@@ -1,0 +1,2808 @@
+{
+  "matrix": [
+    {
+      "map": "forest",
+      "wave": 5,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 485.6,
+      "referenceHits": 15.941635295745288,
+      "bossHp": 7741.258099613912
+    },
+    {
+      "map": "forest",
+      "wave": 5,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 416.16,
+      "referenceHits": 18.601639032136465,
+      "bossHp": 7741.258099613912
+    },
+    {
+      "map": "forest",
+      "wave": 5,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 394.51,
+      "referenceHits": 19.622463561415206,
+      "bossHp": 7741.258099613912
+    },
+    {
+      "map": "forest",
+      "wave": 10,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 1138.09,
+      "referenceHits": 11.330058260142094,
+      "bossHp": 12894.626005285114
+    },
+    {
+      "map": "forest",
+      "wave": 10,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 1033.28,
+      "referenceHits": 12.479314421342824,
+      "bossHp": 12894.626005285114
+    },
+    {
+      "map": "forest",
+      "wave": 10,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 973.67,
+      "referenceHits": 13.243322691759133,
+      "bossHp": 12894.626005285114
+    },
+    {
+      "map": "forest",
+      "wave": 15,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 2609.62,
+      "referenceHits": 18.667526614481652,
+      "bossHp": 48715.15080368361
+    },
+    {
+      "map": "forest",
+      "wave": 15,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 2320.35,
+      "referenceHits": 20.994742518880173,
+      "bossHp": 48715.15080368361
+    },
+    {
+      "map": "forest",
+      "wave": 15,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 2021.98,
+      "referenceHits": 24.092795578434806,
+      "bossHp": 48715.15080368361
+    },
+    {
+      "map": "forest",
+      "wave": 20,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 4019.86,
+      "referenceHits": 20.66189318991588,
+      "bossHp": 83057.91795841524
+    },
+    {
+      "map": "forest",
+      "wave": 20,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 3461.51,
+      "referenceHits": 23.99470692224354,
+      "bossHp": 83057.91795841524
+    },
+    {
+      "map": "forest",
+      "wave": 20,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 3424.49,
+      "referenceHits": 24.25409855435853,
+      "bossHp": 83057.91795841524
+    },
+    {
+      "map": "cavern",
+      "wave": 5,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 388.71,
+      "referenceHits": 71.34086283449032,
+      "bossHp": 27730.90679239473
+    },
+    {
+      "map": "cavern",
+      "wave": 5,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 348.18,
+      "referenceHits": 79.64531791715414,
+      "bossHp": 27730.90679239473
+    },
+    {
+      "map": "cavern",
+      "wave": 5,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 348.18,
+      "referenceHits": 79.64531791715414,
+      "bossHp": 27730.90679239473
+    },
+    {
+      "map": "cavern",
+      "wave": 10,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 1122.22,
+      "referenceHits": 19.556012002448018,
+      "bossHp": 21946.147789387214
+    },
+    {
+      "map": "cavern",
+      "wave": 10,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 1040.21,
+      "referenceHits": 21.097805048391397,
+      "bossHp": 21946.147789387214
+    },
+    {
+      "map": "cavern",
+      "wave": 10,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 996.3,
+      "referenceHits": 22.027650094737744,
+      "bossHp": 21946.147789387214
+    },
+    {
+      "map": "cavern",
+      "wave": 15,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 1563.1,
+      "referenceHits": 32.16799038259186,
+      "bossHp": 50281.78576702934
+    },
+    {
+      "map": "cavern",
+      "wave": 15,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 1147.42,
+      "referenceHits": 43.82160478903047,
+      "bossHp": 50281.78576702934
+    },
+    {
+      "map": "cavern",
+      "wave": 15,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 1094.1,
+      "referenceHits": 45.95721210769522,
+      "bossHp": 50281.78576702934
+    },
+    {
+      "map": "cavern",
+      "wave": 20,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 3096.94,
+      "referenceHits": 20.225867737161625,
+      "bossHp": 62638.29882992532
+    },
+    {
+      "map": "cavern",
+      "wave": 20,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 1861.46,
+      "referenceHits": 33.65009123479705,
+      "bossHp": 62638.29882992532
+    },
+    {
+      "map": "cavern",
+      "wave": 20,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 1861.46,
+      "referenceHits": 33.65009123479705,
+      "bossHp": 62638.29882992532
+    },
+    {
+      "map": "garden",
+      "wave": 5,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 542.78,
+      "referenceHits": 43.15436591225544,
+      "bossHp": 23423.32672985401
+    },
+    {
+      "map": "garden",
+      "wave": 5,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 450.02,
+      "referenceHits": 52.049523865281564,
+      "bossHp": 23423.32672985401
+    },
+    {
+      "map": "garden",
+      "wave": 5,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 450.02,
+      "referenceHits": 52.049523865281564,
+      "bossHp": 23423.32672985401
+    },
+    {
+      "map": "garden",
+      "wave": 10,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 1306.19,
+      "referenceHits": 25.114725106038215,
+      "bossHp": 32804.60278625606
+    },
+    {
+      "map": "garden",
+      "wave": 10,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 1176.38,
+      "referenceHits": 27.886059594906456,
+      "bossHp": 32804.60278625606
+    },
+    {
+      "map": "garden",
+      "wave": 10,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 1031.96,
+      "referenceHits": 31.788637918384488,
+      "bossHp": 32804.60278625606
+    },
+    {
+      "map": "garden",
+      "wave": 15,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 2150.27,
+      "referenceHits": 26.481031830605716,
+      "bossHp": 56941.36831439655
+    },
+    {
+      "map": "garden",
+      "wave": 15,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 1620.03,
+      "referenceHits": 35.148341891444325,
+      "bossHp": 56941.36831439655
+    },
+    {
+      "map": "garden",
+      "wave": 15,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 1485.37,
+      "referenceHits": 38.33480433454059,
+      "bossHp": 56941.36831439655
+    },
+    {
+      "map": "garden",
+      "wave": 20,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 3365.58,
+      "referenceHits": 26.74182583307072,
+      "bossHp": 90001.75418726615
+    },
+    {
+      "map": "garden",
+      "wave": 20,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 2365.37,
+      "referenceHits": 38.04975719962042,
+      "bossHp": 90001.75418726615
+    },
+    {
+      "map": "garden",
+      "wave": 20,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 2363.34,
+      "referenceHits": 38.08244018518967,
+      "bossHp": 90001.75418726615
+    },
+    {
+      "map": "castle",
+      "wave": 5,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 340.8,
+      "referenceHits": 107.65881112973757,
+      "bossHp": 36690.12283301457
+    },
+    {
+      "map": "castle",
+      "wave": 5,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 294.49,
+      "referenceHits": 124.58868835279489,
+      "bossHp": 36690.12283301457
+    },
+    {
+      "map": "castle",
+      "wave": 5,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 294.49,
+      "referenceHits": 124.58868835279489,
+      "bossHp": 36690.12283301457
+    },
+    {
+      "map": "castle",
+      "wave": 10,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 1358.11,
+      "referenceHits": 36.29023132488924,
+      "bossHp": 49286.12606464532
+    },
+    {
+      "map": "castle",
+      "wave": 10,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 1149.07,
+      "referenceHits": 42.892187651444495,
+      "bossHp": 49286.12606464532
+    },
+    {
+      "map": "castle",
+      "wave": 10,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 767.94,
+      "referenceHits": 64.17965734907065,
+      "bossHp": 49286.12606464532
+    },
+    {
+      "map": "castle",
+      "wave": 15,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 2333.03,
+      "referenceHits": 37.75124123051286,
+      "bossHp": 88074.77832802343
+    },
+    {
+      "map": "castle",
+      "wave": 15,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 1755.21,
+      "referenceHits": 50.17905454505354,
+      "bossHp": 88074.77832802343
+    },
+    {
+      "map": "castle",
+      "wave": 15,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 1545.64,
+      "referenceHits": 56.9827245206021,
+      "bossHp": 88074.77832802343
+    },
+    {
+      "map": "castle",
+      "wave": 20,
+      "strategy": "attack",
+      "n": 15,
+      "hit": 4264.25,
+      "referenceHits": 34.48128058329565,
+      "bossHp": 147036.80072731848
+    },
+    {
+      "map": "castle",
+      "wave": 20,
+      "strategy": "balanced",
+      "n": 15,
+      "hit": 3198.01,
+      "referenceHits": 45.97759254264948,
+      "bossHp": 147036.80072731848
+    },
+    {
+      "map": "castle",
+      "wave": 20,
+      "strategy": "survival",
+      "n": 15,
+      "hit": 2945.54,
+      "referenceHits": 49.91845323007614,
+      "bossHp": 147036.80072731848
+    }
+  ],
+  "cards": [
+    {
+      "id": "haste",
+      "name": "时隙",
+      "category": "forge",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": -0.0738310090237898,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "vitality",
+      "name": "古树之心",
+      "category": "forge",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 6.649999999999977,
+        "peak": 13.5792236328125,
+        "hp": 32,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "speed",
+      "name": "轻羽",
+      "category": "forge",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "critical",
+      "name": "鹰眼",
+      "category": "forge",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 24.75,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "regen",
+      "name": "春芽",
+      "category": "forge",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 6.649999999999977,
+        "peak": 13.5792236328125,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0.52,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "pickup",
+      "name": "拾星",
+      "category": "forge",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "aspect_power",
+      "name": "无相之力",
+      "category": "forge",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 9.729999999999961,
+        "peak": 19.8719482421875,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "power",
+      "name": "星核",
+      "category": "forge",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 43.35999999999996,
+        "peak": 88.56005859375,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "attack_radius",
+      "name": "攻击半径",
+      "category": "forge",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "weapon_frequency",
+      "name": "星律加速",
+      "category": "forge",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0.09000000000000008
+      }
+    },
+    {
+      "id": "reduction",
+      "name": "星纹减伤",
+      "category": "forge",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0.07999999999999999,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "experience",
+      "name": "求知者",
+      "category": "forge",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "crit_damage",
+      "name": "星芒锐化",
+      "category": "forge",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 7.419999999999959,
+        "peak": 59.4090576171875,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "boss_damage",
+      "name": "破冠者",
+      "category": "forge",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 59.829999999999984,
+        "peak": 122.212890625,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "last_stars",
+      "name": "残星裁决",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "life_harvest",
+      "name": "生命收割",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "blood_hunt",
+      "name": "血色追猎",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "final_verdict",
+      "name": "终末裁决",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "focus_stars",
+      "name": "群星聚焦",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 111.52999999999997,
+        "peak": 271.583984375,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "silver_chest",
+      "name": "星银宝箱",
+      "category": "instant",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0.07999999999999999,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "gold_chest",
+      "name": "星金宝箱",
+      "category": "instant",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 7.419999999999959,
+        "peak": 59.4090576171875,
+        "hp": 0,
+        "reduction": 0.07999999999999999,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "forbidden_book",
+      "name": "禁忌之书",
+      "category": "instant",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 7.419999999999959,
+        "peak": 59.4090576171875,
+        "hp": 0,
+        "reduction": 0.07999999999999999,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "cleanse_light",
+      "name": "净化之光",
+      "category": "instant",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "star_baptism",
+      "name": "星辰洗礼",
+      "category": "instant",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0.07999999999999999,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "star_cut",
+      "name": "星轨裁剪",
+      "category": "instant",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": -12.260000000000005,
+        "peak": -25.0560302734375,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "duet",
+      "name": "双重奏",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "triple_beat",
+      "name": "三重节拍",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "close_combat",
+      "name": "贴身搏杀",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 117.94999999999999,
+        "peak": 240.92138671875,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "barrage",
+      "name": "弹幕倾泻",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "mana_return",
+      "name": "魔力回流",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "echo_q",
+      "name": "余音未散",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "extreme_focus",
+      "name": "极限专注",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "final_overture",
+      "name": "终焉序曲",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "taboo_chant",
+      "name": "禁忌咏唱",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "critical_ripple",
+      "name": "暴击余波",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "life_overflow",
+      "name": "生命溢出",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "grit",
+      "name": "坚韧不拔",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "low_hp_fury",
+      "name": "残血狂热",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "shadowstep",
+      "name": "幻影步",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "perfect_dodge",
+      "name": "完美闪避",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "star_dash",
+      "name": "星轨穿梭",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "time_walker",
+      "name": "时隙行者",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "golden_rule",
+      "name": "黄金律",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 19.45999999999998,
+        "peak": 39.7440185546875,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "lucky_forge",
+      "name": "幸运锻造",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "fate_favor",
+      "name": "命运眷顾",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "starfall",
+      "name": "星辰坠击",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "annihilation",
+      "name": "歼灭模式",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "starlight_pull",
+      "name": "星光牵引",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "spell_crit",
+      "name": "法术暴击",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "ultimate_hunter",
+      "name": "终极猎手",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "unhurt",
+      "name": "无伤之境",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "boss_dominion",
+      "name": "战场统治",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 99.71999999999997,
+        "peak": 203.68798828125,
+        "hp": 0,
+        "reduction": 0.2,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "blood_opportunity",
+      "name": "鲜血契机",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "life_barrier",
+      "name": "生命屏障",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "immortal",
+      "name": "不灭之躯",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "soul_return",
+      "name": "灵魂归来",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "death_refusal",
+      "name": "死神拒绝",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "midas",
+      "name": "点石成金",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "lucky_merchant",
+      "name": "幸运商人",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "collector",
+      "name": "收藏家",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 19.939999999999998,
+        "peak": 40.7376708984375,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "universal_orb_guard",
+      "name": "星环守卫",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "universal_orbital_satellite",
+      "name": "星轨卫星",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "universal_sword_array",
+      "name": "剑阵",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "universal_meteor_rain",
+      "name": "流星雨",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "universal_smite",
+      "name": "天罚",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "universal_sky_curtain",
+      "name": "天幕",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "universal_iron_hammer",
+      "name": "铁锤",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "universal_wind_tome",
+      "name": "风之书",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "rack_expansion",
+      "name": "扩展挂架",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "time_stop",
+      "name": "时间停止",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "repulsion",
+      "name": "斥力场",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "reflection",
+      "name": "镜面反射",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "delayed_gratification",
+      "name": "延迟满足",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "fate_exchange",
+      "name": "命运交换",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "glass_cannon",
+      "name": "玻璃大炮",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 332.41,
+        "peak": 678.9600830078125,
+        "hp": -305,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "heavy_armor",
+      "name": "重装上阵",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 610,
+        "reduction": 0.2,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "one_life",
+      "name": "孤注一掷",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": -609,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "storm_freq",
+      "name": "疾风骤雨",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": -132.97000000000003,
+        "peak": -271.583984375,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 1.2
+      }
+    },
+    {
+      "id": "bully",
+      "name": "欺软怕硬",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "elite_hunter",
+      "name": "精英猎人",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "healthy_power",
+      "name": "精神饱满",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 49.85999999999996,
+        "peak": 101.843994140625,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "steady_fight",
+      "name": "稳扎稳打",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "lone_army",
+      "name": "孤军奋战",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 106.36999999999995,
+        "peak": 217.2672119140625,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "after_battle_rest",
+      "name": "战后休整",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "light_kit",
+      "name": "轻装上阵",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "hard_shield",
+      "name": "护盾强化",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0.1,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "emergency_exit",
+      "name": "紧急撤离",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "after_e",
+      "name": "余力",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "dodge_response",
+      "name": "闪避反应",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "windfall",
+      "name": "意外之财",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "loot_bonus",
+      "name": "战利品",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "dual_arms",
+      "name": "左右开弓",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "fully_armed",
+      "name": "武装齐备",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "controlled_prey",
+      "name": "趁虚而入",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "healthy_regen",
+      "name": "健康体魄",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0.6500000000000001,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "strong_body",
+      "name": "身强力壮",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "debuff_resistance",
+      "name": "负面抵抗",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "talisman",
+      "name": "护身符",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "long_dash",
+      "name": "长距离奔袭",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "economy_wave",
+      "name": "开源节流",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "distant_pickup",
+      "name": "远程拾取",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "silver_lining",
+      "name": "苦尽甘来",
+      "category": "positive",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "wither",
+      "name": "枯萎",
+      "category": "negative",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": -73.20000000000005,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "lead_foot",
+      "name": "铅足",
+      "category": "negative",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "fragile",
+      "name": "脆弱",
+      "category": "negative",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "silence",
+      "name": "缄默",
+      "category": "negative",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0.09433962264150952,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "dim_light",
+      "name": "黯光",
+      "category": "negative",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": -18.82000000000005,
+        "peak": -38.431640625,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "barren",
+      "name": "荒芜",
+      "category": "negative",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": -0.13928571428571446,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "perplexity",
+      "name": "迷惘",
+      "category": "negative",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "erosion",
+      "name": "蚀相",
+      "category": "negative",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": -24.630000000000052,
+        "peak": -50.2933349609375,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "mastery_warrior_power",
+      "name": "战士·卸力",
+      "category": "mastery-part",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": -49.860000000000014,
+        "peak": -101.843994140625,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "mastery_warrior_frequency",
+      "name": "战士·疾斩",
+      "category": "mastery-part",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0.21599999999999997
+      }
+    },
+    {
+      "id": "mastery_warrior_speed",
+      "name": "战士·追风",
+      "category": "mastery-part",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "mastery_warrior_radius",
+      "name": "战士·贴身",
+      "category": "mastery-part",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "mastery_warrior_haste",
+      "name": "战士·迟滞",
+      "category": "mastery-part",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0.15550487248600453,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "mastery_warrior",
+      "name": "战士精通",
+      "category": "mastery-result",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 116.33999999999997,
+        "peak": 237.635986328125,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": -0.2724548179093632,
+        "frequency": 0.14400000000000013
+      }
+    },
+    {
+      "id": "mastery_mage_power",
+      "name": "法师·散华",
+      "category": "mastery-part",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": -49.860000000000014,
+        "peak": -101.843994140625,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "mastery_mage_frequency",
+      "name": "法师·缓咏",
+      "category": "mastery-part",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": -0.17999999999999994
+      }
+    },
+    {
+      "id": "mastery_mage_speed",
+      "name": "法师·驻足",
+      "category": "mastery-part",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "mastery_mage_radius",
+      "name": "法师·远引",
+      "category": "mastery-part",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": 0,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "mastery_mage_haste",
+      "name": "法师·速咏",
+      "category": "mastery-part",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 0,
+        "peak": 0,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": -0.13694461351186837,
+        "frequency": 0
+      }
+    },
+    {
+      "id": "mastery_mage",
+      "name": "法师精通",
+      "category": "mastery-result",
+      "n": 5,
+      "tested": 5,
+      "delta": {
+        "hit": 116.33999999999997,
+        "peak": 237.635986328125,
+        "hp": 0,
+        "reduction": 0,
+        "regen": 0,
+        "cooldown": -0.07115749525616699,
+        "frequency": 0.3599999999999999
+      }
+    }
+  ],
+  "pairs": [
+    {
+      "a": "power",
+      "b": "aspect_power",
+      "n": 5,
+      "tested": 5,
+      "interaction": {
+        "hit": 1.2700000000000387,
+        "hp": 0,
+        "regen": 0,
+        "reduction": 0
+      }
+    },
+    {
+      "a": "critical",
+      "b": "crit_damage",
+      "n": 5,
+      "tested": 5,
+      "interaction": {
+        "hit": 3.7200000000000273,
+        "hp": 0,
+        "regen": 0,
+        "reduction": 0
+      }
+    },
+    {
+      "a": "heavy_armor",
+      "b": "vitality",
+      "n": 5,
+      "tested": 5,
+      "interaction": {
+        "hit": 0,
+        "hp": 32,
+        "regen": 0,
+        "reduction": 0
+      }
+    },
+    {
+      "a": "life_barrier",
+      "b": "healthy_power",
+      "n": 5,
+      "tested": 5,
+      "interaction": {
+        "hit": 0,
+        "hp": 0,
+        "regen": 0,
+        "reduction": 0
+      }
+    },
+    {
+      "a": "reduction",
+      "b": "boss_damage",
+      "n": 5,
+      "tested": 5,
+      "interaction": {
+        "hit": 0,
+        "hp": 0,
+        "regen": 0,
+        "reduction": 0
+      }
+    },
+    {
+      "a": "glass_cannon",
+      "b": "heavy_armor",
+      "n": 5,
+      "tested": 5,
+      "interaction": {
+        "hit": 0,
+        "hp": -305,
+        "regen": 0,
+        "reduction": 0
+      }
+    },
+    {
+      "a": "healthy_regen",
+      "b": "vitality",
+      "n": 5,
+      "tested": 5,
+      "interaction": {
+        "hit": 0,
+        "hp": 0,
+        "regen": 0,
+        "reduction": 0
+      }
+    }
+  ],
+  "endless": [
+    {
+      "hero": "ranger",
+      "layers": 1,
+      "hit": 641.17,
+      "peak": 1285.42431640625,
+      "hp": 642,
+      "reduction": 0.12,
+      "regen": 1.2000000000000002,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "ranger",
+      "layers": 5,
+      "hit": 4625.57,
+      "peak": 6933.6453857421875,
+      "hp": 770,
+      "reduction": 0.44,
+      "regen": 1.2000000000000002,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "ranger",
+      "layers": 25,
+      "hit": 61827.95,
+      "peak": 61827.94873046875,
+      "hp": 1027.510065989456,
+      "reduction": 0.64,
+      "regen": 1.2000000000000002,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "ranger",
+      "layers": 100,
+      "hit": 223858.33,
+      "peak": 223858.3250732422,
+      "hp": 1249.3171637686385,
+      "reduction": 0.64,
+      "regen": 1.2000000000000002,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "ranger",
+      "layers": 1000,
+      "hit": 726870.3,
+      "peak": 726870.2962646484,
+      "hp": 1617.7307786476858,
+      "reduction": 0.64,
+      "regen": 1.2000000000000002,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "ranger",
+      "layers": 10000,
+      "hit": 1585414.39,
+      "peak": 1585414.3907470703,
+      "hp": 1986.1443935267332,
+      "reduction": 0.64,
+      "regen": 1.2000000000000002,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "warrior",
+      "layers": 1,
+      "hit": 677.64,
+      "peak": 1358.529052734375,
+      "hp": 742,
+      "reduction": 0.18,
+      "regen": 1.9,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "warrior",
+      "layers": 5,
+      "hit": 4861.77,
+      "peak": 7287.7039794921875,
+      "hp": 870,
+      "reduction": 0.5,
+      "regen": 1.9,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "warrior",
+      "layers": 25,
+      "hit": 64447.01,
+      "peak": 64447.00817871094,
+      "hp": 1127.510065989456,
+      "reduction": 0.7,
+      "regen": 1.9,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "warrior",
+      "layers": 100,
+      "hit": 232127.12,
+      "peak": 232127.12060546875,
+      "hp": 1349.3171637686385,
+      "reduction": 0.7,
+      "regen": 1.9,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "warrior",
+      "layers": 1000,
+      "hit": 749011.31,
+      "peak": 749011.3145751953,
+      "hp": 1717.7307786476858,
+      "reduction": 0.7,
+      "regen": 1.9,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "warrior",
+      "layers": 10000,
+      "hit": 1626502.64,
+      "peak": 1626502.6418457031,
+      "hp": 2084.3407878277626,
+      "reduction": 0.7,
+      "regen": 1.9,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-luna",
+      "layers": 1,
+      "hit": 629.02,
+      "peak": 1261.05615234375,
+      "hp": 602,
+      "reduction": 0.1,
+      "regen": 1.1,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-luna",
+      "layers": 5,
+      "hit": 4546.84,
+      "peak": 6815.6259765625,
+      "hp": 730,
+      "reduction": 0.42000000000000004,
+      "regen": 1.1,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-luna",
+      "layers": 25,
+      "hit": 60954.93,
+      "peak": 60954.92883300781,
+      "hp": 987.510065989456,
+      "reduction": 0.62,
+      "regen": 1.1,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-luna",
+      "layers": 100,
+      "hit": 221102.06,
+      "peak": 221102.05981445312,
+      "hp": 1209.3171637686385,
+      "reduction": 0.62,
+      "regen": 1.1,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-luna",
+      "layers": 1000,
+      "hit": 719489.96,
+      "peak": 719489.9567871094,
+      "hp": 1577.7307786476858,
+      "reduction": 0.62,
+      "regen": 1.1,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-luna",
+      "layers": 10000,
+      "hit": 1571718.31,
+      "peak": 1571718.307006836,
+      "hp": 1946.1443935267332,
+      "reduction": 0.62,
+      "regen": 1.1,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-meilu",
+      "layers": 1,
+      "hit": 665.48,
+      "peak": 1334.160888671875,
+      "hp": 782,
+      "reduction": 0.24,
+      "regen": 2.2,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-meilu",
+      "layers": 5,
+      "hit": 4783.04,
+      "peak": 7169.6844482421875,
+      "hp": 910,
+      "reduction": 0.56,
+      "regen": 2.2,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-meilu",
+      "layers": 25,
+      "hit": 63573.99,
+      "peak": 63573.98840332031,
+      "hp": 1167.510065989456,
+      "reduction": 0.76,
+      "regen": 2.2,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-meilu",
+      "layers": 100,
+      "hit": 229370.86,
+      "peak": 229370.85546875,
+      "hp": 1389.3171637686385,
+      "reduction": 0.76,
+      "regen": 2.2,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-meilu",
+      "layers": 1000,
+      "hit": 741630.98,
+      "peak": 741630.9750976562,
+      "hp": 1757.7307786476858,
+      "reduction": 0.76,
+      "regen": 2.2,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-meilu",
+      "layers": 10000,
+      "hit": 1612806.56,
+      "peak": 1612806.5581054688,
+      "hp": 2122.3260299740905,
+      "reduction": 0.76,
+      "regen": 2.2,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-feiye",
+      "layers": 1,
+      "hit": 635.1,
+      "peak": 1273.240234375,
+      "hp": 622,
+      "reduction": 0.11,
+      "regen": 1.3,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-feiye",
+      "layers": 5,
+      "hit": 4586.2,
+      "peak": 6874.6357421875,
+      "hp": 750,
+      "reduction": 0.43000000000000005,
+      "regen": 1.3,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-feiye",
+      "layers": 25,
+      "hit": 61391.44,
+      "peak": 61391.43884277344,
+      "hp": 1007.510065989456,
+      "reduction": 0.63,
+      "regen": 1.3,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-feiye",
+      "layers": 100,
+      "hit": 222480.19,
+      "peak": 222480.1923828125,
+      "hp": 1229.3171637686385,
+      "reduction": 0.63,
+      "regen": 1.3,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-feiye",
+      "layers": 1000,
+      "hit": 723180.13,
+      "peak": 723180.1265869141,
+      "hp": 1597.7307786476858,
+      "reduction": 0.63,
+      "regen": 1.3,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    },
+    {
+      "hero": "forest-feiye",
+      "layers": 10000,
+      "hit": 1578566.35,
+      "peak": 1578566.3488769531,
+      "hp": 1966.1443935267332,
+      "reduction": 0.63,
+      "regen": 1.3,
+      "cooldown": 0.9433962264150942,
+      "frequency": 1.2
+    }
+  ]
+}

@@ -10,7 +10,7 @@ import {growthStats,conditionalDamageMultiplier} from "../src/core/forestGrowth"
 import {forestSkill} from "../src/data/forestSkills";
 import {forestGrowth} from "../src/core/forestGrowthState";
 import {forestCharacter} from "../src/data/characters";
-import { decodeChapterRun } from "../src/services/chapterQaStorage";
+import { decodeChapterRun } from "../src/services/expeditionStorage";
 import { spawn } from "../src/core/director";
 import {writeFileSync} from "node:fs";
 import {join} from "node:path";

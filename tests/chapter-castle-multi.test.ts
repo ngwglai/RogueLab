@@ -7,7 +7,7 @@ import {CASTLE_PILLARS,CASTLE_ARENA,CASTLE_GRAVE_PORTALS} from "../src/data/cast
 import {CASTLE_25_FENCE,CASTLE_MULTI_MODE,CASTLE_MULTI_STOP,GARDEN_MULTI_MODE} from "../src/core/chapterRules";
 import {chapterBest,readChapterProgress,type ChapterResult} from "../src/core/chapterProgress";
 import {castleBellView,castleTollsAt,castleTollByOrdinal} from "../src/core/castleBells";
-import {decodeChapterRun,decodeChapterSlot,emptyChapterSlot,nextChapterSlot,type ChapterSlot} from "../src/services/chapterQaStorage";
+import {decodeChapterRun,decodeChapterSlot,emptyChapterSlot,nextChapterSlot,type ChapterSlot} from "../src/services/expeditionStorage";
 import {saveRun} from "../src/services/storage";
 import {admitCavern25} from "../src/core/cavern25World";
 import {spawn} from "../src/core/director";
@@ -59,7 +59,7 @@ it("only eligible fresh Castle Ranger may opt in, no public slot, and original n
  const one=start(eligible(),undefined,seed,false),multi=start();
  const fresh=multi.current!;
  expect(fresh.wave?.number).toBe(1);expect(fresh.castleMulti).toBeUndefined();expect(fresh.ruleset).toBe("forest-sample-v1");
- expect(readFileSync("chapters-qa.html","utf8")).toContain('id="chapter-castle-multi"');
+ expect(readFileSync("expedition.html","utf8")).toContain('id="chapter-castle-multi"');
  const a=new World(read(fresh)),b=new World(read(one.current!));
  for(let i=0;i<160;i++){a.step(step,input);b.step(step,input);}
  const {chapterRoundMode,...stripped}=a.s;

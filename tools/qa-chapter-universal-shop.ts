@@ -4,7 +4,7 @@ import {resolve} from "node:path";
 import {buyChapterWeapon,chapterWeaponQuotes} from "../src/core/chapterUniversalShop";
 import {World} from "../src/core/world";
 import type {Input,Run} from "../src/core/types";
-import {decodeChapterRun,decodeChapterSlot,emptyChapterSlot,nextChapterSlot,type ChapterSlot} from "../src/services/chapterQaStorage";
+import {decodeChapterRun,decodeChapterSlot,emptyChapterSlot,nextChapterSlot,type ChapterSlot} from "../src/services/expeditionStorage";
 import {decodeForestLedger,emptyForestLedger,transitionForestWithCampaign} from "../src/services/chapterForestContinuation";
 
 const requested=process.argv[2], seedArg=process.argv[3];

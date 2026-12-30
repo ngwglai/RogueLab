@@ -101,7 +101,7 @@ it("retains old local music files, but replaces only owned optional media cachin
     expect(r?.headers.get("Cache-Control")).toBe("no-store");
     expect(await r?.text()).toBe("");
   }
-  for (const url of [sound,original,other,unknown,local("legacy.html"),local("ai.html"),local("chapters/chapters-qa.html")])
+  for (const url of [sound,original,other,unknown,local("legacy.html"),local("ai.html"),local("chapters/expedition.html")])
     expect(f.route(url)).toBeUndefined();
 });
 

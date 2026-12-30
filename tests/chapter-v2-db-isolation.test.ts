@@ -6,7 +6,7 @@ import {ROGUELAB_DB_NAME} from "../src/services/saveNamespace";
 import {
   CHAPTER_V2_DATABASE,CHAPTER_QA_DATABASE,emptyChapterSlot,nextChapterSlot,
   readChapterSlot,updateChapterSlot,
-} from "../src/services/chapterQaStorage";
+} from "../src/services/expeditionStorage";
 
 it("opens only the v2 database; previous editions, ordinary and fixtures are not opened or written",async()=>{
   const id=(n:number)=>n.toString(16).padStart(32,"0");

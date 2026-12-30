@@ -1,3 +1,4 @@
+import {toyRelease,toyScope} from "./toy/context";
 import {ChapterScore14} from "./services/chapterScore14";
 import {S13,setSound13MusicListener} from "./services/sound13";
 import {ChapterPlaylist06} from "./services/chapterPlaylist06";
@@ -76,7 +77,7 @@ import { ChapterMusic, readChapterMusicVolume, writeChapterMusicVolume } from ".
 import {
   cappedChapterRecord, settledChapterRecord, decodeChapterRun, readChapterSlot, updateChapterSlot,
   readChapterCavernPair, updateChapterEditionPair, updateChapterGardenPair, updateChapterCastlePair, type ChapterEditionSnapshot, type ChapterSlot, type ChapterStorageLane,
-} from "./services/chapterQaStorage";
+} from "./services/expeditionStorage";
 import { canJoinForest, forestDust, forestInProgress, type ForestAction, type ForestLedger } from "./services/chapterForestContinuation";
 import { canJoinCavern, cavernDust, cavernInProgress, type CavernLedger } from "./services/chapterCavernContinuation";
 import { canJoinGarden, gardenDust, gardenInProgress, type GardenLedger } from "./services/chapterGardenContinuation";
@@ -104,7 +105,8 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
   const scene=new GameScene();
   let storage:Pick<Storage,"getItem"|"setItem">|undefined;
   if(withChapterAudio)try{
-    const prefs=window.localStorage;
+    const device=window.localStorage;
+    const prefs=toyRelease()?{getItem:(k:string)=>device.getItem(toyScope("prefs-"+k)),setItem:(k:string,v:string)=>device.setItem(toyScope("prefs-"+k),v)}:device;
     const progressPrefs=chapterTerrain04Enabled()
       ? (chapterPreview()?":chapters-04-v1-preview":":chapters-04-v1")
       : (chapterPreview()?":chapters-complete-v1-preview":":chapters-complete-v1");
@@ -137,9 +139,9 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     musicLabel.textContent=music instanceof ChapterScore14?"背景音乐 · 星夜原声 ":__LOCAL_PLAYLIST_06__?"旧版战斗音乐（12 首） ":"本试玩音乐（默认关闭） ";
     const musicSwitch=document.createElement("input");
     musicSwitch.type="checkbox";musicSwitch.id="chapter-music-enabled";
-    musicLabel.prepend(musicSwitch);if(music instanceof ChapterScore14)music.setup(musicLabel,musicSwitch);notice.before(musicLabel);
+    musicLabel.prepend(musicSwitch);if(music instanceof ChapterScore14)music.setup(musicLabel,musicSwitch);if(!toyRelease())notice.before(musicLabel);
     const musicLevelLabel=document.createElement("label");
-    musicLevelLabel.textContent=" 音乐音量 ";
+    musicLevelLabel.textContent=toyRelease()?" 音乐音量 · 星夜原声 ":" 音乐音量 ";
     const musicLevel=document.createElement("input");
     musicLevel.type="range";musicLevel.id="chapter-music-volume";
     musicLevel.min="0";musicLevel.max="100";musicLevel.value=String(musicVolume*100);
@@ -1322,7 +1324,7 @@ if(import.meta.env.MODE!=="private-qa"&&!withChapterAudio) {
     if(tray instanceof HTMLDialogElement&&tray.open)tray.close();
     tray.hidden=true;
   };
-  if(naturalMastery)void import("./ui/chapterMasteryQa").then(({masteryPanel})=>{
+  if(naturalMastery)void import("./ui/chapterMastery").then(({masteryPanel})=>{
     const tray=completeChapterEdition()?document.createElement("dialog"):document.createElement("section");
     tray.id="mastery-qa-tray";tray.hidden=true;
     tray.setAttribute("aria-label","精通与星轨裁剪");

@@ -1,6 +1,6 @@
 import type { ChapterProgress } from "../src/core/chapterProgress";
 import type { ChapterHero } from "../src/core/chapterRules";
-import { emptyChapterSlot, nextChapterSlot } from "../src/services/chapterQaStorage";
+import { emptyChapterSlot, nextChapterSlot } from "../src/services/expeditionStorage";
 
 /** Synthetic profile only for narrow rejection/collision tests, not for the continuous proof. */
 export function EmptyChapterChecks(cavernStars=3) {

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { World } from "../src/core/world.ts";
-import { decodeChapterRun, decodeChapterSlot, nextChapterSlot } from "../src/services/chapterQaStorage.ts";
+import { decodeChapterRun, decodeChapterSlot, nextChapterSlot } from "../src/services/expeditionStorage.ts";
 import { growthStats } from "../src/core/forestGrowth.ts";
 import type { Input, Run } from "../src/core/types.ts";
 

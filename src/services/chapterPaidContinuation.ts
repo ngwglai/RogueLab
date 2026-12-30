@@ -5,7 +5,7 @@ import { chapterBest, chapterRecordId, chapterResult } from "../core/chapterProg
 import { chapterTerminal, isChapterHero, isRoleEndlessTrialPair, isRoleEndlessW30Pair, roleEndlessTrialConfig, roleEndlessEnrollment, roleEndlessTrialHost, PAID_ROLE_ENDLESS_W30, PAID_ROLE_ENDLESS_UNIFIED, ROLE_ENDLESS_MAX_WAVE, CROSS_25_FENCES, CROSS_CHAPTER_FENCE, PRIVATE_CHAPTER_FENCE_AFTER, recurringChapter, type ChapterRoundMode, type ChapterCrossStop } from "../core/chapterRules";
 import { keepsChapterRerolls, sameChapterTalentRanks } from "../core/chapterForestTalents";
 import type { Run } from "../core/types";
-import type { ChapterSlot } from "./chapterQaStorage";
+import type { ChapterSlot } from "./expeditionStorage";
 
 type Host = "cavern"|"garden"|"castle";
 type CapReason = "wave35"|"wave70";

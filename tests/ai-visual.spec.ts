@@ -148,6 +148,6 @@ test("子路径下正常入口、AI资源与独立存档保持一致", async ({
     page.getByRole("link", { name: "返回四关远征 ↗" }),
   ).toHaveAttribute("href", "./index.html");
   await page.getByRole("link", { name: "返回四关远征 ↗" }).click();
-  await expect(page).toHaveURL(/\/chapters\/chapters-qa\.html/);
+  await expect(page).toHaveURL(/\/chapters\/expedition\.html/);
   expect(failed).toEqual([]);
 });

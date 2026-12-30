@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { resolve } from "node:path";
 import { chapterRerollQuotes, CHAPTER_REWRITE_COST, CHAPTER_TALENT_ROUTE } from "../src/core/chapterForestTalents";
 import { World } from "../src/core/world";
-import { changeChapterForestGrowth,decodeChapterRun,decodeChapterSlot,nextChapterSlot,type ChapterForestSnapshot } from "../src/services/chapterQaStorage";
+import { changeChapterForestGrowth,decodeChapterRun,decodeChapterSlot,nextChapterSlot,type ChapterForestSnapshot } from "../src/services/expeditionStorage";
 import { decodeForestLedger,forestDust,forestTalentBalance,transitionForestWithCampaign } from "../src/services/chapterForestContinuation";
 
 // Produce a real normal-input card checkpoint from the legitimate same-version

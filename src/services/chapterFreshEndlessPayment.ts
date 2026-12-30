@@ -1,7 +1,7 @@
 import {COMPLETE_CHAPTER_EDITION,completeChapterEdition} from "../core/chapterEdition";
 import {FRESH_ROLE_ENDLESS_UNIFIED,type ChapterId} from "../core/chapterRules";
 import type {Run} from "../core/types";
-import type {ChapterSlot} from "./chapterQaStorage";
+import type {ChapterSlot} from "./expeditionStorage";
 
 type Score=(kills:number,bosses:number)=>number;
 export type FreshEndlessReceipt={id:string;reason:"death"|"limit";kills:number;bosses:number;dust:number};

@@ -24,7 +24,7 @@ it("only pauses eligible live gameplay once, never advances clock, resumes, or i
 it("optional decorations do not suppress actual hostile warning art or modify the world",async()=>{
   const {chapterDamageNumber,chapterPlayerAlpha}=await import("../src/input/chapterDisplayPrefs");
   const {paintBattleEffects}=await import("../src/render/battleEffects");
-  const {emptyChapterSlot,nextChapterSlot}=await import("../src/services/chapterQaStorage");
+  const {emptyChapterSlot,nextChapterSlot}=await import("../src/services/expeditionStorage");
   const {World}=await import("../src/core/world");
   const run=nextChapterSlot(emptyChapterSlot(),0,{kind:"start",chapter:"forest",hero:"ranger",mode:"standard",seed:27,id:"2".repeat(32)},"chapters-v2").current!;
   const w=new World(run),own={x:700,y:800},hostile={x:900,y:800};
@@ -56,7 +56,7 @@ it("optional decorations do not suppress actual hostile warning art or modify th
 it("contrast cores and a centre dot do not outline or change swept contacts",async()=>{
   const {paintChapterProjectileHitPoint,paintChapterHostileCore,chapterHostileCoreRadius,
     CHAPTER_PROJECTILE_PLAYER_RADIUS}=await import("../src/render/chapterProjectileGuides");
-  const {emptyChapterSlot,nextChapterSlot}=await import("../src/services/chapterQaStorage");
+  const {emptyChapterSlot,nextChapterSlot}=await import("../src/services/expeditionStorage");
   const {World}=await import("../src/core/world");
   const calls:number[]=[],fills:number[]=[];
   const guide={lineStyle(){},strokeCircle(_x:number,_y:number,r:number){calls.push(r);},fillStyle(){},fillCircle(_x:number,_y:number,r:number){fills.push(r)}};

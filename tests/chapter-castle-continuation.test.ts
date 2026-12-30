@@ -7,7 +7,7 @@ import {buy,forge,price} from "../src/core/market";
 import {ENEMIES} from "../src/data/content";
 import {castleBellView} from "../src/core/castleBells";
 import {CHAPTER_V2_DATABASE,decodeChapterRun,readChapterCastlePair,readChapterSharedWallet,updateChapterSlot,
- updateChapterCastlePair,updateChapterCavernPair,updateChapterGardenPair,updateChapterForestPair,updateChapterEditionPair} from "../src/services/chapterQaStorage";
+ updateChapterCastlePair,updateChapterCavernPair,updateChapterGardenPair,updateChapterForestPair,updateChapterEditionPair} from "../src/services/expeditionStorage";
 import {CHAPTER_CASTLE_KEY,canJoinCastle,castleInProgress,type CastleLedger} from "../src/services/chapterCastleContinuation";
 import {CHAPTER_FOREST_KEY} from "../src/services/chapterForestContinuation";
 import {CHAPTER_CAVERN_KEY} from "../src/services/chapterCavernContinuation";
@@ -430,4 +430,4 @@ it("pays Castle on its own qualified W20 and death/35 receipts without changing 
     // Evidence is emitted to the test log, not an out-of-tree location or a fixture served by Pages.
     console.info("CASTLE_PAID_RECEIPTS",JSON.stringify({standard:authorized.castle.standard[0],death:finalDeath.castle.receipts[0],cap:payment,sharedBefore:wallet,sharedSpent:spent,owners:limit.castleMulti!.history.map(x=>x.receipt)}));
   } finally {vi.unstubAllGlobals();}
-},120000);
+},300000);

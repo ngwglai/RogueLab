@@ -1,11 +1,13 @@
 // @ts-nocheck
+import {toyRelease,toyScope} from "../toy/context";
+import {resourceUrl} from "./resourceUrl";
 // Imported from the V1.13.1 library package; presentation-only.
 // RogueLab 1.13. One Web Audio context, independent category gains.
 export const S13=(()=>{
 const roles={bow:7,forestCleave:8,liefArrows:110,liefVolleyCharge:112,liefVolley:111,liefGust:115,lunaBeam:4,lunaEcho:141,lunaFocus:104,lunaAmp:105,lunaImpact:6,charge:5,ember:4,feiyeBorn:81,feiyeEmber:85,feiyePulse:92,feiyeDread:83,feiyeFrenzy:84,meiluWard:105,meiluReverse:94,meiluBloom:100,meiluRing:130,meiluCounter:91,meiluConvert:104,heavyReady:95,eirinGuard:64,eirinStorm:90,forestPackCall:3,swap:102,beam:6,cross:8,shot:4,bind:55,protect:105,phantom:65,inhale:70,quartz:141,warning:150,crackle:85,lief:113,meilu:120,luna:114,feiye:124,eirin:121}
 const beds=[[1,2,23],[20,530,535],[21,531],[22,532,533]],details=[[71,72,3,315],[200,41,42,43,44,201],[202,50,51,52,53,204],[60,61,62,63,205,414]]
 const mobile=typeof matchMedia!=='undefined'&&matchMedia('(pointer:coarse)').matches,limit=mobile?16:32,cap=(mobile?24:48)*1048576
-const cfg={master:80,role:75,boss:70,hit:50,env:35,ui:60,voice:80},key='roguelab:audio13'
+const cfg={master:80,role:75,boss:70,hit:50,env:35,ui:60,voice:80},key=toyRelease()?toyScope('audio13'):'roguelab:audio13'
 try{let a=JSON.parse(localStorage.getItem(key));for(let k in cfg)if(a&&a[k]>=0&&a[k]<=100)cfg[k]=+a[k]}catch{}
 let musicVolumeListener;
 function setSound13MusicListener(listener){musicVolumeListener=listener;listener(cfg.master/100)}
@@ -16,6 +18,15 @@ function pcm(b){
  const data=new Int16Array(b,44),buffer=ctx.createBuffer(channels,data.length/channels,rate)
  for(let i=0;i<channels;i++){const a=buffer.getChannelData(i);for(let j=0;j<a.length;j++)a[j]=data[j*channels+i]/32768}
  return buffer
+}
+let compactDecoder;
+function audioDecode(b){
+ if(import.meta.env?.VITE_ROGUELAB_TOY_COMPACT!=='1')return pcm(b);
+ // Keep decoded cue cache budget equivalent to the original 24 kHz PCM.
+ // Some older WebViews reject a separate decoder; the active context is safe fallback.
+ try{compactDecoder??=new OfflineAudioContext(2,1,24000)}catch{}
+ const decoder=compactDecoder??ctx;
+ return new Promise((resolve,reject)=>decoder.decodeAudioData(b,resolve,reject));
 }
 const buffers=new Map,pending=new Set,failed=new Map,voices=new Set,loops=new Map,last=new Map
 const weaponSounds={orbGuard:421,orbitalSatellite:714,swordArray:230,meteorRain:324,smite:381,skyCurtain:713,ironHammer:291,windTome:115}
@@ -79,7 +90,7 @@ function pump(){while(pending.size<6&&requests.length){const id=requests.shift()
 function fetchId(id){
  if(!id||buffers.has(id)||pending.has(id)||now()<(failed.get(id)||0))return
  pending.add(id)
- fetch(new URL('sfx/'+id+'.wav?v=1.13.1',document.baseURI),{credentials:'omit',redirect:'error'}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>pcm(b)).then(b=>{
+ fetch(new URL(import.meta.env?.VITE_ROGUELAB_TOY==='1'?resourceUrl('sfx/'+id+'.wav'):'sfx/'+id+'.wav?v=1.13.1',document.baseURI),{credentials:'omit',redirect:'error'}).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>audioDecode(b)).then(b=>{
  const size=b.length*b.numberOfChannels*4
  for(const [k,v] of buffers){if(bytes+size<=cap)break;if(loops.has(k)||beds[map]?.includes(k)||k===150||Object.values(results).includes(k)||stars.includes(k))continue;bytes-=v.length*v.numberOfChannels*4;buffers.delete(k)}
  if(bytes+size<=cap){buffers.set(id,b);bytes+=size}

@@ -4,7 +4,7 @@ import {createChapterRun, freshChapterProgress} from "../src/core/chapterProgres
 import {spawn} from "../src/core/director";
 import {earn, forge, price} from "../src/core/market";
 import {World} from "../src/core/world";
-import {decodeChapterRun, emptyChapterSlot, nextChapterSlot} from "../src/services/chapterQaStorage";
+import {decodeChapterRun, emptyChapterSlot, nextChapterSlot} from "../src/services/expeditionStorage";
 import type {Run} from "../src/core/types";
 
 const lane="chapters-v2" as const, id=(i:number)=>i.toString(16).padStart(32,"0");

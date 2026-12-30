@@ -8,7 +8,7 @@ import {applyForestAction,canJoinForest,emptyForestLedger,forestInProgress,trans
 import {applyCavernAction,canJoinCavern,cavernInProgress,emptyCavernLedger,observeCavernCampaign} from "../src/services/chapterCavernContinuation";
 import {applyGardenAction,canJoinGarden,gardenInProgress,emptyGardenLedger,observeGardenCampaign} from "../src/services/chapterGardenContinuation";
 import {applyCastleAction,canJoinCastle,castleInProgress,emptyCastleLedger,observeCastleCampaign} from "../src/services/chapterCastleContinuation";
-import {abandonChapterEdition,decodeChapterRun,emptyChapterSlot,nextChapterSlot,type ChapterEditionSnapshot} from "../src/services/chapterQaStorage";
+import {abandonChapterEdition,decodeChapterRun,emptyChapterSlot,nextChapterSlot,type ChapterEditionSnapshot} from "../src/services/expeditionStorage";
 
 const lane="chapters-v2" as const;
 const id=(n:number)=>n.toString(16).padStart(32,"0");

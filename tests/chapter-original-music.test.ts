@@ -5,7 +5,7 @@ import {CHAPTER_MUSIC_GAIN_CEILING,CHAPTER_ORIGINAL_LOOPS} from "../src/data/cha
 import {World} from "../src/core/world";
 import {ChapterFeedbackAudio,CHAPTER_VOLUME_KEY} from "../src/services/chapterFeedbackAudio";
 import {ChapterMusic,CHAPTER_MUSIC_VOLUME_KEY,readChapterMusicVolume,writeChapterMusicVolume} from "../src/services/chapterMusic";
-import {decodeChapterRun} from "../src/services/chapterQaStorage";
+import {decodeChapterRun} from "../src/services/expeditionStorage";
 
 const list=Object.entries(CHAPTER_ORIGINAL_LOOPS);
 const id=(n:number)=>n.toString(16).padStart(32,"0");

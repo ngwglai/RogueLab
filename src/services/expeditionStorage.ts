@@ -1,3 +1,4 @@
+import { toyScope } from "../toy/context";
 import {chapterTerrain04Enabled} from "../core/chapterTerrain04";
 import {chapterPreview} from "../core/chapterEdition";
 import {freshEndlessRun} from "./chapterFreshEndlessPayment";
@@ -32,6 +33,7 @@ export const CHAPTER_QA_DATABASE = "roguelab-private-four-chapters-v1";
 export const CHAPTER_V2_DATABASE = "roguelab-four-chapters-forest-cards-v2";
 export type ChapterStorageLane = "chapters" | "chapters-v2";
 export function chapterDatabaseName(lane:ChapterStorageLane){
+  if (lane==="chapters-v2" && import.meta.env?.VITE_ROGUELAB_TOY==="1") return toyScope("campaign");
   if(lane==="chapters-v2"&&completeChapterEdition()&&chapterTerrain04Enabled())return chapterPreview()?"roguelab-four-chapters-04-rooms-v1-preview":"roguelab-four-chapters-04-rooms-v1";
   if(lane==="chapters-v2"&&chapterPreview())return "roguelab-four-chapters-complete-v1-preview";
   if(lane==="chapters")return CHAPTER_QA_DATABASE;
@@ -626,8 +628,38 @@ async function chapterForestTransaction(revision?:number,command?:ForestPairComm
         }
       } catch(e){fault=e;tx.abort();}
     };
-    tx.oncomplete=()=>next?resolve(next):reject(Error("森林接续事务未完成。"));
+    tx.oncomplete=()=>{
+      if(!next){reject(Error("森林接续事务未完成。"));return;}
+      resolve(next);
+      if(import.meta.env?.VITE_ROGUELAB_TOY==="1" && command && next.campaign.revision!==revision){
+        const kind=command.kind;
+        if(kind.startsWith("save")||kind.startsWith("settle")||kind==="abandon-chapter"){
+          const run="run" in command?command.run:undefined;
+          const endless=kind.startsWith("settle")&&run&&(kind!=="settle"||run.mode==="endless");
+          window.dispatchEvent(new CustomEvent("roguelab-toy-checkpoint",{detail:{
+            score:endless?{wave:run.wave?.number,kills:run.stats.kills}:undefined
+          }}));
+        }
+      }
+    };
     tx.onabort=()=>reject(fault??Error("森林接续事务失败，未写入存档。"));
   });
 }
 
+
+/** Toy only: all five related ledgers validate together before any write. */
+export async function restoreToyChapter(expectedRevision:number,input:unknown) {
+  if(import.meta.env?.VITE_ROGUELAB_TOY!=="1")throw Error("非 Toy 版本。");
+  const data=input as ChapterEditionSnapshot;
+  if(!data?.campaign||!data.continuation||!data.cavern||!data.garden||!data.castle)throw Error("云档缺少必要账本。");
+  const checked=openEdition(data.campaign,data.continuation,data.cavern,data.garden,data.castle);
+  const db=await database("chapters-v2");
+  await new Promise<void>((ok,fail)=>{
+    const tx=db.transaction("chapters","readwrite"),st=tx.objectStore("chapters"),r=st.get("campaign");
+    r.onsuccess=()=>{
+      if((r.result?.revision??0)!==expectedRevision){tx.abort();return;}
+      for(const [key,item] of [["campaign",checked.campaign],[CHAPTER_FOREST_KEY,checked.continuation],[CHAPTER_CAVERN_KEY,checked.cavern],[CHAPTER_GARDEN_KEY,checked.garden],[CHAPTER_CASTLE_KEY,checked.castle]] as const)st.put(item,key);
+    };
+    tx.oncomplete=()=>ok();tx.onerror=tx.onabort=()=>fail(Error("本机进度已改变或存储不可用；未覆盖本机存档。"));
+  });
+}

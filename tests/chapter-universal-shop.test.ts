@@ -12,7 +12,7 @@ import {spawn} from "../src/core/director";
 import {
   CHAPTER_V2_DATABASE,decodeChapterRun,emptyChapterSlot,nextChapterSlot,
   readChapterForestPair,updateChapterForestPair,
-} from "../src/services/chapterQaStorage";
+} from "../src/services/expeditionStorage";
 import {FOREST_WEAPONS,universalIds} from "../src/data/cards/starlight";
 
 const lane="chapters-v2" as const;

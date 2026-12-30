@@ -26,7 +26,7 @@ import {V04_BOSS_VISUALS} from "../src/render/v04BossArt";
 import {campaignImage} from "../src/ui/campaignChapterMenu";
 
 it("resolves real chapter UI portraits without overwriting battle art or legacy fallbacks",()=>{
- const doc={baseURI:"https://example.test/RogueLab/chapters/chapters-qa.html"} as Document;
+ const doc={baseURI:"https://example.test/RogueLab/chapters/expedition.html"} as Document;
  vi.stubEnv("MODE","chapter-complete");
  vi.stubEnv("BASE_URL","./");
  vi.stubEnv("VITE_CHAPTER_PORTRAIT_ART","1");
@@ -75,7 +75,6 @@ it("the actual Vite asset emitter ships all approved enemy, player and outcome a
   const release=await emit("chapter-complete");
   for(const path of [...players,...walks])expect(release.get(path)?.equals(chapter.get(path)!),path).toBe(true);
   vi.stubEnv("VITE_RANGER_GAIT_04","0");
-  const disabled=await emit("chapter-complete");
-  for(const path of walks)expect(disabled.has(path)).toBe(false);
+  await expect(emit("chapter-complete")).rejects.toThrow("Incomplete expedition assets: RANGER_GAIT_04");
  }finally{vi.unstubAllEnvs();}
 });

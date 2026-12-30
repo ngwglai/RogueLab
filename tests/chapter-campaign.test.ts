@@ -11,7 +11,7 @@ import {
 } from "../src/core/chapterRules";
 import { forestCombat } from "../src/core/forestCombatState";
 import { CASTLE_PILLARS, CASTLE_ARENA } from "../src/data/castleMap";
-import { decodeChapterRun, decodeChapterSlot, emptyChapterSlot, nextChapterSlot } from "../src/services/chapterQaStorage";
+import { decodeChapterRun, decodeChapterSlot, emptyChapterSlot, nextChapterSlot } from "../src/services/expeditionStorage";
 import { validateRun } from "../src/services/storage";
 import { decodeCavernQa } from "../src/services/cavernQaStorage";
 import { decodeGardenQa } from "../src/services/gardenQaStorage";

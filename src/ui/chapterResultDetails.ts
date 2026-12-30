@@ -13,7 +13,7 @@ import { canJoinCavern, cavernInProgress, type CavernLedger } from "../services/
 import { canJoinGarden, gardenInProgress, type GardenLedger } from "../services/chapterGardenContinuation";
 import { canJoinCastle, castleInProgress, type CastleLedger } from "../services/chapterCastleContinuation";
 import { paidChapterTerminal } from "../services/chapterPaidContinuation";
-import type { ChapterSlot } from "../services/chapterQaStorage";
+import type { ChapterSlot } from "../services/expeditionStorage";
 
 type EarnedStar={key:"survival"|"bosses"|"deaths";label:string;earned:boolean;reason:string};
 type Unlock={key:"next"|"endless"|"continue"|"cavern-continue"|"garden-continue"|"castle-continue";label:string;detail:string};

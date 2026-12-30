@@ -16,7 +16,7 @@ import {placeDrop} from "../src/core/drops";
 import {director,spawn} from "../src/core/director";
 import {newWave} from "../src/core/waves";
 import {forestMirrorRoll} from "../src/core/forestMirrorCard";
-import {decodeChapterRun,decodeChapterSlot,emptyChapterSlot,nextChapterSlot,type ChapterSlot} from "../src/services/chapterQaStorage";
+import {decodeChapterRun,decodeChapterSlot,emptyChapterSlot,nextChapterSlot,type ChapterSlot} from "../src/services/expeditionStorage";
 
 const [receiving,donor,cave,garden,castle,single]=process.argv.slice(2).map(p=>resolve(p));
 const head=(root:string)=>execFileSync("git",["-C",root,"rev-parse","HEAD"],{encoding:"utf8"}).trim();
@@ -25,10 +25,10 @@ assert.equal(base,"37a4295d5a90c3cd3de5b92a4d8927d4545922cc");
 assert.equal(source,"080b35eb94272bdb20ec24ed01eb8f9d1a2a251e");
 const load=(root:string,name:string)=>import(pathToFileURL(join(root,"src",name+".ts")).href);
 const [priorWorld,priorStorage,priorChapter,priorCreate,priorMarket,priorCampaign,priorRules,priorCues]=await Promise.all([
-  "core/world","services/chapterQaStorage","core/chapterProgress","core/create","core/market","core/campaign","core/chapterRules","core/chapterFeedbackCues",
+  "core/world","services/expeditionStorage","core/chapterProgress","core/create","core/market","core/campaign","core/chapterRules","core/chapterFeedbackCues",
 ].map(p=>load(receiving,p)));
 const [donorWorld,donorStorage,donorDrops,donorDirector,donorWaves]=await Promise.all([
-  "core/world","services/chapterQaStorage","core/drops","core/director","core/waves",
+  "core/world","services/expeditionStorage","core/drops","core/director","core/waves",
 ].map(p=>load(donor,p)));
 const lane="chapters-c22" as const;
 const digest=(s:string|Buffer)=>createHash("sha256").update(s).digest("hex");
@@ -146,12 +146,12 @@ function prepare(w:World){
   const q=w.s.wave!;q.processed=q.spawned=q.budget;q.status="active";q.announced=true;
   w.s.player.weaponTimers.bow=w.s.player.weaponTimers.blade=1000;
 }
-function make(slotApi:Pick<typeof import("../src/services/chapterQaStorage"),"emptyChapterSlot"|"nextChapterSlot"|"decodeChapterRun">,w:typeof World,role:"ranger"|"warrior",seed:number){
+function make(slotApi:Pick<typeof import("../src/services/expeditionStorage"),"emptyChapterSlot"|"nextChapterSlot"|"decodeChapterRun">,w:typeof World,role:"ranger"|"warrior",seed:number){
   const start=slotApi.nextChapterSlot(slotApi.emptyChapterSlot(),0,
     {kind:"start",chapter:"forest",hero:role,mode:"standard",seed,id:id(4000+seed),cardPool:CHAPTER_C22_CARD_POOL},lane);
   return {world:new w(slotApi.decodeChapterRun(start.current!,lane)),slot:start};
 }
-function save(api:typeof import("../src/services/chapterQaStorage"),start:ChapterSlot,w:World){
+function save(api:typeof import("../src/services/expeditionStorage"),start:ChapterSlot,w:World){
   return api.decodeChapterSlot(JSON.parse(encode(api.nextChapterSlot(start,start.revision,{kind:"save",run:w.s},lane))),lane);
 }
 const marked=[];
